@@ -1,0 +1,143 @@
+# M3 RetroBoot — drop into /config/themes/
+# Matches the RetroBoot downloads page (classic Mac OS 9 Platinum): lavender
+# checkered desktop, #dddddd windows with black frames, pinstriped title bars,
+# RetroBoot System / Geneva fonts, #333399 highlights and #102070 links.
+# Light and dark mode look the same, like the site.
+
+M3 RetroBoot:
+  # Fonts from the site: RetroBoot System for titles/menus, Geneva/Verdana body, Monaco code
+  # (RetroBoot-System-12.ttf and RetroBoot-Small-10.ttf in /config/www/fonts/)
+  ha-font-family-body: "Geneva, Verdana, sans-serif"
+  ha-font-family-heading: "'RetroBoot System', Charcoal, 'Chicago', 'Pixelify Sans', Geneva, Verdana, sans-serif"
+  ha-font-family-code: "Monaco, ui-monospace, Menlo, Consolas, monospace"
+  primary-font-family: "Geneva, Verdana, sans-serif"
+  mdc-typography-font-family: "Geneva, Verdana, sans-serif"
+  # Square Platinum windows: 1px black frame with a raised bevel inside
+  ha-card-border-radius: "0px"
+  ha-card-border-width: "1px"
+  ha-card-box-shadow: "inset 1px 1px 0 #ffffff, inset -1px -1px 0 #aaaaaa"
+  m3-square-corners: "1"
+  m3-square-radius: "0px"
+  m3-group-backdrop-filter: "none"
+  # Every corner at 90 degrees: inside M3 cards ("M3 retro details" resource)...
+  m3-sharp-corners: "1"
+  # ...and in Home Assistant's own controls, dialogs, badges and sidebar
+  ha-border-radius-square: "0px"
+  ha-border-radius-sm: "0px"
+  ha-border-radius-md: "0px"
+  ha-border-radius-lg: "0px"
+  ha-border-radius-xl: "0px"
+  ha-border-radius-2xl: "0px"
+  ha-border-radius-3xl: "0px"
+  ha-border-radius-4xl: "0px"
+  ha-border-radius-5xl: "0px"
+  ha-border-radius-6xl: "0px"
+  ha-border-radius-pill: "0px"
+  ha-border-radius-circle: "0px"
+  mdc-shape-small: "0px"
+  mdc-shape-medium: "0px"
+  mdc-shape-large: "0px"
+  ha-dialog-border-radius: "0px"
+  ha-badge-border-radius: "0px"
+  ha-tile-icon-border-radius: "0px"
+  feature-border-radius: "0px"
+  feature-button-border-radius: "0px"
+  control-button-border-radius: "0px"
+  ha-more-info-control-border-radius: "0px"
+  # Card titles (room names and the like) in the site's system font ("M3 retro details" resource)
+  m3-card-title-font: "'RetroBoot System', Charcoal, 'Chicago', 'Pixelify Sans', Geneva, Verdana, sans-serif"
+  # Pinstripe colors from the site's artwork
+  m3-titlebar-stripe-light: "#ffffff"
+  m3-titlebar-stripe-dark: "#777777"
+  # Platinum title bars on M3 heading cards ("M3 title bars" resource), with the site's artwork
+  m3-titlebar: "1"
+  m3-titlebar-face: "#cccccc"
+  m3-titlebar-frame: "#000000"
+  m3-titlebar-font: "'RetroBoot System', Charcoal, 'Chicago', 'Pixelify Sans', Geneva, Verdana, sans-serif"
+  m3-titlebar-closebox: "url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAIAAAD9iXMrAAAAYElEQVR42mPoIAKcOXOGAUgpEQL///+HqgOyzuAAKOqA/JlgsAoMdoMBUBBuCoo6NEXY1WEqunv3LnZ1aIqwq8NU9O7dO+zq0BRhV4epCCiNRR2uyEBRRzg+gCb9JwIAAGWjMhC1791xAAAAAElFTkSuQmCC\")"
+  m3-titlebar-zoombox: "url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAIAAAD9iXMrAAAAcElEQVR42o2R0Q3AIAgFnaXTdoWu0BVcgRVYgRXoCzRolUbvR8TLk4RybkBEBcexQlVfDxV1oNPXzcP9Mm4DnVormpHy8VyCEXmJF1J4zJx7LvlMbIzeDCQRSfI8yb9zKfdmCc+J97eMxXzjPpCkGzyJohy/PDONqgAAAABJRU5ErkJggg==\")"
+  m3-titlebar-collapsebox: "url(\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAIAAAD9iXMrAAAAWUlEQVR42mPoIAKcOXOGAUgpEQL///+HqgOyzuAAKOqA/JlgsAoMdoMBUBBuCoo6NEVY1BHrPqBWNJPuggEF5qGZ9A4MsPgDUxFQGos6XJFBovuAJv0nAgAAZ10QZU1UTpsAAAAASUVORK5CYII=\")"
+  # Every M3 card becomes a Platinum window with its own title bar ("M3 title bars" resource)
+  m3-window-cards: "1"
+  # Menu bar system icon ("M3 menu bar" resource): your own image in /config/www/images/
+  m3-menubar-icon: "url('/local/images/system-menu.png')"
+  m3-titlebar-face-window: "#dddddd"
+  mdc-theme-primary: "var(--primary-color)"
+  lovelace-background: "var(--page-bg)"
+  modes:
+    light:
+      # Site colors (--face, --pane, --ink, --ink-2, --desk and the Platinum lavender ramp)
+      primary-text-color: "#000000"
+      secondary-text-color: "#4a4a4a"
+      disabled-text-color: "#777777"
+      card-background-color: "#dddddd"
+      ha-card-background: "#dddddd"
+      ha-card-border-color: "#000000"
+      m3-group-background: "#dddddd"
+      m3-group-border: "1px solid #000000"
+      primary-background-color: "#dddddd"
+      secondary-background-color: "#eeeeee"
+      # Menu bar and sidebar
+      app-header-background-color: "#dddddd"
+      app-header-text-color: "#000000"
+      sidebar-background-color: "#eeeeee"
+      sidebar-text-color: "#000000"
+      sidebar-icon-color: "#4a4a4a"
+      sidebar-selected-text-color: "#333399"
+      sidebar-selected-icon-color: "#333399"
+      # Highlight: menu selection #333399; links #102070
+      primary-color: "#333399"
+      accent-color: "#102070"
+      state-icon-color: "#4a4a4a"
+      state-icon-active-color: "#333399"
+      divider-color: "#999999"
+      # White sunken fields
+      input-fill-color: "#ffffff"
+      mdc-text-field-fill-color: "#ffffff"
+      input-ink-color: "#000000"
+      code-editor-background-color: "#ffffff"
+      # Status colors from the site's badges and notices
+      error-color: "#dd0806"
+      warning-color: "#8a7300"
+      success-color: "#2f7d2f"
+      info-color: "#63639c"
+      # Lavender desktop with the site's 4px checker pattern
+      page-bg: "conic-gradient(#66669d 25%, #606099 0deg 50%, #66669d 0deg 75%, #606099 0deg) 0 0 / 4px 4px, #63639c"
+    dark:
+      # Site colors (--face, --pane, --ink, --ink-2, --desk and the Platinum lavender ramp)
+      primary-text-color: "#000000"
+      secondary-text-color: "#4a4a4a"
+      disabled-text-color: "#777777"
+      card-background-color: "#dddddd"
+      ha-card-background: "#dddddd"
+      ha-card-border-color: "#000000"
+      m3-group-background: "#dddddd"
+      m3-group-border: "1px solid #000000"
+      primary-background-color: "#dddddd"
+      secondary-background-color: "#eeeeee"
+      # Menu bar and sidebar
+      app-header-background-color: "#dddddd"
+      app-header-text-color: "#000000"
+      sidebar-background-color: "#eeeeee"
+      sidebar-text-color: "#000000"
+      sidebar-icon-color: "#4a4a4a"
+      sidebar-selected-text-color: "#333399"
+      sidebar-selected-icon-color: "#333399"
+      # Highlight: menu selection #333399; links #102070
+      primary-color: "#333399"
+      accent-color: "#102070"
+      state-icon-color: "#4a4a4a"
+      state-icon-active-color: "#333399"
+      divider-color: "#999999"
+      # White sunken fields
+      input-fill-color: "#ffffff"
+      mdc-text-field-fill-color: "#ffffff"
+      input-ink-color: "#000000"
+      code-editor-background-color: "#ffffff"
+      # Status colors from the site's badges and notices
+      error-color: "#dd0806"
+      warning-color: "#8a7300"
+      success-color: "#2f7d2f"
+      info-color: "#63639c"
+      # Lavender desktop with the site's 4px checker pattern
+      page-bg: "conic-gradient(#66669d 25%, #606099 0deg 50%, #66669d 0deg 75%, #606099 0deg) 0 0 / 4px 4px, #63639c"
