@@ -46,6 +46,7 @@ folders:                   # optional: your own folder list
 Double-click a folder to open a Finder window. Inside room folders, double-clicking a light, switch or scene **controls the real device**; on anything else it opens Get Info.
 
 ## Desktop Pictures — `custom:platinum-desktop-card`
+![About This Computer Card](images/platinum-desktop-card.png)
 Pick a desktop picture or pattern; it changes the dashboard background live.
 ```yaml
 type: custom:platinum-desktop-card
