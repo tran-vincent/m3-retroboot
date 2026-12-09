@@ -32,7 +32,6 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 | **Local To-do** list named `Stickies` | Gives `todo.stickies` for the Stickies card. Optional. |
 | A `person` entity | For the Who's Home popup. Optional. |
 
-No card-mod or browser_mod needed.
 
 ## Install
 
