@@ -14,6 +14,7 @@ font_size: 14              # optional
 ```
 
 ## About This Computer — `custom:platinum-about-card`
+![About This Computer Card](images/platinum-about-card.png)
 The classic "About This Computer" window. Every option is an optional sensor; leave out what you don't have.
 ```yaml
 type: custom:platinum-about-card
