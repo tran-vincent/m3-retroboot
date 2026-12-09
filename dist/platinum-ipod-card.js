@@ -1272,7 +1272,10 @@ ha-card { background:none; box-shadow:none; border:none; overflow:visible; paddi
   border-radius: 7px;
   background: linear-gradient(135deg, #A5A59B, #D6D5D0);
   box-shadow: inset 0 0 7px 1.5px #4D4D4D;
-  font-family: "ChicagoFont", "Chicago", "Arial", sans-serif;
+  font-family: "RetroBoot System", "Chicago", "Pixelify Sans", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: auto;
+  font-smooth: never;
   color: #484647;
 }
 .device.t-gen1 .screen::after {
