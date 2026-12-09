@@ -12,9 +12,9 @@
  *   "pocket-media-changed" window event fires when playback changes.
  */
 
-const PMC_VERSION = "1.18.0";
-const ROW_H = 26;          // px per menu row
-const VISIBLE = 6;         // rows visible on the screen
+const PMC_VERSION = "1.21.0-classic";
+const ROW_H = 31;          // px per menu row
+const VISIBLE = 5;         // rows visible on the screen
 const TICK_DEG = 15;       // degrees of wheel rotation per scroll step
 const BROWSER = "browser"; // target id for in-browser playback
 const F = { PAUSE: 1, SEEK: 2, VOLUME_SET: 4, PREV: 16, NEXT: 32, STOP: 4096, PLAY_MEDIA: 512, PLAY: 16384 };
@@ -31,7 +31,7 @@ const isAudioItem = (c, all) => {
 const ICON = {
   play: '<svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg>',
   pause: '<svg viewBox="0 0 10 10"><path d="M2 1h2.3v8H2zM5.7 1H8v8H5.7z"/></svg>',
-  menu: '<svg viewBox="0 0 16 12"><path d="M1 1h14v2H1zM1 5h14v2H1zM1 9h14v2H1z"/></svg>',
+  menu: '<span class="menu-lbl">MENU</span><svg class="menu-arc" viewBox="0 0 200 70"><defs><path id="pmc-menu-arc" d="M 38,56 A 78,78 0 0,1 162,56"/></defs><text><textPath href="#pmc-menu-arc" startOffset="50%" text-anchor="middle">MENU</textPath></text></svg>',
   next: '<svg viewBox="0 0 18 10"><path d="M1 1l6 4-6 4zM7 1l6 4-6 4zM14 1h2v8h-2z"/></svg>',
   prev: '<svg viewBox="0 0 18 10"><path d="M17 1l-6 4 6 4zM11 1L5 5l6 4zM2 1h2v8H2z"/></svg>',
   pp: '<svg viewBox="0 0 20 10"><path d="M1 1l6 4-6 4zM11 1h2.4v8H11zM15.6 1H18v8h-2.4z"/></svg>',
@@ -39,6 +39,7 @@ const ICON = {
   check: '<svg class="chk" viewBox="0 0 10 10"><path d="M1 5.5l2.5 2.5L9 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   note: '<svg class="chk" viewBox="0 0 10 10"><path d="M4 1h5v2H5.5v4.5A1.8 1.8 0 1 1 4 5.8z"/></svg>',
   spk: '<svg viewBox="0 0 12 12"><path d="M1 4h2.5L7 1v10L3.5 8H1z"/><path d="M8.5 3.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+  art: '<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
 };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -52,13 +53,13 @@ const fmt = (s) => {
 const LS = "pocket-media-card:";
 const lsGet = (k) => { try { return localStorage.getItem(LS + k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(LS + k, v); } catch (e) { /* ignore */ } };
-// Favorites (kept per browser): [{ id, label, type, folder }]
+// Favorites (kept per browser): [{ id, label, type, folder, thumb }]
 const favLoad = () => { try { const v = JSON.parse(lsGet("favorites")); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const favSave = (list) => lsSet("favorites", JSON.stringify(list.slice(0, 500)));
-// Playlists (kept per browser): [{ id, name, tracks: [{ id, label, type, folder }] }]
+// Playlists (kept per browser): [{ id, name, tracks: [{ id, label, type, folder, thumb }] }]
 const plLoad = () => { try { const v = JSON.parse(lsGet("playlists")); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const plSave = (list) => lsSet("playlists", JSON.stringify(list));
-const trackRef = (t) => ({ id: t.id, label: t.label, type: t.type, folder: t.folder });
+const trackRef = (t) => ({ id: t.id, label: t.label, type: t.type, folder: t.folder, thumb: t.thumb });
 // Internet radio: the same stations as the Retro Radio card, plus its starred stations
 // (m3-radio-favs) when they're saved in this browser. [name, description, stream URL]
 const somafm = (id) => `https://ice2.somafm.com/${id}-128-mp3`;
@@ -113,6 +114,77 @@ function silentWavUrl() {
   w(36, "data"); v.setUint32(40, n, true);
   for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+const _artCache = new Map();
+async function extractEmbeddedArt(url) {
+  if (!url) return "";
+  if (_artCache.has(url)) return _artCache.get(url);
+  try {
+    const res = await fetch(url, { headers: { Range: "bytes=0-524287" } });
+    const buf = await res.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+
+    // 1. MP3 ID3v2 APIC frame
+    if (u8.length > 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
+      const ver = u8[3];
+      const tagSize = ((u8[6] & 0x7f) << 21) | ((u8[7] & 0x7f) << 14) | ((u8[8] & 0x7f) << 7) | (u8[9] & 0x7f);
+      let pos = 10;
+      const limit = Math.min(u8.length, tagSize + 10);
+      while (pos + 10 < limit) {
+        const id = String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2], u8[pos + 3]);
+        if (!/^[A-Z0-9]{4}$/.test(id)) break;
+        const fSize = ver === 4
+          ? ((u8[pos + 4] & 0x7f) << 21) | ((u8[pos + 5] & 0x7f) << 14) | ((u8[pos + 6] & 0x7f) << 7) | (u8[pos + 7] & 0x7f)
+          : dv.getUint32(pos + 4);
+        if (fSize <= 0 || pos + 10 + fSize > limit) break;
+        if (id === "APIC") {
+          let p = pos + 10;
+          const enc = u8[p++];
+          let mimeEnd = p;
+          while (mimeEnd < pos + 10 + fSize && u8[mimeEnd] !== 0) mimeEnd++;
+          const mime = String.fromCharCode(...u8.slice(p, mimeEnd)) || "image/jpeg";
+          p = mimeEnd + 2; // skip null + picture type byte
+          if (enc === 1 || enc === 2) {
+            while (p + 1 < pos + 10 + fSize && !(u8[p] === 0 && u8[p + 1] === 0)) p += 2;
+            p += 2;
+          } else {
+            while (p < pos + 10 + fSize && u8[p] !== 0) p++;
+            p += 1;
+          }
+          const imgBytes = u8.slice(p, pos + 10 + fSize);
+          if (imgBytes.length > 32) {
+            const blobUrl = URL.createObjectURL(new Blob([imgBytes], { type: mime }));
+            _artCache.set(url, blobUrl);
+            return blobUrl;
+          }
+        }
+        pos += 10 + fSize;
+      }
+    }
+
+    // 2. MP4 / M4A / ALAC 'covr' atom
+    const text = new TextDecoder("latin1").decode(u8);
+    const covrIdx = text.indexOf("covr");
+    if (covrIdx >= 4 && covrIdx + 20 < u8.length) {
+      const dataIdx = text.indexOf("data", covrIdx);
+      if (dataIdx >= 4 && dataIdx + 12 < u8.length) {
+        const atomSize = dv.getUint32(dataIdx - 4);
+        const typeFlag = dv.getUint32(dataIdx + 4);
+        const mime = typeFlag === 14 ? "image/png" : "image/jpeg";
+        const start = dataIdx + 12;
+        const end = Math.min(u8.length, dataIdx - 4 + atomSize);
+        if (end - start > 32) {
+          const blobUrl = URL.createObjectURL(new Blob([u8.slice(start, end)], { type: mime }));
+          _artCache.set(url, blobUrl);
+          return blobUrl;
+        }
+      }
+    }
+  } catch (e) { /* ignore range/CORS errors */ }
+  _artCache.set(url, "");
+  return "";
 }
 
 /* ======================================================================
@@ -490,7 +562,7 @@ class PocketPlayer {
         if (!p) break;
         const res = await browse(p[p.length - 1]);
         const tracks = ((res && res.children) || []).filter((c) => !c.can_expand && c.can_play && isAudioItem(c, this.showAll))
-          .map((c) => ({ label: c.title.replace(AUDIO_EXT, ""), kind: "track", id: c.media_content_id, type: c.media_content_type }));
+          .map((c) => ({ label: c.title.replace(AUDIO_EXT, ""), kind: "track", id: c.media_content_id, type: c.media_content_type, thumb: c.thumbnail || res.thumbnail }));
         if (tracks.length) {
           this.playQueue(tracks, this.settings.shuffle ? -1 : 0, res.title, false, p);
           this.toast(`Now playing: ${res.title}`);
@@ -588,9 +660,6 @@ class PocketPlayer {
 const P = window.__pocketMedia instanceof PocketPlayer ? window.__pocketMedia : new PocketPlayer();
 window.__pocketMedia = P;
 
-/* ======================================================================
- * Styles
- * ==================================================================== */
 /* ======================================================================
  * Hidden mini games (Flap, Copter, Runner). Each draws in the screen's text
  * color below a 14px score strip; the card runs the loop and handles input.
@@ -735,99 +804,117 @@ const MINI = {
 };
 
 // Themes the Settings > Theme item cycles through: [class name, label].
-const THEMES = [["ivory", "White"], ["graphite", "Black"], ["silver", "Silver Aluminum"], ["blackalu", "Black Aluminum"]];
+const THEMES = [["ivory", "4th gen"], ["graphite", "iPod Video"], ["gen1", "1st gen"]];
 
 const STYLE = `
+@font-face {
+  font-family: "Chicago";
+  src: url("https://john.kreitlow.rocks/stuff/ipod/font/chicago/chicago-webfont.woff") format("woff");
+  font-style: normal;
+  font-weight: normal;
+}
+@font-face {
+  font-family: "ChicagoFont";
+  src: url("https://dangasson.github.io/Resources/Fonts/ChicagoFLF.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
 :host { display:block; }
 ha-card { background:none; box-shadow:none; border:none; overflow:visible; padding:8px 0; }
 .wrap { display:flex; justify-content:center; }
 
+/* Base Chassis (4th gen CodePen Proportions: 300x525) */
 .device {
-  width:300px; box-sizing:border-box; padding:16px 22px 18px; border-radius:38px;
+  width:300px; height:525px; box-sizing:border-box; padding:30px 45px 0; border-radius:30px;
   position:relative; outline:none; user-select:none; -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent; background:var(--body);
-  box-shadow: inset 0 1px 0 var(--body-hi), inset 0 -3px 4px rgba(0,0,0,.22),
-              0 22px 34px -14px rgba(0,0,0,.6), 0 3px 8px rgba(0,0,0,.28);
+  box-shadow: inset -6px 0 18px rgba(64,64,64,0.2), inset 6px -9px 15px rgba(64,64,64,0.4),
+              0 16px 28px -12px rgba(0,0,0,0.35);
 }
-.device::before { content:""; position:absolute; inset:5px; border-radius:33px; border:1px solid var(--body-edge); pointer-events:none; }
-/* Glossy polycarbonate: a clear-coat sheen over the case, under the screen and wheel */
-.device::after { content:""; position:absolute; inset:0; border-radius:38px; pointer-events:none; z-index:0;
-  background:
-    linear-gradient(168deg, rgba(255,255,255,var(--gloss,.3)) 0%, rgba(255,255,255,calc(var(--gloss,.3) * .25)) 22%, transparent 42%),
-    radial-gradient(140% 50% at 50% 104%, rgba(255,255,255,calc(var(--gloss,.3) * .35)), transparent 60%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(var(--gloss,.3) * .8)),
-              inset 0 2px 2px rgba(255,255,255,calc(var(--gloss,.3) * 1.4)),
-              inset 0 -4px 10px rgba(0,0,0,.28); }
-.grille, .bezel, .wheel, .badge { position:relative; z-index:1; }
-.device:focus-visible { box-shadow: 0 0 0 3px var(--hl-bg), 0 22px 34px -14px rgba(0,0,0,.6); }
+.device::before, .device::after { display:none; }
+.grille { display:none; }
+.bezel, .wheel, .badge { position:relative; z-index:1; }
+.device:focus, .device:focus-visible { outline: none; }
 
-.grille { display:flex; justify-content:center; gap:5px; margin:0 0 12px; }
-.grille i { width:6px; height:6px; border-radius:50%; background:transparent;
-  box-shadow: inset 0 1px 1.5px rgba(0,0,0,.22), 0 1px 0 var(--body-hi); }
-
-.bezel { background:var(--bezel); border-radius:8px; padding:2px;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,.65), inset 0 -1px 0 rgba(255,255,255,.06), 0 1px 0 var(--body-hi); }
-.screen { position:relative; height:${22 + 1 + ROW_H * VISIBLE}px; border-radius:6px; overflow:hidden;
+/* Flush LCD Screen (210px x 183.75px) */
+.bezel { background:none; border-radius:0; padding:0; box-shadow:none; position:relative; }
+.bezel::before { display:none; }
+.screen {
+  position:relative; width:210px; height:183.75px; border-radius:7.5px; overflow:hidden;
   background:var(--lcd-bg); color:var(--lcd-fg); font-family:var(--pmc-font);
-  text-shadow:var(--lcd-glow); box-shadow: inset 0 0 18px var(--lcd-shade), inset 0 0 0 1px rgba(0,0,0,.35); }
-.screen::before { content:""; position:absolute; inset:0; pointer-events:none;
-  background: radial-gradient(120% 85% at 38% 22%, var(--lcd-bloom, rgba(255,255,255,.22)), transparent 62%); }
-.screen::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:2; border-radius:inherit;
-  background:
-    linear-gradient(118deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.07) 30%, transparent 31%),
-    radial-gradient(140% 115% at 50% 42%, transparent 52%, rgba(0,0,0,var(--lcd-vig,.30)) 100%);
-  box-shadow: inset 0 3px 7px rgba(0,0,0,.38), inset 0 -1px 2px rgba(255,255,255,.10),
-              inset 3px 0 6px rgba(0,0,0,.12), inset -3px 0 6px rgba(0,0,0,.12); }
-.device.f-rb { --fs-status:12px; --fw-status:400; --ls-status:0; --tt-status:none;
-  --fs-row:12px; --fs-title:12px; --fw-title:400; --fs-sub:12px; }
+  text-shadow:var(--lcd-glow);
+  box-shadow: inset 0 0 1.5px 1.5px rgba(0,0,0,0.4), inset 0 0 4.5px 3px rgba(128,128,128,1);
+  transition: background-color .3s;
+}
+.screen::before { display:none; }
+/* Diagonal glossy reflection from the 4th-gen CodePen .screen::after */
+.screen::after {
+  content:""; display:block; position:absolute; pointer-events:none; z-index:3;
+  background: linear-gradient(0deg, rgba(240,240,240,0.6), rgba(255,255,255,0));
+  box-shadow: -3px 0 4.5px rgba(240,240,240,0.6);
+  height: 120%;
+  opacity: 0.5;
+  left: 60%;
+  top: -5%;
+  transform: rotate(10deg);
+  width: 50%;
+}
 .device.f-rb .screen { -webkit-font-smoothing:none; -moz-osx-font-smoothing:auto; font-smooth:never; }
 
-.status { height:22px; display:flex; align-items:center; gap:6px; padding:0 8px; border-bottom:1px solid var(--lcd-line); background:var(--status-bg, none);
-  font-size:var(--fs-status,11px); font-weight:var(--fw-status,600); letter-spacing:var(--ls-status,.08em); text-transform:var(--tt-status,uppercase);
-  position:relative; z-index:1; }
+/* Status Header Bar */
+.status {
+  height:27px; display:flex; align-items:center; gap:4px; padding:0 6px;
+  background:var(--status-bg, none);
+  font-size:var(--fs-status,15px); font-weight:var(--fw-status,400);
+  letter-spacing:var(--ls-status,0); text-transform:var(--tt-status,none);
+  position:relative; z-index:1;
+}
+.status::after {
+  content:""; position:absolute; bottom:0; left:1%; width:98%;
+  border-bottom:var(--status-border, 1px solid var(--lcd-line));
+}
 .status svg { fill:currentColor; display:block; }
-.st-play { width:14px; color:var(--accent, inherit); } .st-play svg { width:9px; height:9px; }
+.st-play { width:16px; color:var(--accent, inherit); } .st-play svg { width:10px; height:10px; }
 .st-title { flex:1; text-align:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.st-batt .bs { display:none; }
-.t-silver .st-batt .bb, .t-blackalu .st-batt .bb { display:none; }
-.t-silver .st-batt .bs, .t-blackalu .st-batt .bs { display:inline; }
-.st-batt { width:22px; color:var(--accent, inherit); } .st-batt svg { width:22px; height:10px; }
+.st-batt { width:30px; color:var(--batt-color, var(--accent, inherit)); display:flex; justify-content:flex-end; }
+.st-batt svg { width:28px; height:13px; }
 
-.view { position:absolute; top:23px; left:0; right:0; bottom:0; overflow:hidden; }
-.list { position:absolute; inset:0; }
+.view { position:absolute; top:28px; left:0; right:0; bottom:0; overflow:hidden; }
+.list { position:absolute; inset:0; padding:0 4.5px; }
 .rows { position:relative; transition:transform .2s cubic-bezier(.2,.75,.3,1); will-change:transform; }
 .bar { position:absolute; left:0; right:0; top:0; height:${ROW_H}px; background:var(--hl-bg);
-  transition:transform .16s cubic-bezier(.2,.75,.3,1); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
+  transition:transform .16s cubic-bezier(.2,.75,.3,1); }
 .row { position:relative; z-index:1; height:${ROW_H}px; display:flex; align-items:center; gap:6px;
-  padding:0 10px; font-size:var(--fs-row,14px); white-space:nowrap; cursor:pointer; transition:color .1s; }
-.list.has-sb .row { padding-right:14px; }
+  padding:0 7.5px; font-size:var(--fs-row,15px); white-space:nowrap; cursor:pointer; transition:color .1s; }
+.list.has-sb .row { padding-right:13px; }
 .row .lbl { flex:1; overflow:hidden; text-overflow:ellipsis; }
-.row .val { font-size:12px; opacity:.85; }
+.row .val { font-size:13px; opacity:.85; }
 .row.sel { color:var(--hl-fg); text-shadow:none; }
 .row.dim { opacity:.55; cursor:default; }
 .row svg { fill:currentColor; flex:none; }
 .chev { width:6px; height:10px; } .chk { width:10px; height:10px; }
-.sb { position:absolute; right:3px; top:4px; bottom:4px; width:5px; border:1px solid var(--lcd-line); border-radius:3px; box-sizing:border-box; }
+.sb { position:absolute; right:3px; top:3px; bottom:3px; width:5px; border:1px solid var(--lcd-line); border-radius:3px; box-sizing:border-box; }
 .sb i { position:absolute; left:0; right:0; background:var(--lcd-fg); border-radius:2px; transition:top .2s, height .2s; }
 
 .info { position:absolute; inset:0; padding:0 10px; }
 .game { position:absolute; inset:0; display:block; touch-action:none; }
 .center { -webkit-touch-callout:none; }
-.info-name { height:${ROW_H}px; line-height:${ROW_H}px; text-align:center; font-size:var(--fs-row,14px); }
+.info-name { height:${ROW_H}px; line-height:${ROW_H}px; text-align:center; font-size:var(--fs-row,15px); }
 .info-row { height:${ROW_H}px; display:flex; align-items:center; justify-content:space-between; gap:8px;
-  font-size:var(--fs-row,14px); white-space:nowrap; }
+  font-size:var(--fs-row,15px); white-space:nowrap; }
 .info-row span:first-child { overflow:hidden; text-overflow:ellipsis; }
-.msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13px; padding:0 14px; text-align:center; }
+.msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px; padding:0 14px; text-align:center; }
 .spin { width:12px; height:12px; border:2px solid var(--lcd-line); border-top-color:var(--lcd-fg); border-radius:50%; animation:spin .8s linear infinite; }
 @keyframes spin { to { transform:rotate(360deg); } }
 
-/* Powered off: the backlight goes dark and the screen shows nothing until a button is pressed. */
-.screen { transition: background-color .3s; }
+/* Powered off state */
 .device.off .screen { background: #15171a; }
 .device.off .screen > * { visibility: hidden; }
-.device.off .screen::before { opacity: 0; }
-/* Boot screen, shown each time the player is turned back on */
-.boot { position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+.device.off .screen::after { opacity: 0.08; }
+
+/* Boot screen */
+.boot { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center;
   gap:14px; background:var(--lcd-bg); color:var(--lcd-fg); transition:opacity .3s; }
 .boot.done { opacity:0; }
 .boot svg { width:42px; height:42px; fill:currentColor; animation:bootIn .6s ease-out both; }
@@ -840,144 +927,455 @@ ha-card { background:none; box-shadow:none; border:none; overflow:visible; paddi
   opacity:0; transform:translateY(6px); transition:opacity .2s, transform .2s; pointer-events:none; }
 .toast.on { opacity:1; transform:none; }
 
-.np { position:absolute; inset:0; padding:6px 12px 10px; display:flex; flex-direction:column; text-align:center; }
-.np-idx { display:flex; justify-content:space-between; font-size:11px; opacity:.75; height:14px; }
-.np-title { font-size:var(--fs-title,16px); font-weight:var(--fw-title,600); margin-top:12px; height:21px; line-height:21px; }
+/* Now Playing */
+.np { position:absolute; inset:0; padding:6px 10px 8px; display:flex; flex-direction:column; text-align:center; }
+.np-idx { display:flex; justify-content:space-between; font-size:11px; opacity:.8; height:14px; }
+.np-main { display:contents; }
+.np-art { display:none; }
+.np-meta { display:contents; }
+.np-title { font-size:var(--fs-title,15px); font-weight:var(--fw-title,400); margin-top:10px; height:21px; line-height:21px; }
 .np-sub { font-size:var(--fs-sub,13px); opacity:.85; height:18px; line-height:18px; margin-top:2px; }
-.np-spk { font-size:11px; opacity:.6; margin-top:3px; height:14px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.np-alb { display:none; }
+.np-spk { font-size:11px; opacity:.65; margin-top:3px; height:14px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .mq { overflow:hidden; white-space:nowrap; }
 .mq span { display:inline-block; }
 .mq.run { text-align:left; }
 .mq.run span { animation:mq var(--mqd,6s) ease-in-out 1.5s infinite alternate; }
 @keyframes mq { 0%,12% { transform:translateX(0); } 88%,100% { transform:translateX(var(--mq,0)); } }
-.np-meter { margin-top:auto; position:relative; height:30px; }
+.np-meter { margin-top:auto; position:relative; height:28px; }
 .prog, .vol { position:absolute; left:0; right:0; top:0; transition:opacity .2s; }
 .vol { opacity:0; display:flex; align-items:center; gap:6px; top:4px; }
 .vol svg { width:13px; height:13px; fill:currentColor; flex:none; }
 .np-meter.show-vol .prog { opacity:0; }
 .np-meter.show-vol .vol { opacity:1; }
 .track { height:10px; border:1px solid var(--lcd-fg); border-radius:2px; padding:1px; box-sizing:border-box; flex:1; }
-.track i { display:block; height:100%; width:0; background-color:var(--accent, var(--lcd-fg)); transition:width .5s linear;
-  background-image:repeating-linear-gradient(90deg, transparent 0 4px, rgba(0,0,0,.2) 4px 6px); background-size:12px 100%; }
-.np.playing .prog .track i { animation:flow 1.2s linear infinite; }
-@keyframes flow { to { background-position:12px 0; } }
+.track i { display:block; height:100%; width:0; background-color:var(--accent, var(--lcd-fg)); transition:width .5s linear; }
 .np-meter.scrub .prog .track { outline:1px dashed var(--lcd-fg); outline-offset:2px; }
-.times { display:flex; justify-content:space-between; font-size:11px; margin-top:5px; }
+.times { display:flex; justify-content:space-between; font-size:11px; margin-top:4px; }
 
-.wheel { position:relative; width:214px; height:214px; margin:22px auto 4px; border-radius:50%; touch-action:none; cursor:grab; }
+/* Base Click Wheel (210px x 210px, 45px below screen) */
+.wheel { position:relative; width:210px; height:210px; margin:45px auto 0; border-radius:50%; touch-action:none; cursor:grab; }
 .wheel:active { cursor:grabbing; }
-.ring { position:absolute; inset:0; border-radius:50%; background:var(--wheel-flat, var(--wheel)); }
+.outer-ring { display:none; }
+.ring {
+  position:absolute; inset:0; border-radius:50%;
+  background:var(--wheel-flat, var(--wheel));
+  box-shadow: var(--wheel-shadow, inset 1.5px -1.5px 4.5px -1.5px #c0c0c0, inset -1.5px 1.5px 4.5px -1.5px #c0c0c0);
+}
 .notch { position:absolute; inset:12px; border-radius:50%; pointer-events:none; transition:transform .05s linear; }
 .b { position:absolute; display:flex; align-items:center; justify-content:center; color:var(--wheel-ink);
-  pointer-events:none; transition:transform .1s, opacity .1s; }
+  pointer-events:none; transition:transform .1s, opacity .1s; z-index:2; }
 .b svg { fill:currentColor; }
-.b.top { top:24px; left:50%; transform:translateX(-50%); } .b.top svg { width:16px; height:12px; }
-.b.bot { bottom:26px; left:50%; transform:translateX(-50%); } .b.bot svg { width:20px; height:10px; }
-.b.lft { left:22px; top:50%; transform:translateY(-50%); } .b.lft svg { width:18px; height:10px; }
-.b.rgt { right:22px; top:50%; transform:translateY(-50%); } .b.rgt svg { width:18px; height:10px; }
+.b.top { top:15px; left:50%; transform:translateX(-50%); }
+.b.top .menu-lbl { font: 600 12px/1 Helvetica, Arial, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--wheel-ink); }
+.b.top .menu-arc { display: none; }
+.b.bot { bottom:18px; left:50%; transform:translateX(-50%); } .b.bot svg { width:20px; height:11px; }
+.b.lft { left:16px; top:50%; transform:translateY(-50%); } .b.lft svg { width:18px; height:11px; }
+.b.rgt { right:16px; top:50%; transform:translateY(-50%); } .b.rgt svg { width:18px; height:11px; }
 .b.down { opacity:.45; }
-.center { position:absolute; left:50%; top:50%; width:80px; height:80px; margin:-40px 0 0 -40px; border-radius:50%;
-  border:none; padding:0; cursor:pointer; background:var(--center); outline:none;
-  background:var(--center-flat, var(--center)); }
-.center:active { filter: brightness(.92); }
-.badge { text-align:center; font:600 10px/1 system-ui, sans-serif; letter-spacing:.35em; text-transform:uppercase;
-  color:var(--badge); margin-top:12px; padding-left:.35em; }
-.badge:empty { display:none; }
 
-/* ---------- themes ---------- */
-.t-graphite {
-  --body: linear-gradient(160deg,#35383d 0%,#17191c 45%,#0b0c0e 100%); --gloss: .22;
-  --body-hi: rgba(255,255,255,.13); --body-edge: rgba(255,255,255,.05); --grille:#141518; --bezel:#0b0c0e;
-  --lcd-bg: radial-gradient(120% 90% at 30% 15%, #2c1d06, #120b02); --lcd-fg:#ffb23e;
-  --lcd-line: rgba(255,178,62,.35); --lcd-shade: rgba(0,0,0,.75); --lcd-glow: 0 0 6px rgba(255,160,40,.5);
-  --hl-bg:#ffb23e; --hl-fg:#1a1104;
-  --wheel: radial-gradient(circle at 50% 30%, #3a3d43, #1c1e22); --knurl-a:#2b2d32; --knurl-b:#16171a;
-  --wheel-ink:#aeb2ba; --wheel-gap:#1c1e22; --center: radial-gradient(circle at 50% 28%, #50545b, #2a2c31);
-  --notch:#ffb23e; --badge: rgba(255,255,255,.22);
+/* Select Center Button (40% of wheel = 84px) */
+.center {
+  position:absolute; left:30%; top:30%; width:40%; height:40%; margin:0; border-radius:50%;
+  border:none; padding:0; cursor:pointer; outline:none; z-index:2;
+  background:var(--center-flat, var(--center));
+  box-shadow: var(--center-shadow, 0 0 4.5px -1.5px #b0b0b0);
 }
-.t-cream {
-  --body: linear-gradient(160deg,#f8f1e4,#e4d7bf);
-  --body-hi: rgba(255,255,255,.85); --body-edge: rgba(0,0,0,.06); --grille:#c9b99c; --bezel:#3a3933;
-  --lcd-bg: linear-gradient(170deg,#c9d5af,#a7b689); --lcd-fg:#26301b;
-  --lcd-line: rgba(38,48,27,.35); --lcd-shade: rgba(40,50,20,.35); --lcd-glow: none;
-  --hl-bg:#26301b; --hl-fg:#c6d2a9;
-  --wheel: radial-gradient(circle at 50% 30%, #ece2cf, #d2c3a6); --knurl-a:#d6c8ac; --knurl-b:#bfae8e;
-  --wheel-ink:#7a6b52; --wheel-gap:#d6c8ac; --center: radial-gradient(circle at 50% 28%, #fdf8ee, #e0d3ba);
-  --notch:#c4552d; --badge: rgba(90,70,40,.35);
+.center:active { filter: brightness(.96); }
+.badge { display:none; }
+
+/* ======================================================================
+ * THEMES
+ * ==================================================================== */
+
+/* 1. 4th gen (Classic White CodePen, using 1st-gen ChicagoFont) */
+.device.t-ivory {
+  --body: #ffffff;
+  --lcd-bg: #dbdbfe; --lcd-fg: #454560; --lcd-line: #454560;
+  --hl-bg: #454560; --hl-fg: #dbdbfe;
+  --lcd-glow: none;
+  --wheel-flat: #dedede; --center-flat: #ffffff; --wheel-ink: #ffffff;
+  --wheel-shadow: inset 1.5px -1.5px 4.5px -1.5px #c0c0c0, inset -1.5px 1.5px 4.5px -1.5px #c0c0c0;
+  --center-shadow: 0 0 4.5px -1.5px #b0b0b0;
 }
-.t-ivory {
-  --body: linear-gradient(160deg,#ffffff 0%,#f6f4ef 50%,#e7e3da 100%); --gloss: .55;
-  --body-hi: rgba(255,255,255,.95); --body-edge: rgba(0,0,0,.07); --grille:#d3cec2; --bezel:#4a4a48;
-  --lcd-bg: linear-gradient(170deg,#e6e9e6,#c9cfcc); --lcd-fg:#2b2f33;
-  --lcd-line: rgba(43,47,51,.3); --lcd-shade: rgba(30,35,40,.25);
-  --lcd-glow: 0 0 1px rgba(43,47,51,.35), 1px 1px 0 rgba(0,0,0,.10); --lcd-bloom: rgba(255,255,255,.45); --lcd-vig: .26;
-  --hl-bg:#3d4550; --hl-fg:#f1f2ee;
-  --wheel: radial-gradient(circle at 50% 30%, #f7f5ef, #e2ded3); --knurl-a:#e6e2d8; --knurl-b:#d4cfc3;
-  --wheel-ink:#8e887b; --wheel-gap:#e4e0d6; --center: radial-gradient(circle at 50% 28%, #ffffff, #e9e6de);
-  --notch:#b0a68f; --badge: rgba(80,70,55,.35);
+.device.t-ivory .screen {
+  font-family: "ChicagoFont", "Chicago", "Arial", sans-serif;
 }
-/* Flat click wheel (no bevel or shadow): the button is just a slightly different shade */
-.t-ivory { --wheel-flat: #D8DBDC; --center-flat: #F8F6F1; --wheel-ink: #FDFDFD; }
-.t-graphite { --wheel-flat: #1B2428; --center-flat: #17191C; --wheel-ink: #FDFDFD; }
-.t-graphite, .t-ivory, .t-silver, .t-blackalu {
-  /* Blue-backlit monochrome LCD: navy-charcoal pixels on a blue-white backlight */
-  --lcd-bg: #B9C8DB; --lcd-fg: #32385B; --lcd-line: #32385B;
-  --hl-bg: #32385B; --hl-fg: #B9C8DB; --bezel: #5E5E5C;
-  --lcd-shade: rgba(20,30,45,.28); --lcd-bloom: rgba(255,255,255,.30); --lcd-vig: .24;
-  --lcd-glow: 0 0 1px rgba(50,56,91,.35), 1px 1px 0 rgba(50,56,91,.12);
-}
-/* Anodized aluminum: smooth satin metal (no grain), a soft sheen from the top-left
-   and gentle shading; the center button is the same metal as the case. */
-.t-silver {
-  --body:
-    radial-gradient(130% 70% at 25% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
-    linear-gradient(180deg, #ededed 0%, #e2e2e2 40%, #dadada 75%, #cfcfcf 100%);
-  --body-hi: rgba(255,255,255,.75); --body-edge: rgba(0,0,0,.07); --gloss: .14;
-  --wheel: #F8FBFD; --wheel-flat: #F8FBFD; --wheel-gap: #F8FBFD; --wheel-ink: #A9B2BD;
-  --center: var(--body); --center-flat: var(--body);
-  --grille: #c8c8c8; --notch: #A9B2BD; --badge: rgba(0,0,0,.3);
-}
-.t-blackalu {
-  --body:
-    radial-gradient(130% 70% at 25% 0%, rgba(255,255,255,.14), rgba(255,255,255,0) 60%),
-    linear-gradient(180deg, #4c4b4f 0%, #424145 40%, #3a393d 75%, #313034 100%);
-  --body-hi: rgba(255,255,255,.22); --body-edge: rgba(255,255,255,.06); --gloss: .10;
-  --wheel: #2B2B2C; --wheel-flat: #2B2B2C; --wheel-gap: #2B2B2C; --wheel-ink: #A9B2BD;
-  --center: var(--body); --center-flat: var(--body);
-  --grille: #2e2d30; --notch: #A9B2BD; --badge: rgba(255,255,255,.3);
-}
-/* Aluminum themes: a bright white screen with near-black text and an aqua accent
-   (selection bar, progress and volume bars, play and battery icons). */
-.t-silver, .t-blackalu {
-  --lcd-bg: #FFFFFF; --lcd-fg: #111417; --lcd-line: #C9CED3;
-  --hl-bg: #00B8D4; --hl-fg: #06262E; --accent: #00B8D4;
-  --status-bg: linear-gradient(180deg, #EEFBFD 0%, #CDEFF5 100%);
-  --lcd-shade: rgba(0,0,0,.10); --lcd-bloom: rgba(255,255,255,0); --lcd-vig: .08; --lcd-glow: none;
-}
-/* ...and a rounded edge: light catches the top and left and falls off toward the sides
-   and bottom, so the case reads as curved instead of flat. */
-.device.t-silver, .device.t-blackalu {
+
+/* 2. iPod Video (5th-Gen Black Classic) */
+.device.t-graphite {
+  width: 300px;
+  height: 500px;
+  padding: 23px 23px 0;
+  border-radius: 26px;
+  background: #050506;
+  border: 2px solid #1e2024;
   box-shadow:
-    inset 0 2px 1px var(--edge-hi), inset 2px 0 2px var(--edge-hi2),
-    inset 0 -3px 4px var(--edge-lo), inset -2px 0 4px var(--edge-lo2),
-    0 22px 34px -14px rgba(0,0,0,.6), 0 3px 8px rgba(0,0,0,.28);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 2px 5px rgba(255, 255, 255, 0.12),
+    0 18px 34px -12px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+  --lcd-bg: #ffffff;
+  --lcd-fg: #111316;
+  --lcd-line: #c6cdd6;
+  --hl-bg: linear-gradient(180deg, #4b9cf3 0%, #1c6ed5 100%);
+  --hl-fg: #ffffff;
+  --accent: #2c7cd3;
+  --status-bg: linear-gradient(180deg, #f3f7fb 0%, #dbe4ee 52%, #cad6e3 100%);
+  --status-border: 1px solid #9da9b7;
+  --lcd-glow: none;
+  --wheel-flat: #26282b;
+  --center-flat: #07080a;
+  --wheel-ink: #f2f4f7;
+  --wheel-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.8);
+  --center-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 1px rgba(255, 255, 255, 0.08);
 }
-.device.t-silver::before, .device.t-blackalu::before {
-  inset: 0; border: none; border-radius: 38px;
-  box-shadow: inset 0 0 18px 2px var(--edge-falloff);
+/* Subtle diagonal glossy acrylic reflection on the right half */
+.device.t-graphite::before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -40px;
+  right: -95px;
+  width: 245px;
+  height: 600px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.03) 45%,
+    rgba(255, 255, 255, 0.005) 100%
+  );
+  transform: rotate(-27deg);
+  pointer-events: none;
+  z-index: 4;
 }
-.t-silver { --edge-hi: rgba(255,255,255,.95); --edge-hi2: rgba(255,255,255,.5); --edge-lo: rgba(0,0,0,.22); --edge-lo2: rgba(0,0,0,.12); --edge-falloff: rgba(0,0,0,.10); }
-.t-blackalu { --edge-hi: rgba(255,255,255,.28); --edge-hi2: rgba(255,255,255,.12); --edge-lo: rgba(0,0,0,.45); --edge-lo2: rgba(0,0,0,.3); --edge-falloff: rgba(0,0,0,.35); }
-.t-ocean {
-  --body: linear-gradient(160deg,#2e939b,#17585f);
-  --body-hi: rgba(255,255,255,.22); --body-edge: rgba(255,255,255,.08); --grille:#0f3d42; --bezel:#0b2a2e;
-  --lcd-bg: linear-gradient(170deg,#eef6f6,#cfe1e3); --lcd-fg:#0f2f33;
-  --lcd-line: rgba(15,47,51,.3); --lcd-shade: rgba(10,40,45,.3); --lcd-glow: none;
-  --hl-bg:#ff6b4a; --hl-fg:#ffffff;
-  --wheel: radial-gradient(circle at 50% 30%, #1d6d74, #0f444a); --knurl-a:#195f66; --knurl-b:#0c393e;
-  --wheel-ink:#bfe3e5; --wheel-gap:#0f444a; --center: radial-gradient(circle at 50% 28%, #2a868e, #145057);
-  --notch:#ff6b4a; --badge: rgba(255,255,255,.35);
+.device.t-graphite::after {
+  display: none;
 }
+.device.t-graphite .bezel {
+  width: 254px;
+  height: 194px;
+  margin: 0 auto;
+  background: #141518;
+  border: 1px solid #35373c;
+  border-radius: 6px;
+  padding: 3px;
+  box-sizing: border-box;
+  position: relative;
+}
+.device.t-graphite .screen {
+  width: 246px;
+  height: 186px;
+  border-radius: 3px;
+  background: #ffffff;
+  border: 1px solid #000000;
+  box-sizing: border-box;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  font-family: "Myriad Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+.device.t-graphite .screen::after {
+  display: none;
+}
+.device.t-graphite .status {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #16181b;
+}
+.device.t-graphite .st-play {
+  color: #2b7cd3;
+}
+.device.t-graphite .view {
+  top: 25px;
+}
+.device.t-graphite .row {
+  height: 30px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.device.t-graphite .bar {
+  height: 30px;
+}
+/* Side-by-side Now Playing layout matching iPod Video reference */
+.device.t-graphite .np {
+  padding: 5px 11px 7px;
+  text-align: left;
+}
+.device.t-graphite .np-idx {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1a1c1f;
+  opacity: 1;
+  height: 15px;
+  margin-bottom: 5px;
+}
+.device.t-graphite .np-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+.device.t-graphite .np-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  flex: none;
+  background: linear-gradient(135deg, #2b3036 0%, #16191c 100%);
+  border: 1px solid #4a4f55;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+.device.t-graphite .np-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.device.t-graphite .np-art svg {
+  width: 28px;
+  height: 28px;
+  fill: rgba(255, 255, 255, 0.55);
+}
+.device.t-graphite .np-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+}
+.device.t-graphite .np-title {
+  margin-top: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 18px;
+  height: 18px;
+  color: #111316;
+}
+.device.t-graphite .np-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 17px;
+  height: 17px;
+  color: #1d2024;
+  opacity: 1;
+}
+.device.t-graphite .np-alb {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  height: 16px;
+  color: #2c3036;
+}
+.device.t-graphite .np-spk {
+  display: none;
+}
+/* Aqua segmented progress bar matching 6c18b0c1f022.png */
+.device.t-graphite .np-meter {
+  height: 31px;
+}
+.device.t-graphite .track {
+  height: 10px;
+  padding: 0;
+  border: 1px solid #7c8896;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #d3d9e2 0%, #fbfcfe 45%, #e9edf3 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+.device.t-graphite .track i {
+  border-radius: 1px 0 0 1px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.25) 0px,
+      rgba(255, 255, 255, 0.25) 1px,
+      transparent 1px,
+      transparent 3px,
+      rgba(11, 76, 150, 0.25) 3px,
+      rgba(11, 76, 150, 0.25) 4px
+    ),
+    linear-gradient(
+      180deg,
+      #144e8c 0%,
+      #4697df 12%,
+      #8cc5f5 32%,
+      #3a90e3 50%,
+      #1c66b8 88%,
+      #0e3e78 100%
+    );
+  box-shadow: 
+    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.2);
+}
+.device.t-graphite .times {
+  font-size: 12px;
+  font-weight: 700;
+  color: #16181b;
+  margin-top: 4px;
+}
+/* Click Wheel */
+.device.t-graphite .wheel {
+  width: 186px;
+  height: 186px;
+  margin: 42px auto 0;
+}
+.device.t-graphite .center {
+  left: 50%;
+  top: 50%;
+  width: 66px;
+  height: 66px;
+  margin: -33px 0 0 -33px;
+}
+.device.t-graphite .b.top {
+  top: 12px;
+}
+.device.t-graphite .b.top .menu-lbl {
+  font: 700 11.5px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: 0.03em;
+  color: #f2f4f7;
+}
+.device.t-graphite .b.lft { left: 12px; }
+.device.t-graphite .b.rgt { right: 12px; }
+.device.t-graphite .b.bot { bottom: 12px; }
+
+/* 3. 1st gen (Original 2001 Mechanical Scroll Wheel - 415x692 scaled to 300x500) */
+.device.t-gen1 {
+  width: 300px;
+  height: 500px;
+  padding: 22px 0 0;
+  border: 1px solid transparent;
+  border-radius: 27px;
+  background: linear-gradient(45deg, #E3E4E5, #FFFFFF);
+  box-shadow: inset 3.5px -3.5px 11px 0px grey, 0 16px 28px -12px rgba(0,0,0,0.35);
+  --lcd-bg: linear-gradient(135deg, #A5A59B, #D6D5D0);
+  --lcd-fg: #484647;
+  --lcd-line: #484647;
+  --status-border: 1.5px solid #484647;
+  --hl-bg: #484647;
+  --hl-fg: #C1C1BA;
+  --accent: #484647;
+  --lcd-glow: none;
+  --wheel-ink: #BABDC1;
+}
+.device.t-gen1 .screen {
+  width: 205px;
+  height: 166px;
+  margin: 0 auto;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #A5A59B, #D6D5D0);
+  box-shadow: inset 0 0 7px 1.5px #4D4D4D;
+  font-family: "ChicagoFont", "Chicago", "Arial", sans-serif;
+  color: #484647;
+}
+.device.t-gen1 .screen::after {
+  display: none;
+}
+.device.t-gen1 .status {
+  height: 25px;
+}
+.device.t-gen1 .view {
+  top: 26px;
+}
+.device.t-gen1 .row {
+  height: 28px;
+  font-size: 14px;
+}
+.device.t-gen1 .bar {
+  height: 28px;
+}
+/* Outer mechanical button ring (.outer-ring: 350px -> 253px) */
+.device.t-gen1 .wheel {
+  width: 253px;
+  height: 253px;
+  margin: 22px auto 0;
+  border-radius: 50%;
+}
+.device.t-gen1 .outer-ring {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  box-shadow: inset 3.5px -3.5px 22px -5px #595959;
+  overflow: hidden;
+  pointer-events: none;
+}
+.device.t-gen1 .outer-ring::before,
+.device.t-gen1 .outer-ring::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 99%;
+  border-left: 1px solid #4D4D4D;
+}
+.device.t-gen1 .outer-ring::before {
+  transform: rotate(45deg);
+}
+.device.t-gen1 .outer-ring::after {
+  transform: rotate(135deg);
+}
+/* Inner scroll wheel (.touch-wheel: 276px -> 200px) */
+.device.t-gen1 .ring {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 200px;
+  height: 200px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #4D4D4D;
+  background: radial-gradient(farthest-side at 90% -70%, #999999, #F2F2F2);
+  box-shadow: 3.5px -3.5px 22px -5px #595959;
+  z-index: 1;
+}
+/* Center Select Button (.center-button: 100px -> 72px) */
+.device.t-gen1 .center {
+  left: 50%;
+  top: 50%;
+  width: 72px;
+  height: 72px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #BABDC1;
+  background-color: #CBCCCE;
+  background: radial-gradient(farthest-side at -90% 80%, #999999, #F2F2F2);
+  box-shadow: none;
+  z-index: 3;
+}
+/* Outer-ring buttons & curved MENU arc */
+.device.t-gen1 .b.top {
+  top: -4px;
+  width: 145px;
+  height: 50px;
+}
+.device.t-gen1 .b.top .menu-lbl {
+  display: none;
+}
+.device.t-gen1 .b.top .menu-arc {
+  display: block;
+  width: 145px;
+  height: 50px;
+  overflow: visible;
+}
+.device.t-gen1 .b.top .menu-arc text {
+  font-family: "Arial", sans-serif;
+  font-size: 13px;
+  font-weight: bold;
+  fill: #BABDC1;
+  letter-spacing: 0.06em;
+}
+.device.t-gen1 .b.lft { left: 7px; }
+.device.t-gen1 .b.rgt { right: 7px; }
+.device.t-gen1 .b.bot { bottom: 7px; }
 `;
 
 /* ======================================================================
@@ -1005,11 +1403,11 @@ class PocketMediaCard extends HTMLElement {
     }
     this._config = {
       root: "media-source://media_source/local/.",
-      theme: "graphite",
-      title: "Pocket",
+      theme: "ivory",
+      title: "iPod",
       menu_title: "Music",
       scale: 1,
-      font: "pixel",
+      font: "chicago",
       click_sound: true,
       show_all_playable: false,
       show_unavailable: false,
@@ -1065,6 +1463,7 @@ class PocketMediaCard extends HTMLElement {
               <div class="toast"></div>
             </div></div>
             <div class="wheel">
+              <div class="outer-ring"></div>
               <div class="ring"></div>
               <div class="notch"></div>
               <span class="b top" data-b="menu">${ICON.menu}</span>
@@ -1098,19 +1497,21 @@ class PocketMediaCard extends HTMLElement {
 
   _applyConfig() {
     const c = this._config;
-    const themes = ["graphite", "cream", "ocean", "ivory", "silver", "blackalu"];
+    const themes = ["ivory", "graphite", "gen1"];
     const saved = lsGet("theme");
-    const theme = themes.includes(saved) ? saved : themes.includes(c.theme) ? c.theme : "graphite";
+    const theme = themes.includes(saved) ? saved : themes.includes(c.theme) ? c.theme : "ivory";
     this._device.className = `device t-${theme}${c.font === "retroboot" ? " f-rb" : ""}`;
     this._theme = theme;
+    this._battPct = null;
     if (c.accent) this._device.style.setProperty("--hl-bg", c.accent);
     if (c.accent_text) this._device.style.setProperty("--hl-fg", c.accent_text);
     const fonts = {
+      chicago: "'Chicago', 'Pixelify Sans', ui-monospace, monospace",
       pixel: "'Pixelify Sans', ui-monospace, monospace",
       retroboot: "'RetroBoot System', 'Chicago', 'Pixelify Sans', ui-monospace, monospace",
       system: "system-ui, -apple-system, 'Segoe UI', sans-serif",
     };
-    this._device.style.setProperty("--pmc-font", fonts[c.font] || fonts.system);
+    this._device.style.setProperty("--pmc-font", fonts[c.font] || fonts.chicago);
     this._device.style.zoom = clamp(Number(c.scale) || 1, 0.5, 2);
     this._badge.textContent = c.title || "";
   }
@@ -1166,7 +1567,7 @@ class PocketMediaCard extends HTMLElement {
 
   _mainScreen() {
     return {
-      key: this._key("main"), type: "list", title: this._config.title || "Menu", sel: 0, top: 0,
+      key: this._key("main"), type: "list", title: this._config.title || "iPod", sel: 0, top: 0,
       items: [
         { label: this._config.menu_title || "Music", kind: "nav", arrow: true, action: () => this._openFolder(this._config.root, this._config.menu_title || "Music") },
         { label: "Playlists", kind: "nav", arrow: true, action: () => this._push(this._playlistsScreen()) },
@@ -1225,7 +1626,7 @@ class PocketMediaCard extends HTMLElement {
         if (c.can_expand) {
           folders.push({ label: c.title, kind: "folder", id: c.media_content_id, arrow: true });
         } else if (c.can_play && this._isAudio(c)) {
-          tracks.push({ label: c.title.replace(AUDIO_EXT, ""), kind: "track", id: c.media_content_id, type: c.media_content_type });
+          tracks.push({ label: c.title.replace(AUDIO_EXT, ""), kind: "track", id: c.media_content_id, type: c.media_content_type, thumb: c.thumbnail || res.thumbnail });
         }
       }
       const items = [...folders];
@@ -1323,7 +1724,7 @@ class PocketMediaCard extends HTMLElement {
         cur
           ? { label: isFav ? "Remove Favorite" : "Add to Favorites", kind: "toggle", toggle: () => {
               const list = favLoad().filter((f) => f.id !== cur.id);
-              if (!isFav) list.push({ id: cur.id, label: cur.label, type: cur.type, folder: cur.folder });
+              if (!isFav) list.push({ id: cur.id, label: cur.label, type: cur.type, folder: cur.folder, thumb: cur.thumb });
               favSave(list);
               this._toast(isFav ? "Removed from Favorites" : "Added to Favorites");
             } }
@@ -1512,7 +1913,7 @@ class PocketMediaCard extends HTMLElement {
     this._viewKey = s.key;
     this._view.innerHTML = `<canvas class="game"></canvas>`;
     const cv = this._view.querySelector("canvas");
-    const W = this._view.clientWidth || 238, H = this._view.clientHeight || 156;
+    const W = this._view.clientWidth || 210, H = this._view.clientHeight || 156;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
@@ -1758,7 +2159,14 @@ class PocketMediaCard extends HTMLElement {
     this._updateStatus();
   }
 
+  _rowHeight() {
+    if (this._theme === "gen1") return 28;
+    if (this._theme === "graphite") return 30;
+    return ROW_H;
+  }
+
   _renderList(s) {
+    const rowH = this._rowHeight();
     if (this._viewKey !== s.key || s.dirty) {
       this._viewKey = s.key;
       s.dirty = false;
@@ -1781,10 +2189,10 @@ class PocketMediaCard extends HTMLElement {
         this._activate();
       }));
     }
-    this._updateSel(s);
+    this._updateSel(s, rowH);
   }
 
-  _updateSel(s) {
+  _updateSel(s, rowH = this._rowHeight()) {
     const n = s.items.length;
     s.sel = clamp(s.sel, 0, Math.max(0, n - 1));
     if (s.sel < s.top) s.top = s.sel;
@@ -1792,9 +2200,9 @@ class PocketMediaCard extends HTMLElement {
     s.top = clamp(s.top, 0, Math.max(0, n - VISIBLE));
     const rows = this._view.querySelector(".rows");
     if (!rows) return;
-    rows.style.transform = `translateY(${-s.top * ROW_H}px)`;
+    rows.style.transform = `translateY(${-s.top * rowH}px)`;
     const bar = rows.querySelector(".bar");
-    bar.style.transform = `translateY(${s.sel * ROW_H}px)`;
+    bar.style.transform = `translateY(${s.sel * rowH}px)`;
     bar.style.display = s.items[s.sel]?.kind === "none" && n === 1 ? "none" : "";
     rows.querySelectorAll(".row").forEach((r, i) => r.classList.toggle("sel", i === s.sel));
     const thumb = this._view.querySelector(".sb i");
@@ -1809,8 +2217,14 @@ class PocketMediaCard extends HTMLElement {
     this._view.innerHTML = `
       <div class="np">
         <div class="np-idx"><span class="i-n"></span><span class="i-m"></span></div>
-        <div class="mq np-title"><span></span></div>
-        <div class="mq np-sub"><span></span></div>
+        <div class="np-main">
+          <div class="np-art"></div>
+          <div class="np-meta">
+            <div class="mq np-title"><span></span></div>
+            <div class="mq np-sub"><span></span></div>
+            <div class="mq np-alb"><span></span></div>
+          </div>
+        </div>
         <div class="np-spk"></div>
         <div class="np-meter">
           <div class="prog"><div class="track"><i></i></div><div class="times"><span class="t-el"></span><span class="t-rem"></span></div></div>
@@ -1819,14 +2233,16 @@ class PocketMediaCard extends HTMLElement {
       </div>`;
     const q = (x) => this._view.querySelector(x);
     this._np = {
-      root: q(".np"), idx: q(".i-n"), mode: q(".i-m"), title: q(".np-title"), sub: q(".np-sub"), spk: q(".np-spk"),
+      root: q(".np"), idx: q(".i-n"), mode: q(".i-m"), art: q(".np-art"),
+      title: q(".np-title"), sub: q(".np-sub"), alb: q(".np-alb"), spk: q(".np-spk"),
       meter: q(".np-meter"), fill: q(".prog .track i"), el: q(".t-el"), rem: q(".t-rem"), vol: q(".vol .track i"),
     };
     this._npText = {};
+    this._npArtKey = undefined;
     this._updateNP();
   }
 
-  _updateNP() {
+    _updateNP() {
     const n = this._np;
     if (!n || !n.root.isConnected) return;
     const st = P.state();
@@ -1835,10 +2251,53 @@ class PocketMediaCard extends HTMLElement {
     // Not playing, but a song is remembered: show it (press play to pick up where you left off).
     const last = !active && P.current ? P.last || { pos: 0, dur: null } : null;
     const title = (active && a.media_title) || (active && P.current?.label) || (last && P.current.label) || "Nothing Playing";
-    const sub = active ? a.media_artist || a.media_album_name || P.current?.folder || ""
+    const sub = active ? a.media_artist || P.current?.folder || ""
       : last ? P.current.folder || "" : "Pick something from Music";
+    const alb = active ? a.media_album_name || P.current?.folder || ""
+      : last ? P.current.folder || "" : "";
+
+    // --- START OF REPLACED BLOCK ---
+    const rawArt = (active && a.entity_picture) || P.current?.thumb || "";
+    const directArtUrl = rawArt
+      ? (/^(https?:|data:|blob:)/i.test(rawArt) ? rawArt : this._hass?.hassUrl ? this._hass.hassUrl(rawArt) : rawArt)
+      : "";
+    const artKey = directArtUrl || P.current?.id || "";
+
+    if (this._npArtKey !== artKey) {
+      this._npArtKey = artKey;
+      const setArt = (src) => {
+        n.art.innerHTML = src ? `<img src="${esc(src)}" alt="" />` : ICON.art;
+        const img = n.art.querySelector("img");
+        if (img) img.onerror = () => { n.art.innerHTML = ICON.art; };
+      };
+      if (directArtUrl) {
+        setArt(directArtUrl);
+      } else if (P.current?.id && !P.current?.radio && this._hass) {
+        setArt("");
+        const trackId = P.current.id;
+        (async () => {
+          try {
+            const mediaUrl = P.isBrowser() && P.audio?.src && !P.audio.src.startsWith("blob:")
+              ? P.audio.src
+              : await P.resolve(trackId).then((r) => (/^https?:/i.test(r.url) ? r.url : this._hass.hassUrl ? this._hass.hassUrl(r.url) : r.url));
+            const embedded = await extractEmbeddedArt(mediaUrl);
+            if (this._npArtKey === artKey && embedded) setArt(embedded);
+          } catch (e) { /* fallback icon remains */ }
+        })();
+      } else {
+        setArt("");
+      }
+    }
+    // --- END OF REPLACED BLOCK ---
+
     this._setText(n.title, "title", title, true);
     this._setText(n.sub, "sub", sub, true);
+    this._setText(n.alb, "alb", alb, true);
+    this._setText(n.spk, "spk", `on ${this._targetName()}`);
+
+    this._setText(n.title, "title", title, true);
+    this._setText(n.sub, "sub", sub, true);
+    this._setText(n.alb, "alb", alb, true);
     this._setText(n.spk, "spk", `on ${this._targetName()}`);
     this._setText(n.idx, "idx", P.current && P.queue.length ? `${P.qi + 1} of ${P.queue.length}` : "");
     this._setText(n.mode, "mode", this._wheelMode === "scrub" ? "Scrub" : P.settings.shuffle ? "Shuffle" : "");
@@ -1883,15 +2342,17 @@ class PocketMediaCard extends HTMLElement {
       const v = parseFloat(this._hass.states[be].state);
       if (isFinite(v)) pct = clamp(v, 0, 100);
     }
-    // Four separate bars, one per 25% (any charge left shows at least one).
-    const w = pct <= 0 ? 0 : Math.max(1, Math.ceil(pct / 25));
-    if (this._battPct !== w) {
-      this._battPct = w;
-      const bars = [0, 1, 2, 3].filter((i) => i < w)
-        .map((i) => `<rect class="bb" x="${2.5 + i * 4}" y="2.5" width="3" height="5" fill="currentColor"/>`).join("");
-      // Themes with --batt-solid show one solid fill instead of the four bars.
-      const solid = w ? `<rect class="bs" x="2" y="2" width="${w * 4}" height="6" fill="currentColor"/>` : "";
-      this._stBatt.innerHTML = `<svg viewBox="0 0 22 10"><rect x=".5" y=".5" width="19" height="9" rx="1" fill="none" stroke="currentColor"/><rect x="20" y="3" width="1.6" height="4" fill="currentColor"/>${bars}${solid}</svg>`;
+    const fillW = Math.round((pct / 100) * 21);
+    const key = `${this._theme}:${fillW}`;
+    if (this._battPct !== key) {
+      this._battPct = key;
+      if (this._theme === "graphite") {
+        const solid = fillW > 0 ? `<rect x="2" y="2" width="${fillW}" height="9" rx="1" fill="url(#pmc-batt-g)"/>` : "";
+        this._stBatt.innerHTML = `<svg viewBox="0 0 28 13"><defs><linearGradient id="pmc-batt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8be68f"/><stop offset="48%" stop-color="#3bc948"/><stop offset="52%" stop-color="#1ca62c"/><stop offset="100%" stop-color="#58d663"/></linearGradient></defs><rect x=".5" y=".5" width="24" height="12" rx="1.5" fill="#f7f9fb" stroke="#5b6673" stroke-width="1"/><rect x="25" y="3.5" width="2.2" height="6" rx=".7" fill="#5b6673"/>${solid}</svg>`;
+      } else {
+        const solid = fillW > 0 ? `<rect x="2" y="2" width="${fillW}" height="9" fill="currentColor"/>` : "";
+        this._stBatt.innerHTML = `<svg viewBox="0 0 28 13"><rect x=".5" y=".5" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1"/><rect x="25.5" y="3.5" width="2" height="6" fill="currentColor"/>${solid}</svg>`;
+      }
     }
   }
 
@@ -2267,5 +2728,5 @@ if (!customElements.get("platinum-ipod-card")) {
     description: "Retro click-wheel player that browses /media and plays on any media_player or in this browser.",
     preview: true,
   });
-  console.info(`%c PLATINUM-IPOD-CARD %c v${PMC_VERSION} `, "background:#ffb23e;color:#1a1104;font-weight:700", "background:#222;color:#ffb23e");
+  console.info(`%c PLATINUM-IPOD-CARD %c v${PMC_VERSION} `, "background:#dbdbfe;color:#454560;font-weight:700", "background:#454560;color:#dbdbfe");
 }
