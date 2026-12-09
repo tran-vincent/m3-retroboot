@@ -6,7 +6,7 @@
 
 M3 RetroBoot is a theme plus a set of custom cards and effects that turn a Home Assistant dashboard into a late-90s Mac OS 9 "Platinum" desktop: a working menu bar, Control Strip, Finder windows with WindowShade, a "Home Assistant HD" hard drive, Stickies, an iTunes-style radio, an iPod player, screen savers, games, and even a little Internet Explorer–style browser.
 
-> 🛠️ **Vibe-coded with Claude.** I designed, directed and tested it; Claude (Anthropic's AI) wrote the code. It's a pre-release preview and still a work in progress, so expect rough edges.
+> ⚠️ Beta: This project is in active development, and config options may change between releases. Please file an issue if you run into any bugs!.
 
 Fan project, not affiliated with Apple or Microsoft. No Apple artwork is included in this repo.
 
