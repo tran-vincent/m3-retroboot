@@ -56,6 +56,7 @@ icon: mdi:image            # optional
 Needs your own pictures in `/config/www/wallpapers/` — see [assets.md](assets.md).
 
 ## Screen Saver — `custom:platinum-screensaver-card`
+![About This Computer Card](images/platinum-screensaver-card.png)
 Live desktop effects (snow, Christmas lights, fireworks, scenes) and the idle screen saver (digital rain). The idle delay is set in Control Panels → Energy Saver or the Control Strip.
 ```yaml
 type: custom:platinum-screensaver-card
@@ -64,6 +65,7 @@ icon: mdi:monitor-star     # optional
 ```
 
 ## Games — `custom:platinum-games-card` and `custom:platinum-console-card`
+![About This Computer Card](images/platinum-console-card.png)
 A Launcher-style game picker, plus a retro computer that plays the chosen game. The console card stays hidden until a game starts.
 ```yaml
 - type: custom:platinum-games-card
@@ -71,6 +73,7 @@ A Launcher-style game picker, plus a retro computer that plays the chosen game. 
 ```
 
 ## iTunes radio — `custom:platinum-itunes-2-card`
+![About This Computer Card](images/platinum-itunes-2-card.png)
 A brushed-metal internet radio with SomaFM and other stations, search, favorites and visualizers. Audio plays only in the browser, not on your speakers.
 ```yaml
 type: custom:platinum-itunes-2-card
