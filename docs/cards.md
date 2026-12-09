@@ -31,6 +31,7 @@ uptime: sensor.system_monitor_last_boot
 Use your own System Monitor entity IDs; these are examples.
 
 ## Home Assistant HD — `custom:platinum-hd-card`
+![About This Computer Card](images/platinum-hd-card.png)
 A hard-drive window. By default it shows Applications, Control Panels, Documents, a folder for each of your areas, and the Trash.
 ```yaml
 type: custom:platinum-hd-card
