@@ -10,7 +10,7 @@ M3 RetroBoot is a theme and custom card collection that transforms your Home Ass
 
 Fan project, not affiliated with Apple or Microsoft. No Apple artwork is included in this repo.
 
-![Preview](screenshots/preview.png)
+![Preview](screenshots/preview.gif)
 
 ---
 
