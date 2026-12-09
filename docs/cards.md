@@ -65,6 +65,7 @@ icon: mdi:monitor-star     # optional
 ```
 
 ## Games — `custom:platinum-games-card` and `custom:platinum-console-card`
+![About This Computer Card](images/platinum-games-card.png)
 ![About This Computer Card](images/platinum-console-card.png)
 A Launcher-style game picker, plus a retro computer that plays the chosen game. The console card stays hidden until a game starts.
 ```yaml
