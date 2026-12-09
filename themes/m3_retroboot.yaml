@@ -60,7 +60,9 @@ M3 RetroBoot:
   # Every M3 card becomes a Platinum window with its own title bar ("M3 title bars" resource)
   m3-window-cards: "1"
   # Menu bar system icon ("M3 menu bar" resource): your own image in /config/www/images/
-  m3-menubar-icon: "url('/local/images/system-menu.png')"
+  # Optional: your own 16x16 menu bar icon. Put it in /config/www/images/ and uncomment.
+  # Without it the menu bar shows a built-in striped house.
+  # m3-menubar-icon: "url('/local/images/system-menu.png')"
   m3-titlebar-face-window: "#dddddd"
   mdc-theme-primary: "var(--primary-color)"
   lovelace-background: "var(--page-bg)"

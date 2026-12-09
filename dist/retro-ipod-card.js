@@ -1,0 +1,2271 @@
+/*
+ * Pocket Media Card — a retro click-wheel music player for Home Assistant
+ * Browses Home Assistant's /media folder (media_source) and plays audio
+ * on any media_player, or right in this browser ("This Device").
+ *
+ *   type: custom:retro-ipod-card
+ *   entity: media_player.living_room_speaker     # default speaker (or "browser")
+ *
+ * Other resources can drive it:
+ *   window.dispatchEvent(new CustomEvent("pocket-media-command", { detail: { cmd: "playpause" | "next" | "prev" } }))
+ *   window.__pocketMedia  -> the shared player (current track, state())
+ *   "pocket-media-changed" window event fires when playback changes.
+ */
+
+const PMC_VERSION = "1.18.0";
+const ROW_H = 26;          // px per menu row
+const VISIBLE = 6;         // rows visible on the screen
+const TICK_DEG = 15;       // degrees of wheel rotation per scroll step
+const BROWSER = "browser"; // target id for in-browser playback
+const F = { PAUSE: 1, SEEK: 2, VOLUME_SET: 4, PREV: 16, NEXT: 32, STOP: 4096, PLAY_MEDIA: 512, PLAY: 16384 };
+const AUDIO_EXT = /\.(mp3|flac|m4a|aac|ogg|oga|opus|wav|wma|aiff?|alac|mka)$/i;
+// Repeat modes, in the order the Repeat setting cycles through them.
+const REPEAT = { off: "Off", all: "All", one: "One", shuffle: "Shuffle" };
+const repeatMode = (v) => (v === "1" ? "all" : REPEAT[v] ? v : "off"); // "1" = the old on/off setting
+const isAudioItem = (c, all) => {
+  if (all) return true;
+  const t = String(c.media_content_type || "");
+  return t.startsWith("audio") || ["music", "track", "podcast", "album"].includes(c.media_class) || AUDIO_EXT.test(c.title || "");
+};
+
+const ICON = {
+  play: '<svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg>',
+  pause: '<svg viewBox="0 0 10 10"><path d="M2 1h2.3v8H2zM5.7 1H8v8H5.7z"/></svg>',
+  menu: '<svg viewBox="0 0 16 12"><path d="M1 1h14v2H1zM1 5h14v2H1zM1 9h14v2H1z"/></svg>',
+  next: '<svg viewBox="0 0 18 10"><path d="M1 1l6 4-6 4zM7 1l6 4-6 4zM14 1h2v8h-2z"/></svg>',
+  prev: '<svg viewBox="0 0 18 10"><path d="M17 1l-6 4 6 4zM11 1L5 5l6 4zM2 1h2v8H2z"/></svg>',
+  pp: '<svg viewBox="0 0 20 10"><path d="M1 1l6 4-6 4zM11 1h2.4v8H11zM15.6 1H18v8h-2.4z"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 6 10"><path d="M1 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  check: '<svg class="chk" viewBox="0 0 10 10"><path d="M1 5.5l2.5 2.5L9 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  note: '<svg class="chk" viewBox="0 0 10 10"><path d="M4 1h5v2H5.5v4.5A1.8 1.8 0 1 1 4 5.8z"/></svg>',
+  spk: '<svg viewBox="0 0 12 12"><path d="M1 4h2.5L7 1v10L3.5 8H1z"/><path d="M8.5 3.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+};
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const fmt = (s) => {
+  if (s == null || !isFinite(s)) return "--:--";
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+const LS = "pocket-media-card:";
+const lsGet = (k) => { try { return localStorage.getItem(LS + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(LS + k, v); } catch (e) { /* ignore */ } };
+// Favorites (kept per browser): [{ id, label, type, folder }]
+const favLoad = () => { try { const v = JSON.parse(lsGet("favorites")); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const favSave = (list) => lsSet("favorites", JSON.stringify(list.slice(0, 500)));
+// Playlists (kept per browser): [{ id, name, tracks: [{ id, label, type, folder }] }]
+const plLoad = () => { try { const v = JSON.parse(lsGet("playlists")); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const plSave = (list) => lsSet("playlists", JSON.stringify(list));
+const trackRef = (t) => ({ id: t.id, label: t.label, type: t.type, folder: t.folder });
+// Internet radio: the same stations as the Retro Radio card, plus its starred stations
+// (m3-radio-favs) when they're saved in this browser. [name, description, stream URL]
+const somafm = (id) => `https://ice2.somafm.com/${id}-128-mp3`;
+const RADIO = [
+  { label: "SomaFM", stations: [
+    ["Groove Salad", "Ambient & downtempo", somafm("groovesalad")],
+    ["Groove Salad Classic", "Early-2000s ambient", somafm("gsclassic")],
+    ["Vaporwaves", "Vaporwave", somafm("vaporwaves")],
+    ["Drone Zone", "Atmospheric ambient", somafm("dronezone")],
+    ["Lush", "Mellow vocals & electronica", somafm("lush")],
+    ["Secret Agent", "Spy lounge & soundtrack", somafm("secretagent")],
+    ["Underground 80s", "New wave & synth-pop", somafm("u80s")],
+    ["Left Coast 70s", "Mellow 70s rock", somafm("seventies")],
+    ["Indie Pop Rocks!", "Indie pop", somafm("indiepop")],
+    ["Deep Space One", "Deep ambient space", somafm("deepspaceone")],
+    ["Space Station Soma", "Spaced-out electronica", somafm("spacestation")],
+    ["Beat Blender", "Deep house & downtempo", somafm("beatblender")],
+    ["Boot Liquor", "Americana roots", somafm("bootliquor")],
+    ["Christmas Lounge", "Holiday chill", somafm("christmas")],
+  ] },
+  { label: "Bay Area", stations: [
+    ["KQED 88.5", "NPR · San Francisco", "https://streams.kqed.org/kqedradio?onsite=true"],
+    ["KALW 91.7", "Public radio · San Francisco", "https://kalw-live.streamguys1.com/kalw"],
+    ["KPFA 94.1", "Community radio · Berkeley", "https://streams.kpfa.org:8443/kpfa"],
+    ["KALX 90.7", "UC Berkeley college radio", "https://stream.kalx.berkeley.edu:8443/kalx-128.mp3"],
+    ["KFJC 89.7", "Foothill College", "https://netcast.kfjc.org/kfjc-128k-mp3"],
+  ] },
+  { label: "Jazz & Classical", stations: [
+    ["KCSM Jazz 91.1", "Jazz · San Mateo", "https://ice7.securenetsystems.net/KCSM2"],
+    ["Jazz24", "Jazz · Seattle", "https://knkx-live-a.edge.audiocdn.com/6285_128k"],
+    ["WBGO Jazz 88.3", "Jazz · Newark", "https://ais-sa8.cdnstream1.com/3629_128.mp3"],
+    ["KDFC 90.3", "Classical · San Francisco", "https://playerservices.streamtheworld.com/api/livestream-redirect/KDFCFMAAC96.aac"],
+    ["KUSC 91.5", "Classical · Los Angeles", "https://playerservices.streamtheworld.com/api/livestream-redirect/KUSCAAC64.aac"],
+    ["WQXR 105.9", "Classical · New York", "https://stream.wqxr.org/wqxr"],
+  ] },
+];
+const radioStars = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem("m3-radio-favs"));
+    return (Array.isArray(v) ? v : []).map((s) => [s.name, s.desc || "", (s.urls || [])[0]]).filter((x) => x[0] && x[2]);
+  } catch (e) { return []; }
+};
+
+// A tiny silent WAV, played once inside a tap so phones (iOS especially) allow
+// this page to start audio later without another tap.
+function silentWavUrl() {
+  const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, "data"); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+/* ======================================================================
+ * Shared player: one per browser tab, so music keeps going when you switch
+ * views and other resources (e.g. a Control Strip module) can control it.
+ * ==================================================================== */
+class PocketPlayer {
+  constructor() {
+    this.hass = null;
+    this.target = null;
+    this.queue = [];
+    this.order = [];
+    this.qi = -1;
+    this.current = null;
+    this.settings = { shuffle: lsGet("shuffle") === "1", repeat: repeatMode(lsGet("repeat")), autoDir: lsGet("autodir") === "1", click: lsGet("click") };
+    this.folderPath = null; // media-source ids from the music root down to the playing folder
+    this.showAll = false;
+    this.audio = null;
+    this.browserLoaded = false;
+    this.unlocked = false;
+    this.unlocking = false;
+    this.silentUrl = null;
+    this.playToken = 0;
+    this.userStop = false;
+    this.playStarted = 0;
+    this.lastState = null;
+    this.browserName = "This Device";
+    this.cards = new Set();
+    window.addEventListener("pocket-media-command", (e) => this.command(e.detail && e.detail.cmd));
+    window.addEventListener("pagehide", () => this.saveLast());
+    this.last = null;    // { pos, dur } of the remembered song while it isn't playing
+    this.resumeAt = 0;   // seconds to pick up from when the remembered song is played again
+    // Bring back the last song (and its list) from this browser's previous visit.
+    try {
+      const L = JSON.parse(lsGet("last"));
+      if (L && Array.isArray(L.queue) && L.queue.length) {
+        this.queue = L.queue;
+        this.order = Array.isArray(L.order) && L.order.length === L.queue.length ? L.order : L.queue.map((_, i) => i);
+        this.qi = clamp(L.qi | 0, 0, this.queue.length - 1);
+        this.current = this.queue[this.order[this.qi]] || null;
+        this.folderPath = Array.isArray(L.folderPath) ? L.folderPath : null;
+        this.last = { pos: +L.pos || 0, dur: +L.dur || null };
+        this.resumeAt = this.last.pos;
+      }
+    } catch (e) { /* nothing saved yet */ }
+  }
+
+  emit(kind, msg) {
+    this.cards.forEach((c) => c._onPlayer(kind, msg));
+    if (kind !== "toast") window.dispatchEvent(new CustomEvent("pocket-media-changed"));
+  }
+  toast(m) { this.emit("toast", m); }
+  isBrowser() { return this.target === BROWSER; }
+
+  getAudio() {
+    if (!this.audio) {
+      const a = new Audio();
+      a.preload = "auto";
+      const v = parseFloat(lsGet("browser_volume"));
+      a.volume = isFinite(v) ? clamp(v, 0, 1) : 0.6;
+      ["play", "pause", "volumechange", "loadedmetadata", "durationchange", "seeked"].forEach((ev) =>
+        a.addEventListener(ev, () => { if (!this.unlocking) this.emit("state"); }));
+      // Remember how far into the song we are (every few seconds, and on pause).
+      a.addEventListener("timeupdate", () => {
+        if (this.browserLoaded && !this.unlocking && Date.now() - (this._savedAt || 0) > 5000) { this._savedAt = Date.now(); this.saveLast(); }
+      });
+      a.addEventListener("pause", () => { if (this.browserLoaded && !this.unlocking) this.saveLast(); });
+      a.addEventListener("ended", () => {
+        if (this.unlocking || !this.browserLoaded) return;
+        this.emit("state");
+        if (this.isBrowser()) this.advance(1, true);
+      });
+      a.addEventListener("error", () => {
+        if (this.browserLoaded && !this.unlocking && a.error) this.toast("Can't play this file here");
+      });
+      this.audio = a;
+    }
+    return this.audio;
+  }
+
+  // Call from inside a tap/click.
+  unlock() {
+    if (this.unlocked || !this.isBrowser()) return;
+    const a = this.getAudio();
+    this.unlocked = true;
+    if (this.browserLoaded) return;
+    this.unlocking = true;
+    this.silentUrl = this.silentUrl || silentWavUrl();
+    a.src = this.silentUrl;
+    const done = () => {
+      if (a.src === this.silentUrl) a.pause();
+      this.unlocking = false;
+    };
+    try {
+      const p = a.play();
+      if (p && p.then) p.then(done, () => { this.unlocked = false; this.unlocking = false; });
+      else done();
+    } catch (e) { this.unlocked = false; this.unlocking = false; }
+  }
+
+  state() {
+    if (!this.hass) return null;
+    if (this.isBrowser()) return this.browserState();
+    return this.target ? this.hass.states[this.target] : null;
+  }
+
+  browserState() {
+    const a = this.getAudio();
+    const loaded = this.browserLoaded;
+    const state = !loaded || a.ended ? "idle" : a.paused ? "paused" : "playing";
+    return {
+      entity_id: BROWSER,
+      state,
+      attributes: {
+        friendly_name: this.browserName,
+        supported_features: F.PAUSE | F.SEEK | F.VOLUME_SET | F.PLAY_MEDIA | F.STOP | F.PLAY,
+        volume_level: a.volume,
+        is_volume_muted: a.muted,
+        media_title: loaded ? this.current?.label : undefined,
+        media_artist: loaded ? this.current?.folder : undefined,
+        media_duration: loaded && isFinite(a.duration) ? a.duration : undefined,
+        media_position: loaded ? a.currentTime : undefined,
+      },
+    };
+  }
+
+  supports(bit) { return ((this.state()?.attributes.supported_features || 0) & bit) !== 0; }
+
+  setTarget(id) {
+    if (this.isBrowser() && id !== BROWSER && this.audio && !this.audio.paused) this.audio.pause();
+    this.target = id;
+    lsSet("target", id);
+    this.lastState = this.state()?.state;
+    this.emit("state");
+  }
+
+  // Move playback to another player: stop the old one, then carry on with the
+  // same song on the new one (from the same spot where the player allows it).
+  switchTarget(id) {
+    if (id === this.target) { this.unlock(); return false; }
+    const old = this.target, wasBrowser = this.isBrowser();
+    const st = this.state();
+    const playing = !!(st && st.state === "playing");
+    const live = !!(st && ["playing", "paused", "buffering"].includes(st.state));
+    let pos = 0;
+    try { pos = playing ? (wasBrowser ? this.audio.currentTime : this.pos(st)) || 0 : 0; } catch (e) { pos = 0; }
+    if (wasBrowser) {
+      if (this.audio && !this.audio.paused) this.audio.pause();
+    } else if (old && live && this.current && this.hass) {
+      const f = st.attributes.supported_features || 0;
+      this.hass.callService("media_player", (f & F.STOP) ? "media_stop" : "media_pause", { entity_id: old }).catch(() => {});
+    }
+    this.setTarget(id);
+    this.unlock();
+    if (playing && this.current && this.queue.length) {
+      this.resumeAt = pos;
+      this.playCurrent();
+      if (!this.isBrowser()) {
+        this.resumeAt = 0;
+        const cur = this.current;
+        if (pos > 2) setTimeout(() => {
+          const ns = this.state();
+          if (cur === this.current && this.target === id && ns && ns.state === "playing" &&
+              ns.attributes.media_duration && this.supports(F.SEEK)) this.call("media_seek", { seek_position: pos });
+        }, 3000);
+      }
+    }
+    return playing;
+  }
+
+  async call(service, data = {}) {
+    if (!this.target || !this.hass) { this.toast("Choose a speaker first"); return; }
+    if (this.isBrowser()) { await this.browserCall(service, data); return; }
+    try {
+      await this.hass.callService("media_player", service, { entity_id: this.target, ...data });
+    } catch (e) {
+      this.toast(e.message || `${service} failed`);
+    }
+  }
+
+  async resolve(id) {
+    // Ask for a long-lived signed link so seeking keeps working; older
+    // Home Assistant versions don't take `expires`, so retry without it.
+    try {
+      return await this.hass.callWS({ type: "media_source/resolve_media", media_content_id: id, expires: 21600 });
+    } catch (e) {
+      return await this.hass.callWS({ type: "media_source/resolve_media", media_content_id: id });
+    }
+  }
+
+  async browserCall(service, data) {
+    const a = this.getAudio();
+    try {
+      switch (service) {
+        case "play_media": {
+          const token = ++this.playToken;
+          const direct = /^https?:\/\//i.test(data.media_content_id);
+          const r = direct ? { url: data.media_content_id } : await this.resolve(data.media_content_id);
+          if (token !== this.playToken) return;
+          const url = /^https?:/i.test(r.url) ? r.url : this.hass.hassUrl ? this.hass.hassUrl(r.url) : r.url;
+          this.unlocking = false;
+          this.browserLoaded = true;
+          a.src = url;
+          const at = this.resumeAt;
+          this.resumeAt = 0;
+          if (at > 1) a.addEventListener("loadedmetadata", () => { try { if (isFinite(a.duration) && at < a.duration - 1) a.currentTime = at; } catch (e) { /* ignore */ } }, { once: true });
+          await a.play();
+          break;
+        }
+        case "media_play": if (this.browserLoaded) await a.play(); break;
+        case "media_pause":
+        case "media_stop": a.pause(); break;
+        case "media_seek": if (this.browserLoaded) a.currentTime = data.seek_position; break;
+        case "volume_set":
+          a.volume = clamp(data.volume_level, 0, 1);
+          lsSet("browser_volume", String(a.volume));
+          break;
+        default: break;
+      }
+    } catch (e) {
+      if (e && e.name === "NotAllowedError") this.toast("Tap play to start audio");
+      else if (e && e.name !== "AbortError") this.toast(e.message || "Playback failed");
+    }
+    this.emit("state");
+  }
+
+  playQueue(tracks, idx, folder, forceShuffle, path) {
+    if (!tracks.length) return false;
+    if (!this.target) { this.toast("Choose a speaker first"); return false; }
+    this.folderPath = path && path.length ? path.slice() : null;
+    this.source = null; // set by the card: a playlist id, "favorites" or null
+    this.resumeAt = 0;
+    this.queue = tracks.map((t) => ({ ...t, folder }));
+    const order = tracks.map((_, i) => i);
+    if (forceShuffle || this.settings.shuffle) {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      if (idx >= 0) { order.splice(order.indexOf(idx), 1); order.unshift(idx); }
+      this.qi = 0;
+    } else {
+      this.qi = Math.max(0, idx);
+    }
+    this.order = order;
+    this.playCurrent();
+    return true;
+  }
+
+  playCurrent() {
+    const t = this.queue[this.order[this.qi]];
+    if (!t) return;
+    this.current = t;
+    this.playStarted = Date.now();
+    this.userStop = false;
+    this.call("play_media", { media_content_id: t.id, media_content_type: t.type || "music" });
+    this.updateSession();
+    this.last = { pos: this.resumeAt || 0, dur: this.last && this.last.dur && this.resumeAt ? this.last.dur : null };
+    this.saveLast();
+    this.emit("track");
+  }
+
+  // Save the current song, its list and position in this browser.
+  saveLast() {
+    if (!this.current || !this.queue.length) return;
+    try {
+      const a = this.audio;
+      const st = this.state();
+      const live = this.isBrowser() ? !!(a && this.browserLoaded) : !!(st && ["playing", "paused"].includes(st.state));
+      if (live) {
+        const pos = this.isBrowser() ? a.currentTime : this.pos(st);
+        const dur = this.isBrowser() ? (isFinite(a.duration) ? a.duration : null) : st.attributes.media_duration;
+        this.last = { pos: pos || 0, dur: dur || null };
+      }
+      const big = this.queue.length > 2000;
+      lsSet("last", JSON.stringify({
+        queue: big ? [this.current] : this.queue,
+        order: big ? [0] : this.order,
+        qi: big ? 0 : this.qi,
+        folderPath: this.folderPath,
+        pos: (this.last && this.last.pos) || 0,
+        dur: (this.last && this.last.dur) || null,
+      }));
+    } catch (e) { /* storage full or blocked */ }
+  }
+
+  pos(st) {
+    if (!st) return null;
+    const a = st.attributes;
+    if (a.media_position == null) return null;
+    let p = a.media_position;
+    if (st.state === "playing" && a.media_position_updated_at) p += (Date.now() - Date.parse(a.media_position_updated_at)) / 1000;
+    return a.media_duration ? Math.min(p, a.media_duration) : p;
+  }
+
+  advance(dir, auto) {
+    this.resumeAt = 0;
+    if (!this.queue.length) {
+      if (dir > 0 && this.supports(F.NEXT)) this.call("media_next_track");
+      else if (dir < 0 && this.supports(F.PREV)) this.call("media_previous_track");
+      return;
+    }
+    if (dir < 0 && !auto) {
+      const p = this.pos(this.state());
+      if (p != null && p > 3 && this.supports(F.SEEK)) { this.call("media_seek", { seek_position: 0 }); return; }
+    }
+    const mode = this.settings.repeat;
+    if (auto && mode === "one") { this.playCurrent(); return; } // loop this song
+    let n = this.qi + dir;
+    const len = this.queue.length;
+    if (n >= len) {
+      if (mode === "all") n = 0;
+      else if (mode === "shuffle") { this.reshuffleAll(); n = 0; }
+      else if (this.settings.autoDir && this.folderPath) { this.nextFolder(); return; }
+      else { if (!auto) this.toast("End of list"); return; }
+    }
+    if (n < 0) n = mode === "all" || mode === "shuffle" ? len - 1 : 0;
+    this.qi = n;
+    this.playCurrent();
+  }
+
+  cycleRepeat() {
+    const keys = Object.keys(REPEAT);
+    this.settings.repeat = keys[(keys.indexOf(this.settings.repeat) + 1) % keys.length];
+    lsSet("repeat", this.settings.repeat);
+    this.emit("state");
+  }
+
+  setAutoDir(on) {
+    this.settings.autoDir = on;
+    lsSet("autodir", on ? "1" : "0");
+  }
+
+  // A fresh random order for the whole list (not starting with the song that just played).
+  reshuffleAll() {
+    const last = this.order[this.qi];
+    const o = this.queue.map((_, i) => i);
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    if (o.length > 1 && o[0] === last) [o[0], o[1]] = [o[1], o[0]];
+    this.order = o;
+  }
+
+  // Auto-Change Directory: when a folder finishes, play the next folder that has music,
+  // going through the library in order (into subfolders first, then the next folder over).
+  async nextFolder() {
+    if (this.changingDir || !this.hass) return;
+    this.changingDir = true;
+    const cache = new Map();
+    const browse = async (id) => {
+      if (!cache.has(id)) {
+        let res = null;
+        try { res = await this.hass.callWS({ type: "media_source/browse_media", media_content_id: id }); } catch (e) { /* unreadable */ }
+        cache.set(id, res);
+      }
+      return cache.get(id);
+    };
+    const folders = async (id) => ((await browse(id)) || {}).children?.filter((c) => c.can_expand).map((c) => c.media_content_id) || [];
+    const step = async (p) => {
+      const kids = await folders(p[p.length - 1]);
+      if (kids.length) return [...p, kids[0]];
+      for (let k = p.length - 1; k > 0; k--) {
+        const sib = await folders(p[k - 1]);
+        const i = sib.indexOf(p[k]);
+        if (i >= 0 && i + 1 < sib.length) return [...p.slice(0, k), sib[i + 1]];
+      }
+      return null;
+    };
+    try {
+      let p = this.folderPath;
+      for (let guard = 0; guard < 300 && p; guard++) {
+        p = await step(p);
+        if (!p) break;
+        const res = await browse(p[p.length - 1]);
+        const tracks = ((res && res.children) || []).filter((c) => !c.can_expand && c.can_play && isAudioItem(c, this.showAll))
+          .map((c) => ({ label: c.title.replace(AUDIO_EXT, ""), kind: "track", id: c.media_content_id, type: c.media_content_type }));
+        if (tracks.length) {
+          this.playQueue(tracks, this.settings.shuffle ? -1 : 0, res.title, false, p);
+          this.toast(`Now playing: ${res.title}`);
+          return;
+        }
+      }
+      this.toast("End of library");
+    } finally {
+      this.changingDir = false;
+    }
+  }
+
+  // Turn shuffle on/off; a queue that's already playing is reshuffled (or put back in
+  // order) around the current song.
+  setShuffle(on) {
+    this.settings.shuffle = on;
+    lsSet("shuffle", on ? "1" : "0");
+    if (!this.queue.length || this.qi < 0) return;
+    const cur = this.order[this.qi];
+    if (on) {
+      const rest = this.queue.map((_, i) => i).filter((i) => i !== cur);
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+      }
+      this.order = [cur, ...rest];
+      this.qi = 0;
+    } else {
+      this.order = this.queue.map((_, i) => i);
+      this.qi = cur;
+    }
+    this.emit("state");
+  }
+
+  playPause() {
+    const st = this.state();
+    if (!st) { this.toast("Choose a speaker first"); return; }
+    if (st.state === "playing") {
+      this.userStop = true;
+      this.call(this.supports(F.PAUSE) ? "media_pause" : "media_stop");
+    } else if (st.state === "paused") {
+      this.call("media_play");
+    } else if (this.current) {
+      this.playCurrent();
+    } else {
+      this.toast("Pick a song in Music");
+    }
+  }
+
+  command(cmd) {
+    if (!this.hass) return;
+    if (cmd === "playpause") this.playPause();
+    else if (cmd === "next") this.advance(1, false);
+    else if (cmd === "prev") this.advance(-1, false);
+  }
+
+  // Auto-advance for Home Assistant speakers (the browser uses the audio "ended" event).
+  onHass(hass) {
+    this.hass = hass;
+    if (this.isBrowser()) return;
+    const s = this.state()?.state;
+    if (s === "playing") this.userStop = false;
+    if (this.lastState === "playing" && s === "idle" && this.current && this.queue.length &&
+        !this.userStop && Date.now() - this.playStarted > 8000) {
+      this.advance(1, true);
+    }
+    if (s === "playing" && Date.now() - (this._savedAt || 0) > 10000) { this._savedAt = Date.now(); this.saveLast(); }
+    this.lastState = s;
+  }
+
+  // Lock-screen / headphone controls on phones and Macs while playing in the browser.
+  updateSession() {
+    if (!("mediaSession" in navigator) || !this.isBrowser()) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: this.current?.label || "", artist: this.current?.folder || "", album: "Home Assistant",
+      });
+      if (!this.sessionBound) {
+        this.sessionBound = true;
+        const h = {
+          play: () => this.isBrowser() && this.call("media_play"),
+          pause: () => this.isBrowser() && this.call("media_pause"),
+          nexttrack: () => this.advance(1, false),
+          previoustrack: () => this.advance(-1, false),
+          seekto: (d) => this.isBrowser() && this.call("media_seek", { seek_position: d.seekTime }),
+        };
+        for (const [k, f] of Object.entries(h)) {
+          try { navigator.mediaSession.setActionHandler(k, f); } catch (e) { /* unsupported action */ }
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+}
+
+const P = window.__pocketMedia instanceof PocketPlayer ? window.__pocketMedia : new PocketPlayer();
+window.__pocketMedia = P;
+
+/* ======================================================================
+ * Styles
+ * ==================================================================== */
+/* ======================================================================
+ * Hidden mini games (Flap, Copter, Runner). Each draws in the screen's text
+ * color below a 14px score strip; the card runs the loop and handles input.
+ * ==================================================================== */
+const MINI = {
+  flap: {
+    reset(g) {
+      Object.assign(g, { score: 0, by: (14 + g.H) / 2 - 3, vy: 0, pipes: [], spawn: 0.8 });
+    },
+    act(g) { g.vy = -135; },
+    update(g, dt, over) {
+      g.vy = Math.min(g.vy + 430 * dt, 220);
+      g.by += g.vy * dt;
+      g.spawn -= dt;
+      if (g.spawn <= 0) {
+        g.spawn = 1.5;
+        const gap = 48;
+        g.pipes.push({ x: g.W, top: 22 + Math.random() * (g.H - 30 - gap), gap, done: false });
+      }
+      for (const p of g.pipes) {
+        p.x -= 62 * dt;
+        if (!p.done && p.x + 14 < 36) { p.done = true; g.score++; }
+      }
+      g.pipes = g.pipes.filter((p) => p.x > -18);
+      if (g.by < 14 || g.by + 6 > g.H) return over();
+      for (const p of g.pipes) {
+        if (36 + 8 > p.x && 36 < p.x + 14 && (g.by < p.top || g.by + 6 > p.top + p.gap)) return over();
+      }
+    },
+    draw(c, g) {
+      for (const p of g.pipes) {
+        c.fillRect(p.x, 14, 14, p.top - 14);
+        c.fillRect(p.x - 1, p.top - 3, 16, 3);
+        c.fillRect(p.x, p.top + p.gap, 14, g.H - (p.top + p.gap));
+        c.fillRect(p.x - 1, p.top + p.gap, 16, 3);
+      }
+      const y = Math.round(g.by);
+      c.fillRect(36, y, 8, 6);                       // body
+      c.clearRect(41, y + 1, 2, 2);                  // eye
+      c.fillRect(44, y + 3, 2, 1);                   // beak
+      c.fillRect(33, g.vy < 0 ? y : y + 3, 4, 2);    // wing
+    },
+  },
+
+  copter: {
+    reset(g) {
+      Object.assign(g, { score: 0, cy: (14 + g.H) / 2 - 4, vy: 0, blocks: [], spawn: 2, ct: 24, cb: g.H - 10, cols: [] });
+      for (let x = 0; x < g.W + 8; x += 4) g.cols.push({ x, top: 24, bot: g.H - 10 });
+    },
+    act() {},
+    update(g, dt, over) {
+      const speed = Math.min(70 + g.score * 0.15, 150);
+      g.vy = clamp(g.vy + (g.hold ? -300 : 260) * dt, -140, 140);
+      g.cy += g.vy * dt;
+      g.score += (speed * dt) / 6;
+      for (const col of g.cols) col.x -= speed * dt;
+      while (g.cols.length && g.cols[0].x < -4) {
+        g.cols.shift();
+        const gap = Math.max(54, 96 - g.score / 25);
+        g.ct = clamp(g.ct + (Math.random() * 8 - 4), 15, g.H - gap - 2);
+        g.cols.push({ x: g.cols[g.cols.length - 1].x + 4, top: g.ct, bot: g.ct + gap });
+      }
+      g.spawn -= dt;
+      if (g.spawn <= 0) {
+        g.spawn = Math.max(1, 2.4 - g.score / 400);
+        const last = g.cols[g.cols.length - 1];
+        g.blocks.push({ x: g.W, y: last.top + 6 + Math.random() * Math.max(1, last.bot - last.top - 28), w: 6, h: 16 });
+      }
+      for (const b of g.blocks) b.x -= speed * dt;
+      g.blocks = g.blocks.filter((b) => b.x > -8);
+      const x0 = 30, x1 = 47, y0 = g.cy, y1 = g.cy + 8;
+      for (const col of g.cols) {
+        if (col.x + 4 < x0 || col.x > x1) continue;
+        if (y0 < col.top || y1 > col.bot) return over();
+      }
+      for (const b of g.blocks) {
+        if (b.x < x1 && b.x + b.w > x0 && b.y < y1 && b.y + b.h > y0) return over();
+      }
+    },
+    draw(c, g) {
+      for (const col of g.cols) {
+        c.fillRect(col.x, 14, 4, col.top - 14);
+        c.fillRect(col.x, col.bot, 4, g.H - col.bot);
+      }
+      for (const b of g.blocks) c.fillRect(b.x, b.y, b.w, b.h);
+      const y = Math.round(g.cy);
+      const spin = Math.floor(performance.now() / 60) % 2;
+      c.fillRect(spin ? 33 : 36, y, spin ? 14 : 8, 1); // rotor
+      c.fillRect(40, y + 1, 1, 1);                      // mast
+      c.fillRect(36, y + 2, 9, 4);                      // cabin
+      c.clearRect(42, y + 3, 2, 1);                     // window
+      c.fillRect(30, y + 3, 6, 1);                      // tail
+      c.fillRect(30, y + 2, 1, 3);                      // tail fin
+      c.fillRect(36, y + 7, 9, 1);                      // skid
+    },
+  },
+
+  runner: {
+    reset(g) {
+      Object.assign(g, { score: 0, ground: g.H - 12, vy: 0, obs: [], spawn: 1.2, t: 0 });
+      g.ry = g.ground - 12;
+    },
+    act(g) { if (g.ry >= g.ground - 12 - 0.5) g.vy = -215; },
+    update(g, dt, over) {
+      const speed = Math.min(90 + g.score * 0.6, 200);
+      g.t += dt;
+      g.vy += 640 * dt;
+      g.ry = Math.min(g.ry + g.vy * dt, g.ground - 12);
+      if (g.ry >= g.ground - 12) g.vy = 0;
+      g.score += dt * 10;
+      g.spawn -= dt;
+      if (g.spawn <= 0) {
+        g.spawn = (0.8 + Math.random() * 0.9) * (120 / speed) + 0.35;
+        g.obs.push({ x: g.W, w: [5, 8, 11][Math.floor(Math.random() * 3)], h: 7 + Math.floor(Math.random() * 8) });
+      }
+      for (const o of g.obs) o.x -= speed * dt;
+      g.obs = g.obs.filter((o) => o.x > -14);
+      for (const o of g.obs) {
+        if (24 + 7 > o.x + 1 && 24 + 1 < o.x + o.w - 1 && g.ry + 12 > g.ground - o.h + 1) return over();
+      }
+      g.speed = speed;
+    },
+    draw(c, g) {
+      const G = g.ground;
+      c.fillRect(0, G, g.W, 1);
+      const off = (g.t * (g.speed || 90)) % 23;
+      for (let x = -off; x < g.W; x += 23) c.fillRect(x, G + 3, 6, 1);
+      for (const o of g.obs) {
+        c.fillRect(o.x, G - o.h, o.w, o.h);
+        if (o.w > 6 && o.h > 8) c.clearRect(o.x + 2, G - o.h + 2, o.w - 4, 1);
+      }
+      const x = 24, y = Math.round(g.ry);
+      c.fillRect(x + 3, y - 2, 1, 2);   // antenna
+      c.fillRect(x + 1, y, 6, 5);       // head
+      c.clearRect(x + 4, y + 1, 2, 2);  // visor
+      c.fillRect(x, y + 5, 8, 4);       // body
+      const air = y < G - 12 - 0.5, step = Math.floor(g.t * 10) % 2;
+      c.fillRect(x + 1, y + 9, 2, air || step ? 3 : 2);
+      c.fillRect(x + 5, y + 9, 2, air || !step ? 3 : 2);
+    },
+  },
+};
+
+// Themes the Settings > Theme item cycles through: [class name, label].
+const THEMES = [["ivory", "White"], ["graphite", "Black"], ["silver", "Silver Aluminum"], ["blackalu", "Black Aluminum"]];
+
+const STYLE = `
+:host { display:block; }
+ha-card { background:none; box-shadow:none; border:none; overflow:visible; padding:8px 0; }
+.wrap { display:flex; justify-content:center; }
+
+.device {
+  width:300px; box-sizing:border-box; padding:16px 22px 18px; border-radius:38px;
+  position:relative; outline:none; user-select:none; -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent; background:var(--body);
+  box-shadow: inset 0 1px 0 var(--body-hi), inset 0 -3px 4px rgba(0,0,0,.22),
+              0 22px 34px -14px rgba(0,0,0,.6), 0 3px 8px rgba(0,0,0,.28);
+}
+.device::before { content:""; position:absolute; inset:5px; border-radius:33px; border:1px solid var(--body-edge); pointer-events:none; }
+/* Glossy polycarbonate: a clear-coat sheen over the case, under the screen and wheel */
+.device::after { content:""; position:absolute; inset:0; border-radius:38px; pointer-events:none; z-index:0;
+  background:
+    linear-gradient(168deg, rgba(255,255,255,var(--gloss,.3)) 0%, rgba(255,255,255,calc(var(--gloss,.3) * .25)) 22%, transparent 42%),
+    radial-gradient(140% 50% at 50% 104%, rgba(255,255,255,calc(var(--gloss,.3) * .35)), transparent 60%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(var(--gloss,.3) * .8)),
+              inset 0 2px 2px rgba(255,255,255,calc(var(--gloss,.3) * 1.4)),
+              inset 0 -4px 10px rgba(0,0,0,.28); }
+.grille, .bezel, .wheel, .badge { position:relative; z-index:1; }
+.device:focus-visible { box-shadow: 0 0 0 3px var(--hl-bg), 0 22px 34px -14px rgba(0,0,0,.6); }
+
+.grille { display:flex; justify-content:center; gap:5px; margin:0 0 12px; }
+.grille i { width:6px; height:6px; border-radius:50%; background:transparent;
+  box-shadow: inset 0 1px 1.5px rgba(0,0,0,.22), 0 1px 0 var(--body-hi); }
+
+.bezel { background:var(--bezel); border-radius:8px; padding:2px;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.65), inset 0 -1px 0 rgba(255,255,255,.06), 0 1px 0 var(--body-hi); }
+.screen { position:relative; height:${22 + 1 + ROW_H * VISIBLE}px; border-radius:6px; overflow:hidden;
+  background:var(--lcd-bg); color:var(--lcd-fg); font-family:var(--pmc-font);
+  text-shadow:var(--lcd-glow); box-shadow: inset 0 0 18px var(--lcd-shade), inset 0 0 0 1px rgba(0,0,0,.35); }
+.screen::before { content:""; position:absolute; inset:0; pointer-events:none;
+  background: radial-gradient(120% 85% at 38% 22%, var(--lcd-bloom, rgba(255,255,255,.22)), transparent 62%); }
+.screen::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:2; border-radius:inherit;
+  background:
+    linear-gradient(118deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.07) 30%, transparent 31%),
+    radial-gradient(140% 115% at 50% 42%, transparent 52%, rgba(0,0,0,var(--lcd-vig,.30)) 100%);
+  box-shadow: inset 0 3px 7px rgba(0,0,0,.38), inset 0 -1px 2px rgba(255,255,255,.10),
+              inset 3px 0 6px rgba(0,0,0,.12), inset -3px 0 6px rgba(0,0,0,.12); }
+.device.f-rb { --fs-status:12px; --fw-status:400; --ls-status:0; --tt-status:none;
+  --fs-row:12px; --fs-title:12px; --fw-title:400; --fs-sub:12px; }
+.device.f-rb .screen { -webkit-font-smoothing:none; -moz-osx-font-smoothing:auto; font-smooth:never; }
+
+.status { height:22px; display:flex; align-items:center; gap:6px; padding:0 8px; border-bottom:1px solid var(--lcd-line); background:var(--status-bg, none);
+  font-size:var(--fs-status,11px); font-weight:var(--fw-status,600); letter-spacing:var(--ls-status,.08em); text-transform:var(--tt-status,uppercase);
+  position:relative; z-index:1; }
+.status svg { fill:currentColor; display:block; }
+.st-play { width:14px; color:var(--accent, inherit); } .st-play svg { width:9px; height:9px; }
+.st-title { flex:1; text-align:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.st-batt .bs { display:none; }
+.t-silver .st-batt .bb, .t-blackalu .st-batt .bb { display:none; }
+.t-silver .st-batt .bs, .t-blackalu .st-batt .bs { display:inline; }
+.st-batt { width:22px; color:var(--accent, inherit); } .st-batt svg { width:22px; height:10px; }
+
+.view { position:absolute; top:23px; left:0; right:0; bottom:0; overflow:hidden; }
+.list { position:absolute; inset:0; }
+.rows { position:relative; transition:transform .2s cubic-bezier(.2,.75,.3,1); will-change:transform; }
+.bar { position:absolute; left:0; right:0; top:0; height:${ROW_H}px; background:var(--hl-bg);
+  transition:transform .16s cubic-bezier(.2,.75,.3,1); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
+.row { position:relative; z-index:1; height:${ROW_H}px; display:flex; align-items:center; gap:6px;
+  padding:0 10px; font-size:var(--fs-row,14px); white-space:nowrap; cursor:pointer; transition:color .1s; }
+.list.has-sb .row { padding-right:14px; }
+.row .lbl { flex:1; overflow:hidden; text-overflow:ellipsis; }
+.row .val { font-size:12px; opacity:.85; }
+.row.sel { color:var(--hl-fg); text-shadow:none; }
+.row.dim { opacity:.55; cursor:default; }
+.row svg { fill:currentColor; flex:none; }
+.chev { width:6px; height:10px; } .chk { width:10px; height:10px; }
+.sb { position:absolute; right:3px; top:4px; bottom:4px; width:5px; border:1px solid var(--lcd-line); border-radius:3px; box-sizing:border-box; }
+.sb i { position:absolute; left:0; right:0; background:var(--lcd-fg); border-radius:2px; transition:top .2s, height .2s; }
+
+.info { position:absolute; inset:0; padding:0 10px; }
+.game { position:absolute; inset:0; display:block; touch-action:none; }
+.center { -webkit-touch-callout:none; }
+.info-name { height:${ROW_H}px; line-height:${ROW_H}px; text-align:center; font-size:var(--fs-row,14px); }
+.info-row { height:${ROW_H}px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:var(--fs-row,14px); white-space:nowrap; }
+.info-row span:first-child { overflow:hidden; text-overflow:ellipsis; }
+.msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13px; padding:0 14px; text-align:center; }
+.spin { width:12px; height:12px; border:2px solid var(--lcd-line); border-top-color:var(--lcd-fg); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* Powered off: the backlight goes dark and the screen shows nothing until a button is pressed. */
+.screen { transition: background-color .3s; }
+.device.off .screen { background: #15171a; }
+.device.off .screen > * { visibility: hidden; }
+.device.off .screen::before { opacity: 0; }
+/* Boot screen, shown each time the player is turned back on */
+.boot { position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; background:var(--lcd-bg); color:var(--lcd-fg); transition:opacity .3s; }
+.boot.done { opacity:0; }
+.boot svg { width:42px; height:42px; fill:currentColor; animation:bootIn .6s ease-out both; }
+.boot-bar { width:96px; height:6px; border:1px solid currentColor; border-radius:2px; padding:1px; box-sizing:border-box; }
+.boot-bar i { display:block; height:100%; width:0; background:var(--accent, currentColor); animation:bootBar 1.4s .2s ease-in-out forwards; }
+@keyframes bootIn { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:none; } }
+@keyframes bootBar { to { width:100%; } }
+.toast { position:absolute; left:8px; right:8px; bottom:6px; z-index:5; padding:4px 8px; border-radius:3px;
+  background:var(--hl-bg); color:var(--hl-fg); text-shadow:none; font-size:12px; text-align:center;
+  opacity:0; transform:translateY(6px); transition:opacity .2s, transform .2s; pointer-events:none; }
+.toast.on { opacity:1; transform:none; }
+
+.np { position:absolute; inset:0; padding:6px 12px 10px; display:flex; flex-direction:column; text-align:center; }
+.np-idx { display:flex; justify-content:space-between; font-size:11px; opacity:.75; height:14px; }
+.np-title { font-size:var(--fs-title,16px); font-weight:var(--fw-title,600); margin-top:12px; height:21px; line-height:21px; }
+.np-sub { font-size:var(--fs-sub,13px); opacity:.85; height:18px; line-height:18px; margin-top:2px; }
+.np-spk { font-size:11px; opacity:.6; margin-top:3px; height:14px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.mq { overflow:hidden; white-space:nowrap; }
+.mq span { display:inline-block; }
+.mq.run { text-align:left; }
+.mq.run span { animation:mq var(--mqd,6s) ease-in-out 1.5s infinite alternate; }
+@keyframes mq { 0%,12% { transform:translateX(0); } 88%,100% { transform:translateX(var(--mq,0)); } }
+.np-meter { margin-top:auto; position:relative; height:30px; }
+.prog, .vol { position:absolute; left:0; right:0; top:0; transition:opacity .2s; }
+.vol { opacity:0; display:flex; align-items:center; gap:6px; top:4px; }
+.vol svg { width:13px; height:13px; fill:currentColor; flex:none; }
+.np-meter.show-vol .prog { opacity:0; }
+.np-meter.show-vol .vol { opacity:1; }
+.track { height:10px; border:1px solid var(--lcd-fg); border-radius:2px; padding:1px; box-sizing:border-box; flex:1; }
+.track i { display:block; height:100%; width:0; background-color:var(--accent, var(--lcd-fg)); transition:width .5s linear;
+  background-image:repeating-linear-gradient(90deg, transparent 0 4px, rgba(0,0,0,.2) 4px 6px); background-size:12px 100%; }
+.np.playing .prog .track i { animation:flow 1.2s linear infinite; }
+@keyframes flow { to { background-position:12px 0; } }
+.np-meter.scrub .prog .track { outline:1px dashed var(--lcd-fg); outline-offset:2px; }
+.times { display:flex; justify-content:space-between; font-size:11px; margin-top:5px; }
+
+.wheel { position:relative; width:214px; height:214px; margin:22px auto 4px; border-radius:50%; touch-action:none; cursor:grab; }
+.wheel:active { cursor:grabbing; }
+.ring { position:absolute; inset:0; border-radius:50%; background:var(--wheel-flat, var(--wheel)); }
+.notch { position:absolute; inset:12px; border-radius:50%; pointer-events:none; transition:transform .05s linear; }
+.b { position:absolute; display:flex; align-items:center; justify-content:center; color:var(--wheel-ink);
+  pointer-events:none; transition:transform .1s, opacity .1s; }
+.b svg { fill:currentColor; }
+.b.top { top:24px; left:50%; transform:translateX(-50%); } .b.top svg { width:16px; height:12px; }
+.b.bot { bottom:26px; left:50%; transform:translateX(-50%); } .b.bot svg { width:20px; height:10px; }
+.b.lft { left:22px; top:50%; transform:translateY(-50%); } .b.lft svg { width:18px; height:10px; }
+.b.rgt { right:22px; top:50%; transform:translateY(-50%); } .b.rgt svg { width:18px; height:10px; }
+.b.down { opacity:.45; }
+.center { position:absolute; left:50%; top:50%; width:80px; height:80px; margin:-40px 0 0 -40px; border-radius:50%;
+  border:none; padding:0; cursor:pointer; background:var(--center); outline:none;
+  background:var(--center-flat, var(--center)); }
+.center:active { filter: brightness(.92); }
+.badge { text-align:center; font:600 10px/1 system-ui, sans-serif; letter-spacing:.35em; text-transform:uppercase;
+  color:var(--badge); margin-top:12px; padding-left:.35em; }
+.badge:empty { display:none; }
+
+/* ---------- themes ---------- */
+.t-graphite {
+  --body: linear-gradient(160deg,#35383d 0%,#17191c 45%,#0b0c0e 100%); --gloss: .22;
+  --body-hi: rgba(255,255,255,.13); --body-edge: rgba(255,255,255,.05); --grille:#141518; --bezel:#0b0c0e;
+  --lcd-bg: radial-gradient(120% 90% at 30% 15%, #2c1d06, #120b02); --lcd-fg:#ffb23e;
+  --lcd-line: rgba(255,178,62,.35); --lcd-shade: rgba(0,0,0,.75); --lcd-glow: 0 0 6px rgba(255,160,40,.5);
+  --hl-bg:#ffb23e; --hl-fg:#1a1104;
+  --wheel: radial-gradient(circle at 50% 30%, #3a3d43, #1c1e22); --knurl-a:#2b2d32; --knurl-b:#16171a;
+  --wheel-ink:#aeb2ba; --wheel-gap:#1c1e22; --center: radial-gradient(circle at 50% 28%, #50545b, #2a2c31);
+  --notch:#ffb23e; --badge: rgba(255,255,255,.22);
+}
+.t-cream {
+  --body: linear-gradient(160deg,#f8f1e4,#e4d7bf);
+  --body-hi: rgba(255,255,255,.85); --body-edge: rgba(0,0,0,.06); --grille:#c9b99c; --bezel:#3a3933;
+  --lcd-bg: linear-gradient(170deg,#c9d5af,#a7b689); --lcd-fg:#26301b;
+  --lcd-line: rgba(38,48,27,.35); --lcd-shade: rgba(40,50,20,.35); --lcd-glow: none;
+  --hl-bg:#26301b; --hl-fg:#c6d2a9;
+  --wheel: radial-gradient(circle at 50% 30%, #ece2cf, #d2c3a6); --knurl-a:#d6c8ac; --knurl-b:#bfae8e;
+  --wheel-ink:#7a6b52; --wheel-gap:#d6c8ac; --center: radial-gradient(circle at 50% 28%, #fdf8ee, #e0d3ba);
+  --notch:#c4552d; --badge: rgba(90,70,40,.35);
+}
+.t-ivory {
+  --body: linear-gradient(160deg,#ffffff 0%,#f6f4ef 50%,#e7e3da 100%); --gloss: .55;
+  --body-hi: rgba(255,255,255,.95); --body-edge: rgba(0,0,0,.07); --grille:#d3cec2; --bezel:#4a4a48;
+  --lcd-bg: linear-gradient(170deg,#e6e9e6,#c9cfcc); --lcd-fg:#2b2f33;
+  --lcd-line: rgba(43,47,51,.3); --lcd-shade: rgba(30,35,40,.25);
+  --lcd-glow: 0 0 1px rgba(43,47,51,.35), 1px 1px 0 rgba(0,0,0,.10); --lcd-bloom: rgba(255,255,255,.45); --lcd-vig: .26;
+  --hl-bg:#3d4550; --hl-fg:#f1f2ee;
+  --wheel: radial-gradient(circle at 50% 30%, #f7f5ef, #e2ded3); --knurl-a:#e6e2d8; --knurl-b:#d4cfc3;
+  --wheel-ink:#8e887b; --wheel-gap:#e4e0d6; --center: radial-gradient(circle at 50% 28%, #ffffff, #e9e6de);
+  --notch:#b0a68f; --badge: rgba(80,70,55,.35);
+}
+/* Flat click wheel (no bevel or shadow): the button is just a slightly different shade */
+.t-ivory { --wheel-flat: #D8DBDC; --center-flat: #F8F6F1; --wheel-ink: #FDFDFD; }
+.t-graphite { --wheel-flat: #1B2428; --center-flat: #17191C; --wheel-ink: #FDFDFD; }
+.t-graphite, .t-ivory, .t-silver, .t-blackalu {
+  /* Blue-backlit monochrome LCD: navy-charcoal pixels on a blue-white backlight */
+  --lcd-bg: #B9C8DB; --lcd-fg: #32385B; --lcd-line: #32385B;
+  --hl-bg: #32385B; --hl-fg: #B9C8DB; --bezel: #5E5E5C;
+  --lcd-shade: rgba(20,30,45,.28); --lcd-bloom: rgba(255,255,255,.30); --lcd-vig: .24;
+  --lcd-glow: 0 0 1px rgba(50,56,91,.35), 1px 1px 0 rgba(50,56,91,.12);
+}
+/* Anodized aluminum: smooth satin metal (no grain), a soft sheen from the top-left
+   and gentle shading; the center button is the same metal as the case. */
+.t-silver {
+  --body:
+    radial-gradient(130% 70% at 25% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, #ededed 0%, #e2e2e2 40%, #dadada 75%, #cfcfcf 100%);
+  --body-hi: rgba(255,255,255,.75); --body-edge: rgba(0,0,0,.07); --gloss: .14;
+  --wheel: #F8FBFD; --wheel-flat: #F8FBFD; --wheel-gap: #F8FBFD; --wheel-ink: #A9B2BD;
+  --center: var(--body); --center-flat: var(--body);
+  --grille: #c8c8c8; --notch: #A9B2BD; --badge: rgba(0,0,0,.3);
+}
+.t-blackalu {
+  --body:
+    radial-gradient(130% 70% at 25% 0%, rgba(255,255,255,.14), rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, #4c4b4f 0%, #424145 40%, #3a393d 75%, #313034 100%);
+  --body-hi: rgba(255,255,255,.22); --body-edge: rgba(255,255,255,.06); --gloss: .10;
+  --wheel: #2B2B2C; --wheel-flat: #2B2B2C; --wheel-gap: #2B2B2C; --wheel-ink: #A9B2BD;
+  --center: var(--body); --center-flat: var(--body);
+  --grille: #2e2d30; --notch: #A9B2BD; --badge: rgba(255,255,255,.3);
+}
+/* Aluminum themes: a bright white screen with near-black text and an aqua accent
+   (selection bar, progress and volume bars, play and battery icons). */
+.t-silver, .t-blackalu {
+  --lcd-bg: #FFFFFF; --lcd-fg: #111417; --lcd-line: #C9CED3;
+  --hl-bg: #00B8D4; --hl-fg: #06262E; --accent: #00B8D4;
+  --status-bg: linear-gradient(180deg, #EEFBFD 0%, #CDEFF5 100%);
+  --lcd-shade: rgba(0,0,0,.10); --lcd-bloom: rgba(255,255,255,0); --lcd-vig: .08; --lcd-glow: none;
+}
+/* ...and a rounded edge: light catches the top and left and falls off toward the sides
+   and bottom, so the case reads as curved instead of flat. */
+.device.t-silver, .device.t-blackalu {
+  box-shadow:
+    inset 0 2px 1px var(--edge-hi), inset 2px 0 2px var(--edge-hi2),
+    inset 0 -3px 4px var(--edge-lo), inset -2px 0 4px var(--edge-lo2),
+    0 22px 34px -14px rgba(0,0,0,.6), 0 3px 8px rgba(0,0,0,.28);
+}
+.device.t-silver::before, .device.t-blackalu::before {
+  inset: 0; border: none; border-radius: 38px;
+  box-shadow: inset 0 0 18px 2px var(--edge-falloff);
+}
+.t-silver { --edge-hi: rgba(255,255,255,.95); --edge-hi2: rgba(255,255,255,.5); --edge-lo: rgba(0,0,0,.22); --edge-lo2: rgba(0,0,0,.12); --edge-falloff: rgba(0,0,0,.10); }
+.t-blackalu { --edge-hi: rgba(255,255,255,.28); --edge-hi2: rgba(255,255,255,.12); --edge-lo: rgba(0,0,0,.45); --edge-lo2: rgba(0,0,0,.3); --edge-falloff: rgba(0,0,0,.35); }
+.t-ocean {
+  --body: linear-gradient(160deg,#2e939b,#17585f);
+  --body-hi: rgba(255,255,255,.22); --body-edge: rgba(255,255,255,.08); --grille:#0f3d42; --bezel:#0b2a2e;
+  --lcd-bg: linear-gradient(170deg,#eef6f6,#cfe1e3); --lcd-fg:#0f2f33;
+  --lcd-line: rgba(15,47,51,.3); --lcd-shade: rgba(10,40,45,.3); --lcd-glow: none;
+  --hl-bg:#ff6b4a; --hl-fg:#ffffff;
+  --wheel: radial-gradient(circle at 50% 30%, #1d6d74, #0f444a); --knurl-a:#195f66; --knurl-b:#0c393e;
+  --wheel-ink:#bfe3e5; --wheel-gap:#0f444a; --center: radial-gradient(circle at 50% 28%, #2a868e, #145057);
+  --notch:#ff6b4a; --badge: rgba(255,255,255,.35);
+}
+`;
+
+/* ======================================================================
+ * Card
+ * ==================================================================== */
+class PocketMediaCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._stack = [];
+    this._wheelMode = "volume";
+    this._notchAngle = 0;
+    this._keyCounter = 0;
+  }
+
+  static getStubConfig(hass) {
+    const id = Object.keys(hass.states).find((e) => e.startsWith("media_player.") && hass.states[e].state !== "unavailable");
+    return { entity: id || BROWSER };
+  }
+
+  setConfig(config) {
+    if (!config) throw new Error("Invalid configuration");
+    if (config.entity && config.entity !== BROWSER && !String(config.entity).startsWith("media_player.")) {
+      throw new Error("retro-ipod-card: 'entity' must be a media_player entity or \"browser\"");
+    }
+    this._config = {
+      root: "media-source://media_source/local/.",
+      theme: "graphite",
+      title: "Pocket",
+      menu_title: "Music",
+      scale: 1,
+      font: "pixel",
+      click_sound: true,
+      show_all_playable: false,
+      show_unavailable: false,
+      browser_player: true,
+      browser_name: "This Device",
+      ...config,
+    };
+    P.browserName = this._config.browser_name;
+    if (this._built) this._applyConfig();
+  }
+
+  getCardSize() { return 10; }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    P.onHass(hass);
+    if (!this._built) this._build();
+    if (first) this._initState();
+    this._refresh();
+  }
+
+  connectedCallback() {
+    P.cards.add(this);
+    if (this._built) {
+      this._startTimer();
+      this._refresh();
+      const t = this._top();
+      if (t && t.type === "game" && t.g) this._startGame(t);
+    }
+  }
+  disconnectedCallback() { P.cards.delete(this); this._stopTimer(); }
+
+  /* ---------------- setup ---------------- */
+
+  _build() {
+    if (this._config.font === "pixel" && !document.getElementById("pmc-font")) {
+      const l = document.createElement("link");
+      l.id = "pmc-font";
+      l.rel = "stylesheet";
+      l.href = "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap";
+      document.head.appendChild(l);
+    }
+    this.shadowRoot.innerHTML = `
+      <style>${STYLE}</style>
+      <ha-card>
+        <div class="wrap">
+          <div class="device" tabindex="0" role="application" aria-label="Media player">
+            <div class="grille"><i></i></div>
+            <div class="bezel"><div class="screen">
+              <div class="status"><span class="st-play"></span><span class="st-title"></span><span class="st-batt"></span></div>
+              <div class="view"></div>
+              <div class="toast"></div>
+            </div></div>
+            <div class="wheel">
+              <div class="ring"></div>
+              <div class="notch"></div>
+              <span class="b top" data-b="menu">${ICON.menu}</span>
+              <span class="b rgt" data-b="next">${ICON.next}</span>
+              <span class="b bot" data-b="playpause">${ICON.pp}</span>
+              <span class="b lft" data-b="prev">${ICON.prev}</span>
+              <button class="center" aria-label="Select"></button>
+            </div>
+            <div class="badge"></div>
+          </div>
+        </div>
+      </ha-card>`;
+    const $ = (s) => this.shadowRoot.querySelector(s);
+    this._device = $(".device");
+    this._screen = $(".screen");
+    this._view = $(".view");
+    this._stTitle = $(".st-title");
+    this._stPlay = $(".st-play");
+    this._stBatt = $(".st-batt");
+    this._toastEl = $(".toast");
+    this._wheel = $(".wheel");
+    this._notch = $(".notch");
+    this._center = $(".center");
+    this._badge = $(".badge");
+    this._bindInput();
+    this._built = true;
+    P.cards.add(this);
+    this._applyConfig();
+    this._startTimer();
+  }
+
+  _applyConfig() {
+    const c = this._config;
+    const themes = ["graphite", "cream", "ocean", "ivory", "silver", "blackalu"];
+    const saved = lsGet("theme");
+    const theme = themes.includes(saved) ? saved : themes.includes(c.theme) ? c.theme : "graphite";
+    this._device.className = `device t-${theme}${c.font === "retroboot" ? " f-rb" : ""}`;
+    this._theme = theme;
+    if (c.accent) this._device.style.setProperty("--hl-bg", c.accent);
+    if (c.accent_text) this._device.style.setProperty("--hl-fg", c.accent_text);
+    const fonts = {
+      pixel: "'Pixelify Sans', ui-monospace, monospace",
+      retroboot: "'RetroBoot System', 'Chicago', 'Pixelify Sans', ui-monospace, monospace",
+      system: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+    };
+    this._device.style.setProperty("--pmc-font", fonts[c.font] || fonts.system);
+    this._device.style.zoom = clamp(Number(c.scale) || 1, 0.5, 2);
+    this._badge.textContent = c.title || "";
+  }
+
+  _initState() {
+    if (!P.target || (P.target !== BROWSER && !this._hass.states[P.target])) {
+      P.target = this._pickTarget();
+      P.lastState = P.state()?.state;
+    }
+    this._stack = [this._mainScreen()];
+    this._render();
+  }
+
+  _clickOn() {
+    return P.settings.click != null ? P.settings.click === "1" : this._config.click_sound !== false;
+  }
+
+  _players() {
+    const st = this._hass.states;
+    const list = Array.isArray(this._config.entities)
+      ? this._config.entities.map((e) => (typeof e === "string" ? { entity: e } : e)).filter((e) => e && e.entity)
+      : Object.keys(st).filter((id) => id.startsWith("media_player.")).map((entity) => ({ entity }));
+    const out = list
+      .filter((p) => p.entity !== BROWSER && st[p.entity] && (this._config.show_unavailable || st[p.entity].state !== "unavailable"))
+      .map((p) => ({ id: p.entity, name: p.name || st[p.entity].attributes.friendly_name || p.entity }));
+    if (!Array.isArray(this._config.entities)) out.sort((a, b) => a.name.localeCompare(b.name));
+    if (this._config.browser_player !== false) out.unshift({ id: BROWSER, name: this._config.browser_name });
+    return out;
+  }
+
+  _pickTarget() {
+    const st = this._hass.states;
+    const browserOk = this._config.browser_player !== false;
+    const saved = lsGet("target");
+    if (saved === BROWSER && browserOk) return BROWSER;
+    if (saved && st[saved]) return saved;
+    const ent = this._config.entity;
+    if (ent === BROWSER && browserOk) return BROWSER;
+    if (ent && st[ent]) return ent;
+    const p = this._players().find((x) => x.id !== BROWSER && (st[x.id].attributes.supported_features || 0) & F.PLAY_MEDIA);
+    return p ? p.id : browserOk ? BROWSER : null;
+  }
+
+  _targetName() {
+    if (P.target === BROWSER) return this._config.browser_name;
+    const p = this._players().find((x) => x.id === P.target);
+    return p ? p.name : P.state()?.attributes.friendly_name || "No speaker";
+  }
+
+  /* ---------------- screens ---------------- */
+
+  _key(t) { return `${t}:${++this._keyCounter}`; }
+
+  _mainScreen() {
+    return {
+      key: this._key("main"), type: "list", title: this._config.title || "Menu", sel: 0, top: 0,
+      items: [
+        { label: this._config.menu_title || "Music", kind: "nav", arrow: true, action: () => this._openFolder(this._config.root, this._config.menu_title || "Music") },
+        { label: "Playlists", kind: "nav", arrow: true, action: () => this._push(this._playlistsScreen()) },
+        { label: "Radio", kind: "nav", arrow: true, action: () => this._push(this._radioScreen()) },
+        { label: "Now Playing", kind: "nav", arrow: true, action: () => this._push(this._npScreen()) },
+        { label: "Settings", kind: "nav", arrow: true, action: () => this._push(this._settingsScreen()) },
+      ],
+    };
+  }
+
+  _npScreen() { return { key: this._key("np"), type: "np", title: "Now Playing" }; }
+
+  _speakersScreen() {
+    const players = this._players();
+    const items = players.length
+      ? players.map((p) => ({ label: p.name, kind: "speaker", id: p.id, check: p.id === P.target }))
+      : [{ label: "No media players found", kind: "none" }];
+    const sel = Math.max(0, items.findIndex((i) => i.check));
+    return { key: this._key("spk"), type: "list", title: "Speakers", sel, top: 0, items };
+  }
+
+  _settingsScreen() {
+    const s = P.settings;
+    const scr = { key: this._key("set"), type: "list", title: "Settings", sel: 0, top: 0, items: [] };
+    const build = () => {
+      scr.items = [
+        { label: "About", kind: "nav", arrow: true, action: () => {
+          this._push({ key: this._key("about"), type: "info", title: "About" });
+          this._countSongs();
+        } },
+        { label: "Speakers", kind: "nav", arrow: true, action: () => this._push(this._speakersScreen()) },
+        { label: "Shuffle", kind: "toggle", value: s.shuffle ? "On" : "Off", toggle: () => P.setShuffle(!s.shuffle) },
+        { label: "Repeat", kind: "toggle", value: REPEAT[s.repeat], toggle: () => P.cycleRepeat() },
+        { label: "Auto-Change Directory", kind: "toggle", value: s.autoDir ? "On" : "Off", toggle: () => P.setAutoDir(!s.autoDir) },
+        { label: "Clicker", kind: "toggle", value: this._clickOn() ? "On" : "Off", toggle: () => { s.click = this._clickOn() ? "0" : "1"; lsSet("click", s.click); } },
+        { label: "Theme", kind: "toggle", value: (THEMES.find((t) => t[0] === this._theme) || THEMES[0])[1], toggle: () => {
+          const i = THEMES.findIndex((t) => t[0] === this._theme);
+          lsSet("theme", THEMES[(i + 1) % THEMES.length][0]);
+          this._applyConfig();
+        } },
+        { label: "Wheel", kind: "toggle", value: this._wheelMode === "volume" ? "Volume" : "Scrub", toggle: () => { this._wheelMode = this._wheelMode === "volume" ? "scrub" : "volume"; } },
+      ];
+    };
+    build();
+    scr.rebuild = build;
+    return scr;
+  }
+
+  async _openFolder(id, title) {
+    const scr = { key: this._key("dir"), type: "list", title, sel: 0, top: 0, items: [], loading: true, id };
+    this._push(scr);
+    try {
+      const res = await this._hass.callWS({ type: "media_source/browse_media", media_content_id: id });
+      const folders = [], tracks = [];
+      for (const c of res.children || []) {
+        if (c.can_expand) {
+          folders.push({ label: c.title, kind: "folder", id: c.media_content_id, arrow: true });
+        } else if (c.can_play && this._isAudio(c)) {
+          tracks.push({ label: c.title.replace(AUDIO_EXT, ""), kind: "track", id: c.media_content_id, type: c.media_content_type });
+        }
+      }
+      const items = [...folders];
+      if (tracks.length > 1) items.push({ label: "Shuffle Songs", kind: "nav", action: () => this._playQueue(tracks, -1, title, true) });
+      items.push(...tracks);
+      scr.tracks = tracks;
+      scr.items = items.length ? items : [{ label: "No audio here", kind: "none" }];
+    } catch (e) {
+      scr.items = [{ label: `Error: ${e.message || e.code || "browse failed"}`, kind: "none" }];
+    }
+    scr.loading = false;
+    scr.dirty = true;
+    if (this._top() === scr) this._render();
+  }
+
+  // Count every audio file under the music folder (all subfolders), a few
+  // folders at a time; the result is kept for 10 minutes.
+  _countSongs() {
+    const root = this._config.root;
+    if (P.counting) return;
+    if (P.songCount != null && P.songRoot === root && Date.now() - (P.songCountAt || 0) < 600000) return;
+    P.counting = true;
+    P.songCount = 0;
+    P.songRoot = root;
+    const queue = [root];
+    let folders = 0, active = 0, painted = 0;
+    const worker = async () => {
+      for (;;) {
+        if (!queue.length) {
+          if (!active) return;
+          await new Promise((r) => setTimeout(r, 40));
+          continue;
+        }
+        if (folders >= 5000) return;
+        const id = queue.shift();
+        folders++;
+        active++;
+        try {
+          const res = await this._hass.callWS({ type: "media_source/browse_media", media_content_id: id });
+          for (const c of res.children || []) {
+            if (c.can_expand) queue.push(c.media_content_id);
+            else if (c.can_play && this._isAudio(c)) P.songCount++;
+          }
+        } catch (e) { /* skip a folder that can't be read */ }
+        active--;
+        if (Date.now() - painted > 400) { painted = Date.now(); this._paintInfo(); }
+      }
+    };
+    Promise.all([worker(), worker(), worker(), worker()]).finally(() => {
+      P.counting = false;
+      P.songCountAt = Date.now();
+      this._paintInfo();
+    });
+  }
+
+  // Drive size from System Monitor sensors (or disk_free_entity / disk_use_entity), in GB.
+  _diskGB(cfgId, re) {
+    const st = this._hass.states;
+    const id = cfgId && st[cfgId] ? cfgId : Object.keys(st).find((k) => re.test(k));
+    const e = id && st[id];
+    if (!e) return null;
+    const v = parseFloat(e.state);
+    if (!isFinite(v)) return null;
+    const unit = String(e.attributes.unit_of_measurement || "GB");
+    const f = { B: 1e-9, kB: 1e-6, KB: 1e-6, MB: 1e-3, GB: 1, TB: 1000,
+      KiB: 1024 / 1e9, MiB: 1048576 / 1e9, GiB: 1.073741824, TiB: 1099.511627776 }[unit];
+    return v * (f == null ? 1 : f);
+  }
+
+  _renderInfo(s) {
+    this._viewKey = s.key;
+    const free = this._diskGB(this._config.disk_free_entity, /^sensor\..*disk_free/);
+    const used = this._diskGB(this._config.disk_use_entity, /^sensor\..*disk_use(?!age)/);
+    const gb = (v) => (v == null ? "—" : `${v.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`);
+    const songs = P.songCount == null ? "…" : `${P.songCount.toLocaleString()}${P.counting ? "…" : ""}`;
+    const rows = [
+      ["Songs", songs],
+      ["Capacity", gb(free != null && used != null ? free + used : null)],
+      ["Available", gb(free)],
+      ["Version", PMC_VERSION],
+    ];
+    this._view.innerHTML = `<div class="info">${
+      rows.map(([k, v]) => `<div class="info-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>`;
+  }
+
+  /* ---------------- long-press actions ---------------- */
+
+  _contextScreen() {
+    const s = P.settings;
+    const scr = { key: this._key("ctx"), type: "list", ctx: true, title: "Options", sel: 0, top: 0, items: [] };
+    const build = () => {
+      const cur = P.current;
+      const isFav = !!cur && favLoad().some((f) => f.id === cur.id);
+      scr.items = [
+        cur
+          ? { label: isFav ? "Remove Favorite" : "Add to Favorites", kind: "toggle", toggle: () => {
+              const list = favLoad().filter((f) => f.id !== cur.id);
+              if (!isFav) list.push({ id: cur.id, label: cur.label, type: cur.type, folder: cur.folder });
+              favSave(list);
+              this._toast(isFav ? "Removed from Favorites" : "Added to Favorites");
+            } }
+          : { label: "Add to Favorites", kind: "none" },
+        cur ? { label: "Add to Playlist", kind: "nav", arrow: true, action: () => this._push(this._addToPlaylistScreen(cur)) }
+          : { label: "Add to Playlist", kind: "none" },
+        ...(() => {
+          const pl = cur && P.source && P.source !== "favorites" ? plLoad().find((x) => x.id === P.source) : null;
+          if (!pl || !pl.tracks.some((t) => t.id === cur.id)) return [];
+          return [{ label: `Remove from ${pl.name}`, kind: "toggle", toggle: () => {
+            const list = plLoad();
+            const x = list.find((y) => y.id === pl.id);
+            if (x) { x.tracks = x.tracks.filter((t) => t.id !== cur.id); plSave(list); }
+            this._toast(`Removed from ${pl.name}`);
+          } }];
+        })(),
+        { label: "Shuffle", kind: "toggle", value: s.shuffle ? "On" : "Off", toggle: () => P.setShuffle(!s.shuffle) },
+        { label: "Repeat", kind: "toggle", value: REPEAT[s.repeat], toggle: () => P.cycleRepeat() },
+        { label: "Auto-Change Directory", kind: "toggle", value: s.autoDir ? "On" : "Off", toggle: () => P.setAutoDir(!s.autoDir) },
+      ];
+    };
+    build();
+    scr.rebuild = build;
+    return scr;
+  }
+
+  _favoritesScreen() {
+    const scr = { key: this._key("favs"), type: "list", title: "Favorites", sel: 0, top: 0, items: [], source: "favorites" };
+    scr.reload = () => {
+      const tracks = favLoad().map((f) => ({ ...f, kind: "track" }));
+      scr.tracks = tracks;
+      scr.items = tracks.length
+        ? [...(tracks.length > 1 ? [{ label: "Shuffle Songs", kind: "nav", action: () => this._playQueue(tracks, -1, "Favorites", true) }] : []), ...tracks]
+        : [{ label: "No favorites yet", kind: "none" }];
+    };
+    scr.reload();
+    return scr;
+  }
+
+  _playlistsScreen() {
+    const scr = { key: this._key("pls"), type: "list", title: "Playlists", sel: 0, top: 0, items: [] };
+    scr.reload = () => {
+      scr.items = [
+        { label: "Favorites", kind: "nav", arrow: true, action: () => this._push(this._favoritesScreen()) },
+        ...plLoad().map((pl) => ({ label: pl.name, kind: "nav", arrow: true, action: () => this._push(this._playlistScreen(pl.id)) })),
+        { label: "New Playlist", kind: "nav", action: () => {
+          if (this._newPlaylist()) { scr.reload(); scr.dirty = true; this._render(); }
+        } },
+      ];
+    };
+    scr.reload();
+    return scr;
+  }
+
+  _playlistScreen(id) {
+    const scr = { key: this._key("pl"), type: "list", title: "Playlist", sel: 0, top: 0, items: [], source: id };
+    scr.reload = () => {
+      const pl = plLoad().find((x) => x.id === id);
+      if (!pl) { scr.tracks = []; scr.items = [{ label: "Playlist deleted", kind: "none" }]; return; }
+      scr.title = pl.name;
+      const tracks = pl.tracks.map((t) => ({ ...t, kind: "track" }));
+      scr.tracks = tracks;
+      scr.items = [
+        ...(tracks.length > 1 ? [{ label: "Shuffle Songs", kind: "nav", action: () => this._playQueue(tracks, -1, pl.name, true) }] : []),
+        ...(tracks.length ? tracks : [{ label: "No songs yet", kind: "none" }]),
+        { label: "Delete Playlist", kind: "nav", action: () => {
+          if (scr.confirm) {
+            plSave(plLoad().filter((x) => x.id !== id));
+            this._toast(`Deleted ${pl.name}`);
+            this._pop();
+          } else {
+            scr.confirm = true;
+            this._toast("Press again to delete");
+            setTimeout(() => { scr.confirm = false; }, 3000);
+          }
+        } },
+      ];
+    };
+    scr.reload();
+    return scr;
+  }
+
+  // Ask for a name (a default is offered), optionally starting with one song.
+  _newPlaylist(track) {
+    const list = plLoad();
+    let n = list.length + 1;
+    while (list.some((x) => x.name === `Playlist ${n}`)) n++;
+    let name = `Playlist ${n}`;
+    try {
+      const v = window.prompt("Name your playlist", name);
+      if (v === null) return null;
+      if (v.trim()) name = v.trim().slice(0, 40);
+    } catch (e) { /* no text prompt here: keep the default name */ }
+    const pl = { id: `pl${Date.now().toString(36)}`, name, tracks: track ? [trackRef(track)] : [] };
+    list.push(pl);
+    plSave(list);
+    this._toast(track ? `Added to ${name}` : `Created ${name}`);
+    return pl;
+  }
+
+  // Options > Add to Playlist: pick a playlist (or make a new one) for the current song.
+  _addToPlaylistScreen(track) {
+    const scr = { key: this._key("addpl"), type: "list", ctx: true, title: "Add to Playlist", sel: 0, top: 0, items: [] };
+    scr.items = [
+      ...plLoad().map((pl) => ({ label: pl.name, kind: "nav", action: () => {
+        const list = plLoad();
+        const x = list.find((y) => y.id === pl.id);
+        if (!x) return;
+        if (x.tracks.some((t) => t.id === track.id)) { this._toast(`Already in ${x.name}`); return; }
+        x.tracks.push(trackRef(track));
+        plSave(list);
+        this._toast(`Added to ${x.name}`);
+        this._pop();
+      } })),
+      { label: "New Playlist", kind: "nav", action: () => { if (this._newPlaylist(track)) this._pop(); } },
+    ];
+    return scr;
+  }
+
+  _radioScreen() {
+    const groups = [...RADIO];
+    const mine = radioStars();
+    if (mine.length) groups.unshift({ label: "My Stations", stations: mine });
+    return {
+      key: this._key("radio"), type: "list", title: "Radio", sel: 0, top: 0,
+      items: groups.map((g) => ({ label: g.label, kind: "nav", arrow: true, action: () => this._push(this._stationsScreen(g)) })),
+    };
+  }
+
+  _stationsScreen(g) {
+    const tracks = g.stations.map(([name, desc, url]) => ({ label: name, kind: "track", id: url, type: "music", radio: true, desc }));
+    return { key: this._key("st"), type: "list", title: g.label, sel: 0, top: 0, tracks, items: tracks };
+  }
+
+  _goHome() {
+    if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
+    this._stack = [this._stack[0]];
+    this._stack[0].dirty = true;
+    this._render();
+  }
+
+  _powerOff() {
+    if (this._off) return;
+    const t = this._top();
+    if (t && t.type === "game" && t.g && t.g.state === "play") t.g.state = "paused";
+    const st = P.state();
+    if (st && st.state === "playing") {
+      P.userStop = true;
+      P.call(P.supports(F.PAUSE) ? "media_pause" : "media_stop");
+    }
+    this._off = true;
+    this._device.classList.add("off");
+  }
+
+  _powerOn() {
+    this._off = false;
+    this._device.classList.remove("off");
+    this._click();
+    this._boot();
+  }
+
+  // A short boot screen (music note + loading bar); buttons wait until it's done.
+  _boot() {
+    this._booting = true;
+    const el = document.createElement("div");
+    el.className = "boot";
+    el.innerHTML = `<svg viewBox="0 0 24 24"><path d="M9 3v10.6A3.5 3.5 0 1 0 11 17V7h6V3z"/></svg><div class="boot-bar"><i></i></div>`;
+    this._screen.appendChild(el);
+    setTimeout(() => el.classList.add("done"), 1700);
+    setTimeout(() => { el.remove(); this._booting = false; }, 2000);
+  }
+
+  /* ---------------- Bricks (hidden game) ---------------- */
+
+  _gamesScreen() {
+    return {
+      key: this._key("games"), type: "list", title: "Games", sel: 0, top: 0,
+      items: [["bricks", "Bricks"], ["flap", "Flap"], ["copter", "Copter"], ["runner", "Runner"]].map(([kind, label]) => ({
+        label, kind: "nav", arrow: true,
+        action: () => this._push({ key: this._key(kind), type: "game", game: kind, title: label }),
+      })),
+    };
+  }
+
+  _renderGame(s) {
+    this._viewKey = s.key;
+    this._view.innerHTML = `<canvas class="game"></canvas>`;
+    const cv = this._view.querySelector("canvas");
+    const W = this._view.clientWidth || 238, H = this._view.clientHeight || 156;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    cv.style.width = `${W}px`;
+    cv.style.height = `${H}px`;
+    const ctx = cv.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const g = s.g || (s.g = s.game && s.game !== "bricks" ? this._newMini(s.game, W, H) : this._newGame(W, H));
+    const cs = getComputedStyle(this._view);
+    Object.assign(g, { cv, ctx, fg: cs.color, font: cs.fontFamily });
+    const toX = (e) => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) * (W / (r.width || W)); };
+    if (g.mini) {
+      cv.addEventListener("pointerdown", (e) => { e.preventDefault(); g.hold = true; this._miniAction(g); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => cv.addEventListener(ev, () => { g.hold = false; }));
+    } else {
+      cv.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons) this._paddleTo(g, toX(e)); });
+      cv.addEventListener("pointerdown", (e) => { e.preventDefault(); this._paddleTo(g, toX(e)); });
+      cv.addEventListener("click", () => { if (g.stuck || g.state !== "play") this._gameAction(g); });
+    }
+    this._startGame(s);
+  }
+
+  _newGame(W, H) {
+    const g = { W, H, hi: parseInt(lsGet("bricks_hi"), 10) || 0 };
+    this._restartGame(g);
+    return g;
+  }
+
+  _restartGame(g) {
+    Object.assign(g, { score: 0, lives: 3, level: 1, state: "ready", px: null });
+    this._layoutBricks(g);
+    this._resetBall(g);
+  }
+
+  _layoutBricks(g) {
+    const cols = 8, rows = 4, top = 18, gap = 2, side = 4, bh = 6;
+    const bw = (g.W - side * 2 - gap * (cols - 1)) / cols;
+    g.bricks = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) g.bricks.push({ x: side + c * (bw + gap), y: top + r * (bh + gap), w: bw, h: bh, on: true });
+    }
+  }
+
+  _resetBall(g) {
+    g.pw = 36; g.ph = 4; g.py = g.H - 10; g.r = 2;
+    if (g.px == null) g.px = (g.W - g.pw) / 2;
+    g.bx = g.px + g.pw / 2;
+    g.by = g.py - g.r - 1;
+    g.speed = 110 + (g.level - 1) * 15;
+    g.vx = 0; g.vy = 0; g.stuck = true;
+  }
+
+  _paddleTo(g, x) {
+    g.px = clamp(x - g.pw / 2, 0, g.W - g.pw);
+    if (g.stuck) g.bx = g.px + g.pw / 2;
+  }
+  _paddleBy(g, d) { this._paddleTo(g, g.px + g.pw / 2 + d); }
+
+  // Center / Enter / play: serve the ball, pause and resume, or start over after Game Over.
+  _gameAction(g) {
+    if (g.state === "over") { this._restartGame(g); return; }
+    if (g.stuck) {
+      const a = Math.random() * 0.6 - 0.3;
+      g.vx = g.speed * Math.sin(a);
+      g.vy = -g.speed * Math.cos(a);
+      g.stuck = false;
+      g.state = "play";
+      return;
+    }
+    g.state = g.state === "paused" ? "play" : "paused";
+  }
+
+  _startGame(s) {
+    const g = s.g;
+    if (this._raf) cancelAnimationFrame(this._raf);
+    let last = performance.now();
+    const step = (now) => {
+      if (this._top() !== s || !this.isConnected || !g.cv.isConnected) { this._raf = null; return; }
+      const dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      if (g.mini) {
+        if (g.state === "play") MINI[g.mini].update(g, dt, () => this._miniOver(g));
+        this._drawMini(g);
+      } else {
+        if (g.state === "play" && !g.stuck) this._gamePhysics(g, dt);
+        this._drawGame(g);
+      }
+      this._raf = requestAnimationFrame(step);
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+
+  _gamePhysics(g, dt) {
+    const n = Math.max(1, Math.ceil((Math.hypot(g.vx, g.vy) * dt) / 2));
+    const h = dt / n;
+    for (let i = 0; i < n && !g.stuck; i++) {
+      g.bx += g.vx * h;
+      g.by += g.vy * h;
+      if (g.bx < g.r) { g.bx = g.r; g.vx = Math.abs(g.vx); }
+      if (g.bx > g.W - g.r) { g.bx = g.W - g.r; g.vx = -Math.abs(g.vx); }
+      if (g.by < 14 + g.r) { g.by = 14 + g.r; g.vy = Math.abs(g.vy); }
+      // Paddle: the further from its middle, the steeper the bounce.
+      if (g.vy > 0 && g.by + g.r >= g.py && g.by + g.r <= g.py + g.ph + 3 &&
+          g.bx >= g.px - g.r && g.bx <= g.px + g.pw + g.r) {
+        const hit = clamp((g.bx - (g.px + g.pw / 2)) / (g.pw / 2), -1, 1);
+        const sp = Math.hypot(g.vx, g.vy);
+        g.vx = sp * Math.sin(hit * 1.05);
+        g.vy = -sp * Math.cos(hit * 1.05);
+        g.by = g.py - g.r;
+      }
+      for (const b of g.bricks) {
+        if (!b.on || g.bx + g.r < b.x || g.bx - g.r > b.x + b.w || g.by + g.r < b.y || g.by - g.r > b.y + b.h) continue;
+        b.on = false;
+        g.score += 10;
+        const ox = Math.min(g.bx + g.r - b.x, b.x + b.w - (g.bx - g.r));
+        const oy = Math.min(g.by + g.r - b.y, b.y + b.h - (g.by - g.r));
+        if (ox < oy) g.vx = -g.vx; else g.vy = -g.vy;
+        const sp = Math.hypot(g.vx, g.vy), ns = Math.min(sp * 1.01, 260);
+        g.vx *= ns / sp;
+        g.vy *= ns / sp;
+        if (g.score > g.hi) { g.hi = g.score; lsSet("bricks_hi", String(g.hi)); }
+        this._click();
+        break;
+      }
+      if (!g.bricks.some((b) => b.on)) {
+        g.level++;
+        this._layoutBricks(g);
+        this._resetBall(g);
+        g.state = "ready";
+        return;
+      }
+      if (g.by - g.r > g.H) {
+        g.lives--;
+        if (g.lives <= 0) { g.state = "over"; g.stuck = true; g.vx = 0; g.vy = 0; return; }
+        this._resetBall(g);
+        g.state = "ready";
+        return;
+      }
+    }
+  }
+
+  _drawGame(g) {
+    const c = g.ctx, W = g.W, H = g.H;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = g.fg;
+    c.textBaseline = "top";
+    c.font = `10px ${g.font}`;
+    c.textAlign = "left";
+    c.fillText(String(g.score), 4, 2);
+    c.textAlign = "center";
+    c.fillText(`HI ${g.hi}`, W / 2, 2);
+    for (let i = 0; i < g.lives; i++) c.fillRect(W - 8 - i * 7, 4, 4, 4);
+    c.fillRect(0, 13, W, 1);
+    for (const b of g.bricks) if (b.on) c.fillRect(b.x, b.y, b.w, b.h);
+    c.fillRect(g.px, g.py, g.pw, g.ph);
+    c.fillRect(g.bx - g.r, g.by - g.r, g.r * 2, g.r * 2);
+    const msg = g.state === "over" ? "Game Over"
+      : g.state === "paused" ? "Paused"
+      : g.stuck ? (g.level > 1 && g.score > 0 ? `Level ${g.level}` : "Press center") : "";
+    if (msg) {
+      c.textAlign = "center";
+      c.font = `12px ${g.font}`;
+      c.fillText(msg, W / 2, H * 0.56);
+    }
+  }
+
+  _newMini(kind, W, H) {
+    const g = { mini: kind, W, H, hi: parseInt(lsGet(`${kind}_hi`), 10) || 0, state: "ready", hold: false };
+    MINI[kind].reset(g);
+    return g;
+  }
+
+  // Center / Enter / Space / tap: start, flap / jump, resume, or start over.
+  _miniAction(g) {
+    if (g.state === "over") { MINI[g.mini].reset(g); g.state = "ready"; return; }
+    if (g.state === "paused") { g.state = "play"; return; }
+    if (g.state === "ready") g.state = "play";
+    MINI[g.mini].act(g);
+  }
+
+  _miniOver(g) {
+    g.state = "over";
+    g.hold = false;
+    const sc = Math.floor(g.score);
+    if (sc > g.hi) { g.hi = sc; lsSet(`${g.mini}_hi`, String(sc)); }
+  }
+
+  _drawMini(g) {
+    const c = g.ctx, W = g.W, H = g.H;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = g.fg;
+    c.textBaseline = "top";
+    c.font = `10px ${g.font}`;
+    c.textAlign = "left";
+    c.fillText(String(Math.floor(g.score)), 4, 2);
+    c.textAlign = "center";
+    c.fillText(`HI ${g.hi}`, W / 2, 2);
+    c.fillRect(0, 13, W, 1);
+    MINI[g.mini].draw(c, g);
+    const hint = g.mini === "copter" ? "Hold center" : "Press center";
+    const msg = g.state === "over" ? "Game Over" : g.state === "paused" ? "Paused" : g.state === "ready" ? hint : "";
+    if (msg) {
+      c.font = `12px ${g.font}`;
+      const w = c.measureText(msg).width + 10;
+      c.clearRect(W / 2 - w / 2, H * 0.56 - 3, w, 18);
+      c.textAlign = "center";
+      c.fillText(msg, W / 2, H * 0.56);
+    }
+  }
+
+  _paintInfo() {
+    const t = this._top();
+    if (this._built && t && t.type === "info") this._renderInfo(t);
+  }
+
+  _isAudio(c) {
+    P.showAll = !!this._config.show_all_playable;
+    return isAudioItem(c, P.showAll);
+  }
+
+  _top() { return this._stack[this._stack.length - 1]; }
+  _push(scr) { this._stack.push(scr); this._render(); }
+  _pop() {
+    if (this._stack.length > 1) {
+      this._stack.pop();
+      const t = this._top();
+      if (t.reload) t.reload(); // lists that may have changed (playlists, favorites)
+      t.dirty = true;
+      this._render();
+    }
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  _render() {
+    const s = this._top();
+    if (!s) return;
+    this._stTitle.textContent = s.title;
+    if (s.type === "np") this._renderNP(s);
+    else if (s.type === "info") this._renderInfo(s);
+    else if (s.type === "game") this._renderGame(s);
+    else this._renderList(s);
+    this._updateStatus();
+  }
+
+  _renderList(s) {
+    if (this._viewKey !== s.key || s.dirty) {
+      this._viewKey = s.key;
+      s.dirty = false;
+      if (s.loading) {
+        this._view.innerHTML = `<div class="msg"><span class="spin"></span>Loading…</div>`;
+        this._viewKey = null;
+        return;
+      }
+      const curId = P.current?.id;
+      const scroll = s.items.length > VISIBLE;
+      const rows = s.items.map((it, i) => {
+        const right = it.value != null ? `<span class="val">${esc(it.value)}</span>` : "";
+        const icon = it.arrow ? ICON.chev : it.check ? ICON.check : it.kind === "track" && it.id === curId ? ICON.note : "";
+        return `<div class="row${it.kind === "none" ? " dim" : ""}" data-i="${i}"><span class="lbl">${esc(it.label)}</span>${right}${icon}</div>`;
+      }).join("");
+      this._view.innerHTML = `<div class="list${scroll ? " has-sb" : ""}"><div class="rows"><div class="bar"></div>${rows}</div>${scroll ? '<div class="sb"><i></i></div>' : ""}</div>`;
+      this._view.querySelectorAll(".row").forEach((r) => r.addEventListener("click", () => {
+        s.sel = Number(r.dataset.i);
+        this._updateSel(s);
+        this._activate();
+      }));
+    }
+    this._updateSel(s);
+  }
+
+  _updateSel(s) {
+    const n = s.items.length;
+    s.sel = clamp(s.sel, 0, Math.max(0, n - 1));
+    if (s.sel < s.top) s.top = s.sel;
+    if (s.sel >= s.top + VISIBLE) s.top = s.sel - VISIBLE + 1;
+    s.top = clamp(s.top, 0, Math.max(0, n - VISIBLE));
+    const rows = this._view.querySelector(".rows");
+    if (!rows) return;
+    rows.style.transform = `translateY(${-s.top * ROW_H}px)`;
+    const bar = rows.querySelector(".bar");
+    bar.style.transform = `translateY(${s.sel * ROW_H}px)`;
+    bar.style.display = s.items[s.sel]?.kind === "none" && n === 1 ? "none" : "";
+    rows.querySelectorAll(".row").forEach((r, i) => r.classList.toggle("sel", i === s.sel));
+    const thumb = this._view.querySelector(".sb i");
+    if (thumb) {
+      thumb.style.height = `${(VISIBLE / n) * 100}%`;
+      thumb.style.top = `${(s.top / n) * 100}%`;
+    }
+  }
+
+  _renderNP(s) {
+    this._viewKey = s.key;
+    this._view.innerHTML = `
+      <div class="np">
+        <div class="np-idx"><span class="i-n"></span><span class="i-m"></span></div>
+        <div class="mq np-title"><span></span></div>
+        <div class="mq np-sub"><span></span></div>
+        <div class="np-spk"></div>
+        <div class="np-meter">
+          <div class="prog"><div class="track"><i></i></div><div class="times"><span class="t-el"></span><span class="t-rem"></span></div></div>
+          <div class="vol">${ICON.spk}<div class="track"><i></i></div></div>
+        </div>
+      </div>`;
+    const q = (x) => this._view.querySelector(x);
+    this._np = {
+      root: q(".np"), idx: q(".i-n"), mode: q(".i-m"), title: q(".np-title"), sub: q(".np-sub"), spk: q(".np-spk"),
+      meter: q(".np-meter"), fill: q(".prog .track i"), el: q(".t-el"), rem: q(".t-rem"), vol: q(".vol .track i"),
+    };
+    this._npText = {};
+    this._updateNP();
+  }
+
+  _updateNP() {
+    const n = this._np;
+    if (!n || !n.root.isConnected) return;
+    const st = P.state();
+    const a = st?.attributes || {};
+    const active = st && ["playing", "paused", "buffering", "on"].includes(st.state);
+    // Not playing, but a song is remembered: show it (press play to pick up where you left off).
+    const last = !active && P.current ? P.last || { pos: 0, dur: null } : null;
+    const title = (active && a.media_title) || (active && P.current?.label) || (last && P.current.label) || "Nothing Playing";
+    const sub = active ? a.media_artist || a.media_album_name || P.current?.folder || ""
+      : last ? P.current.folder || "" : "Pick something from Music";
+    this._setText(n.title, "title", title, true);
+    this._setText(n.sub, "sub", sub, true);
+    this._setText(n.spk, "spk", `on ${this._targetName()}`);
+    this._setText(n.idx, "idx", P.current && P.queue.length ? `${P.qi + 1} of ${P.queue.length}` : "");
+    this._setText(n.mode, "mode", this._wheelMode === "scrub" ? "Scrub" : P.settings.shuffle ? "Shuffle" : "");
+    n.root.classList.toggle("playing", st?.state === "playing");
+
+    const dur = last ? last.dur : a.media_duration;
+    const pos = this._scrubPos != null ? this._scrubPos : last ? last.pos : P.pos(st);
+    const pct = dur && pos != null ? clamp((pos / dur) * 100, 0, 100) : 0;
+    n.fill.style.width = `${pct}%`;
+    n.el.textContent = active || last ? fmt(pos) : "";
+    n.rem.textContent = (active || last) && dur ? `-${fmt(dur - (pos || 0))}` : "";
+
+    const showVol = Date.now() < (this._volShowUntil || 0);
+    n.meter.classList.toggle("show-vol", showVol);
+    n.meter.classList.toggle("scrub", this._wheelMode === "scrub");
+    const vol = this._localVol != null ? this._localVol : a.volume_level || 0;
+    n.vol.style.width = `${clamp(vol * 100, 0, 100)}%`;
+  }
+
+  _setText(el, k, text, marquee) {
+    if (this._npText[k] === text) return;
+    this._npText[k] = text;
+    if (!marquee) { el.textContent = text; return; }
+    el.firstChild.textContent = text;
+    el.classList.remove("run");
+    requestAnimationFrame(() => {
+      const over = el.firstChild.scrollWidth - el.clientWidth;
+      if (over > 4) {
+        el.style.setProperty("--mq", `-${over + 6}px`);
+        el.style.setProperty("--mqd", `${Math.max(3, over / 20)}s`);
+        el.classList.add("run");
+      }
+    });
+  }
+
+  _updateStatus() {
+    const s = P.state()?.state;
+    this._stPlay.innerHTML = s === "playing" ? ICON.play : s === "paused" ? ICON.pause : "";
+    let pct = 100;
+    const be = this._config.battery_entity;
+    if (be && this._hass.states[be]) {
+      const v = parseFloat(this._hass.states[be].state);
+      if (isFinite(v)) pct = clamp(v, 0, 100);
+    }
+    // Four separate bars, one per 25% (any charge left shows at least one).
+    const w = pct <= 0 ? 0 : Math.max(1, Math.ceil(pct / 25));
+    if (this._battPct !== w) {
+      this._battPct = w;
+      const bars = [0, 1, 2, 3].filter((i) => i < w)
+        .map((i) => `<rect class="bb" x="${2.5 + i * 4}" y="2.5" width="3" height="5" fill="currentColor"/>`).join("");
+      // Themes with --batt-solid show one solid fill instead of the four bars.
+      const solid = w ? `<rect class="bs" x="2" y="2" width="${w * 4}" height="6" fill="currentColor"/>` : "";
+      this._stBatt.innerHTML = `<svg viewBox="0 0 22 10"><rect x=".5" y=".5" width="19" height="9" rx="1" fill="none" stroke="currentColor"/><rect x="20" y="3" width="1.6" height="4" fill="currentColor"/>${bars}${solid}</svg>`;
+    }
+  }
+
+  _toast(msg) {
+    this._toastEl.textContent = msg;
+    this._toastEl.classList.add("on");
+    clearTimeout(this._toastT);
+    this._toastT = setTimeout(() => this._toastEl.classList.remove("on"), 2200);
+  }
+
+  /* ---------------- live updates ---------------- */
+
+  _refresh() {
+    if (!this._built || !this._stack.length) return;
+    this._updateStatus();
+    if (this._top().type === "np") this._updateNP();
+    else if (this._top().type === "info" && Date.now() - (this._infoPainted || 0) > 5000) {
+      this._infoPainted = Date.now();
+      this._paintInfo();
+    }
+  }
+
+  // Called by the shared player.
+  _onPlayer(kind, msg) {
+    if (!this._built || !this._stack.length) return;
+    if (kind === "toast") { this._toast(msg); return; }
+    if (kind === "track") {
+      this._npText = {};
+      const t = this._top();
+      if (t.type === "list" && t.tracks) { t.dirty = true; this._render(); return; }
+    }
+    this._refresh();
+  }
+
+  _startTimer() {
+    this._stopTimer();
+    this._timer = setInterval(() => {
+      if (this._stack.length && this._top().type === "np") this._updateNP();
+    }, 500);
+  }
+  _stopTimer() { if (this._timer) clearInterval(this._timer); this._timer = null; }
+
+  /* ---------------- input ---------------- */
+
+  _bindInput() {
+    const wheel = this._wheel;
+    const geo = (e) => {
+      const r = wheel.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      return { ang: (Math.atan2(dx, -dy) * 180) / Math.PI, dist: Math.hypot(dx, dy), r: r.width / 2 };
+    };
+
+    // Any tap on the device counts as the user gesture browsers need for audio.
+    this._device.addEventListener("pointerdown", () => this._unlockAudio(), true);
+
+    wheel.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target === this._center) return;
+      const p = geo(e);
+      if (p.dist > p.r) return;
+      e.preventDefault();
+      this._device.focus({ preventScroll: true });
+      try { wheel.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      this._drag = { id: e.pointerId, last: p.ang, start: p.ang, acc: 0, ticks: 0, x0: e.clientX, y0: e.clientY, moved: 0 };
+      // Hold MENU 2 s: main menu. Hold Play/Pause 2 s: power off.
+      const d = this._drag, btn = this._btnAt(p.ang);
+      const inOptions = !!(this._top() && this._top().ctx);
+      if (!this._off && p.dist > p.r * 0.4 && (btn === "menu" || (btn === "playpause" && !inOptions))) {
+        d.holdT = setTimeout(() => {
+          if (this._drag !== d || d.ticks || d.moved > 10) return;
+          d.held = true;
+          this._flash(btn);
+          this._click();
+          if (btn === "menu") this._goHome(); else this._powerOff();
+        }, 2000);
+      }
+    });
+
+    wheel.addEventListener("pointermove", (e) => {
+      const d = this._drag;
+      if (!d || d.id !== e.pointerId) return;
+      const p = geo(e);
+      let delta = p.ang - d.last;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      d.last = p.ang;
+      d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x0, e.clientY - d.y0));
+      if (d.moved < 6 || p.dist < p.r * 0.2) return;
+      d.acc += delta;
+      this._notchAngle += delta;
+      this._notch.style.transform = `rotate(${this._notchAngle}deg)`;
+      while (d.acc >= TICK_DEG) { d.acc -= TICK_DEG; d.ticks++; this._scroll(1); }
+      while (d.acc <= -TICK_DEG) { d.acc += TICK_DEG; d.ticks++; this._scroll(-1); }
+    });
+
+    const end = (e) => {
+      const d = this._drag;
+      if (!d || d.id !== e.pointerId) return;
+      this._drag = null;
+      clearTimeout(d.holdT);
+      if (d.held) return;
+      if (e.type === "pointerup" && d.ticks === 0 && d.moved < 10) this._button(this._btnAt(d.start));
+    };
+    wheel.addEventListener("pointerup", end);
+    wheel.addEventListener("pointercancel", end);
+
+    this._center.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (this._held) { this._held = false; return; }
+      this._button("select");
+    });
+
+    // Hidden: on About, hold the center button (or Enter) for 5 seconds to open Games.
+    const holdStart = () => {
+      clearTimeout(this._holdT);
+      const t = this._top();
+      if (!t || this._off) return;
+      if (t.type === "info") this._holdT = setTimeout(() => { this._held = true; this._click(); this._push(this._gamesScreen()); }, 5000);
+      else if (t.type === "np") this._holdT = setTimeout(() => { this._held = true; this._click(); this._push(this._contextScreen()); }, 2000);
+    };
+    const holdEnd = () => clearTimeout(this._holdT);
+    this._center.addEventListener("pointerdown", holdStart);
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => this._center.addEventListener(ev, holdEnd));
+    this._center.addEventListener("contextmenu", (e) => e.preventDefault());
+    // Mini games act the moment the center button goes down (Copter keeps climbing while held).
+    this._center.addEventListener("pointerdown", () => {
+      const t = this._top();
+      if (this._off || !t || t.type !== "game" || !t.g || !t.g.mini) return;
+      this._held = true;
+      t.g.hold = true;
+      this._miniAction(t.g);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => this._center.addEventListener(ev, () => {
+      const t = this._top();
+      if (t && t.g && t.g.mini) t.g.hold = false;
+    }));
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      this._wheelAcc = (this._wheelAcc || 0) + (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX);
+      const step = e.deltaMode === 1 ? 1 : 40;
+      while (this._wheelAcc >= step) { this._wheelAcc -= step; this._scroll(1); }
+      while (this._wheelAcc <= -step) { this._wheelAcc += step; this._scroll(-1); }
+    };
+    wheel.addEventListener("wheel", onWheel, { passive: false });
+    this._screen.addEventListener("wheel", onWheel, { passive: false });
+
+    this._device.addEventListener("keyup", (e) => {
+      if (e.key === "Enter") { holdEnd(); this._held = false; }
+      const t = this._top();
+      if (t && t.g && t.g.mini && (e.key === " " || e.key === "Enter" || e.key === "ArrowUp")) t.g.hold = false;
+    });
+    this._device.addEventListener("keydown", (e) => {
+      if (this._off) { e.preventDefault(); if (!e.repeat) this._powerOn(); return; }
+      if (e.key === "Enter") {
+        if (e.repeat) { e.preventDefault(); return; }
+        holdStart();
+      }
+      const top = this._top();
+      if (top && top.type === "game" && top.g && top.g.mini) {
+        const k = e.key;
+        if (k === " " || k === "Enter" || k === "ArrowUp") {
+          e.preventDefault();
+          if (!e.repeat) { top.g.hold = true; this._miniAction(top.g); }
+          return;
+        }
+      }
+      if (top && top.type === "game" && top.g && !top.g.mini) {
+        const k = e.key;
+        if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); this._paddleBy(top.g, -12); return; }
+        if (k === "ArrowRight" || k === "ArrowDown") { e.preventDefault(); this._paddleBy(top.g, 12); return; }
+      }
+      const map = { ArrowDown: () => this._scroll(1), ArrowUp: () => this._scroll(-1), Enter: () => this._button("select"),
+        Escape: () => this._button("menu"), Backspace: () => this._button("menu"), " ": () => this._button("playpause"),
+        ArrowRight: () => this._button("next"), ArrowLeft: () => this._button("prev") };
+      if (map[e.key]) { e.preventDefault(); this._unlockAudio(); map[e.key](); }
+    });
+  }
+
+  _btnAt(ang) {
+    const a = (ang + 360) % 360;
+    if (a >= 315 || a < 45) return "menu";
+    if (a < 135) return "next";
+    if (a < 225) return "playpause";
+    return "prev";
+  }
+
+  _flash(b) {
+    const el = this.shadowRoot.querySelector(`.b[data-b="${b}"]`);
+    if (!el) return;
+    el.classList.add("down");
+    setTimeout(() => el.classList.remove("down"), 140);
+  }
+
+  _unlockAudio() {
+    P.unlock();
+    if (!this._clickOn()) return;
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!this._ac && C) this._ac = new C();
+      if (this._ac && this._ac.state === "suspended") this._ac.resume();
+    } catch (_) { /* ignore */ }
+  }
+
+  _click() {
+    if (!this._clickOn() || !this._ac) return;
+    try {
+      const ac = this._ac, t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "square";
+      o.frequency.value = 2200;
+      g.gain.setValueAtTime(0.035, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+      o.connect(g).connect(ac.destination);
+      o.start(t);
+      o.stop(t + 0.015);
+    } catch (_) { /* ignore */ }
+  }
+
+  _scroll(dir) {
+    if (this._off || this._booting) return;
+    const s = this._top();
+    if (s.type === "game") {
+      const g = s.g;
+      if (!g) return;
+      if (!g.mini) { this._paddleBy(g, dir * 10); return; }
+      if (g.mini === "copter") { if (g.state === "play") g.vy -= 45; else this._miniAction(g); return; }
+      const now = Date.now();
+      if (now - (this._wheelAct || 0) > 180) { this._wheelAct = now; this._miniAction(g); }
+      return;
+    }
+    if (s.type === "np") { this._wheelAdjust(dir); return; }
+    if (s.loading || !s.items.length) return;
+    const nsel = clamp(s.sel + dir, 0, s.items.length - 1);
+    if (nsel !== s.sel) {
+      s.sel = nsel;
+      this._updateSel(s);
+      this._click();
+    }
+  }
+
+  _button(b) {
+    if (this._off) { this._powerOn(); return; } // any button turns it back on
+    if (this._booting) return;
+    // Options menu: playback buttons are paused while it's open (MENU and center still work).
+    const t0 = this._top();
+    if (t0 && t0.ctx) {
+      if (b === "playpause") {
+        // Back to Now Playing (closing Options and anything opened from it).
+        this._click();
+        while (this._stack.length > 1 && this._top().ctx) this._stack.pop();
+        if (this._top().type !== "np") this._stack.push(this._npScreen());
+        this._render();
+        return;
+      }
+      if (b === "prev" || b === "next") return;
+    }
+    this._flash(b);
+    this._click();
+    const s = this._top();
+
+    if (s.type === "game") {
+      if (b === "menu") { if (this._raf) cancelAnimationFrame(this._raf); this._raf = null; this._pop(); }
+      else if (s.g && s.g.mini) {
+        if (b === "playpause" && s.g.state === "play") s.g.state = "paused";
+        else this._miniAction(s.g);
+      }
+      else if (s.g && b === "prev") this._paddleBy(s.g, -24);
+      else if (s.g && b === "next") this._paddleBy(s.g, 24);
+      else if (s.g) this._gameAction(s.g);
+      return;
+    }
+    switch (b) {
+      case "menu": this._pop(); break;
+      case "select":
+        if (s.type === "np") {
+          this._wheelMode = this._wheelMode === "volume" ? "scrub" : "volume";
+          this._toast(this._wheelMode === "volume" ? "Wheel: Volume" : "Wheel: Scrub");
+          this._updateNP();
+        } else this._activate();
+        break;
+      case "playpause":
+        // From any menu, Play/Pause jumps to Now Playing (MENU goes back to where you were);
+        // on Now Playing it plays and pauses.
+        if (s.type !== "np") this._push(this._npScreen());
+        else P.playPause();
+        break;
+      case "next": P.advance(1, false); break;
+      case "prev": P.advance(-1, false); break;
+    }
+  }
+
+  _activate() {
+    const s = this._top();
+    if (s.type !== "list" || s.loading) return;
+    const it = s.items[s.sel];
+    if (!it) return;
+    switch (it.kind) {
+      case "nav": it.action(); break;
+      case "folder": this._openFolder(it.id, it.label); break;
+      case "track": {
+        const tracks = s.tracks || s.items.filter((x) => x.kind === "track");
+        this._playQueue(tracks, tracks.indexOf(it), s.title);
+        break;
+      }
+      case "speaker":
+        this._toast(P.switchTarget(it.id) ? `Now playing on ${it.label}` : `Speaker: ${it.label}`);
+        this._pop();
+        break;
+      case "toggle":
+        it.toggle();
+        if (s.rebuild) s.rebuild();
+        s.dirty = true;
+        this._render();
+        break;
+      default: break;
+    }
+  }
+
+  _playQueue(tracks, idx, folder, forceShuffle) {
+    if (!P.target) { this._toast("Choose a speaker first"); this._push(this._speakersScreen()); return; }
+    // The folder being played, as ids from the music root down (for Auto-Change Directory).
+    const top = this._top();
+    const path = top && top.id ? this._stack.filter((x) => x.id).map((x) => x.id) : null;
+    if (!P.playQueue(tracks, idx, folder, forceShuffle, path)) return;
+    P.source = (top && top.source) || null;
+    if (this._top().type === "np") this._render();
+    else this._push(this._npScreen());
+  }
+
+  _wheelAdjust(dir) {
+    const st = P.state();
+    if (!st) return;
+    if (this._wheelMode === "volume") {
+      if (!P.supports(F.VOLUME_SET)) { this._toast("Volume not supported"); return; }
+      const base = this._localVol != null ? this._localVol : st.attributes.volume_level || 0;
+      const v = Math.round(clamp(base + dir * 0.02, 0, 1) * 100) / 100;
+      this._localVol = v;
+      this._volShowUntil = Date.now() + 1600;
+      this._click();
+      this._updateNP();
+      if (!this._volT) {
+        this._volT = setTimeout(() => {
+          this._volT = null;
+          P.call("volume_set", { volume_level: this._localVol });
+          clearTimeout(this._volClear);
+          this._volClear = setTimeout(() => { this._localVol = null; }, 2000);
+        }, P.isBrowser() ? 30 : 150);
+      }
+    } else {
+      if (!P.supports(F.SEEK)) { this._toast("Seeking not supported"); return; }
+      const dur = st.attributes.media_duration || 0;
+      const base = this._scrubPos != null ? this._scrubPos : P.pos(st) || 0;
+      this._scrubPos = clamp(base + dir * 3, 0, dur || base + 3);
+      this._click();
+      this._updateNP();
+      clearTimeout(this._seekT);
+      this._seekT = setTimeout(() => {
+        P.call("media_seek", { seek_position: Math.round(this._scrubPos) });
+        setTimeout(() => { this._scrubPos = null; }, 1500);
+      }, 450);
+    }
+  }
+}
+
+if (!customElements.get("retro-ipod-card")) {
+  customElements.define("retro-ipod-card", PocketMediaCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "retro-ipod-card",
+    name: "Retro iPod Card",
+    description: "Retro click-wheel player that browses /media and plays on any media_player or in this browser.",
+    preview: true,
+  });
+  console.info(`%c RETRO-IPOD-CARD %c v${PMC_VERSION} `, "background:#ffb23e;color:#1a1104;font-weight:700", "background:#222;color:#ffb23e");
+}

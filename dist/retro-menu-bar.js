@@ -1,0 +1,623 @@
+// M3 menu bar: a Mac OS 9 Platinum menu bar under the dashboard toolbar on every
+// view, with a live clock. Theme setting m3-menubar-icon: "url('/local/…png')"
+// replaces the system menu icon. Shown when the active theme sets `m3-menubar: "1"`,
+// or (if m3-menubar is not set) when it sets `m3-titlebar: "1"` (M3 RetroBoot).
+// The system icon opens the system menu: "About This Computer" shows the Retro
+// About card (retro-about-card) and "Stickies" unhides the Stickies notes card;
+// the other items are look-only for now.
+// File / Edit open authentic but inactive menus; View lists the dashboard's views
+// and switches between them. Help > Help Center opens home-assistant.io/help;
+// Special > Sleep starts the Matrix screen right away; Restart, Shut Down and Logout
+// ask first in a Mac OS 9-style alert (Restart = reboot the whole system). The application menu at the right
+// end (Home Assistant) works like the Mac OS 9 Finder's: Hide Finder (hides the
+// Home Assistant HD window), Hide Others / Show Finder Only (only the HD window),
+// Show All (checked when every card on the view is showing), Quit All (hides every
+// card), then Stickies, Games, Screen Saver and Desktop Pictures (show / hide that
+// card; checked while showing) and Who's Home (opens the presence popup). The Control
+// Strip and menu bar always stay. Window close boxes call window.__m3HideCard(card).
+// To undo: delete this resource.
+(() => {
+  if (window.__m3MenuBar) return;
+  window.__m3MenuBar = true;
+
+  const BAR_H = 20;
+  const FONT = "var(--m3-titlebar-font, 'RetroBoot System', 'Chicago', Charcoal, Geneva, Verdana, sans-serif)";
+  const HILITE = "var(--m3-menubar-highlight, #333399)";
+
+  // Small rainbow-striped house in place of the system menu logo.
+  const SYSTEM_ICON = `url("data:image/svg+xml,${encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'>" +
+    "<defs><clipPath id='h'><path d='M8 1 L15 8 L13 8 L13 15 L3 15 L3 8 L1 8 Z'/></clipPath></defs>" +
+    "<g clip-path='url(#h)'>" +
+    "<rect y='0' width='16' height='5' fill='#61bb46'/><rect y='5' width='16' height='2' fill='#fdb827'/>" +
+    "<rect y='7' width='16' height='2' fill='#f5821f'/><rect y='9' width='16' height='2' fill='#e03a3e'/>" +
+    "<rect y='11' width='16' height='2' fill='#963d97'/><rect y='13' width='16' height='3' fill='#009ddc'/></g>" +
+    "<path d='M8 1 L15 8 L13 8 L13 15 L3 15 L3 8 L1 8 Z' fill='none' stroke='#000' stroke-opacity='.35'/></svg>"
+  )}")`;
+
+  const MENUS = {
+    File: ["New Folder", "Open", "Print", "Move To Trash", "-", "Close Window", "-", "Get Info", "Duplicate", "Make Alias", "-", "Find…"],
+    Edit: ["Undo", "-", "Cut", "Copy", "Paste", "Clear", "Select All", "-", "Show Clipboard", "-", "Preferences…"],
+    Special: ["Empty Trash…", "Eject", "Erase Disk…", "-", "Sleep", "Restart", "Shut Down", "-", "Logout"],
+    Help: ["Help Center", "Pre-Release Notes", "Show Balloons"],
+  };
+  // System menu items after "About This Computer" (look-only).
+  // `app` items open a Retro Apps window (when that resource is loaded).
+  const SYSTEM_ITEMS = [
+    { label: "System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler" },
+    { label: "Alarm Clock", icon: "mdi:alarm", color: "#c0392b", app: "alarm" },
+    { label: "Calculator", icon: "mdi:calculator-variant", color: "#555555", app: "calculator" },
+    { label: "Chooser", icon: "mdi:printer", color: "#5a4fb0", os9: 85 },
+    { label: "Control Panels", icon: "mdi:tune-variant", color: "#2d6fd0", sub: true, os9: 36 },
+    { label: "Favorites", icon: "mdi:folder-star", color: "#c040b8", sub: true, os9: 17 },
+    { label: "Key Caps", icon: "mdi:keyboard", color: "#333399", os9: 72 },
+    { label: "Network Browser", icon: "mdi:lan", color: "#2a8a3a", os9: 81, app: "network" },
+    { label: "Puzzle", icon: "mdi:puzzle", color: "#2a8a3a", app: "puzzle" },
+    { label: "QuickTime Player", icon: "mdi:play-circle", color: "#2d6fd0", app: "quicktime" },
+    { label: "Recent Applications", icon: "mdi:history", color: "#3d5fb0", sub: true, os9: 37 },
+    { label: "Scrapbook", icon: "mdi:image-album", color: "#d07a2b", app: "scrapbook" },
+    { label: "Sherlock", icon: "mdi:magnify", color: "#8a5a2b", os9: 12, app: "sherlock" },
+    { label: "SimpleText", icon: "mdi:file-document-edit", color: "#333399", app: "simpletext" },
+    { label: "Stickies", icon: "mdi:note-text", color: "#d4a300" },
+  ];
+  // The user's real Mac OS 9 icons (/config/www/os9-icons/<n>.png): used for the items
+  // above that have an `os9` number, when the files are there.
+  const OS9_DIR = "/local/os9-icons/";
+  let os9ok = false;
+  (() => { const p = new Image(); p.onload = () => { os9ok = true; }; p.src = OS9_DIR + "24.png?v=1"; })();
+
+  // "Who's Home": open the dashboard's presence popup (an m3-popup-card with a
+  // `person:` option), going to the view that holds it first if needed.
+  function openPresence(root) {
+    const vs = views(root);
+    for (let i = 0; i < vs.length; i++) {
+      const v = vs[i];
+      const all = [...(v.cards || []), ...((v.sections || []).flatMap((s) => s.cards || []))];
+      const pc = all.find((c) => c && c.type === "custom:m3-popup-card" && c.person && c.hash);
+      if (!pc) continue;
+      const parts = location.pathname.split("/").filter(Boolean);
+      const base = parts[0] || "lovelace";
+      const p = v.path || String(i);
+      const here = parts[1] === p || (!parts[1] && i === 0);
+      const open = () => { if (location.hash === pc.hash) location.hash = ""; location.hash = pc.hash; };
+      if (here) open(); else { navigate(`/${base}/${p}`); setTimeout(open, 700); }
+      return;
+    }
+  }
+
+  // Right-end divider, measured from a Mac OS 9 screenshot: white line, four 2x2 grip
+  // dots (#888 #aaa / #bbb #fff) at rows 4, 7, 10, 13, and a #999 line.
+  const GRIP_DOTS = (() => {
+    const C = { I: "#888888", J: "#aaaaaa", K: "#bbbbbb", W: "#ffffff" };
+    let r = "";
+    ["IJ", "KW", "..", "IJ", "KW", "..", "IJ", "KW", "..", "IJ", "KW"].forEach((row, y) =>
+      [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x='${x}' y='${y}' width='1' height='1' fill='${C[ch]}'/>`; }));
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='2' height='11' shape-rendering='crispEdges'>${r}</svg>`)}")`;
+  })();
+
+  // Submenu arrow, 6x11 px stepped triangle (used as a mask so it follows the text color).
+  const SUB_ARROW = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='6' height='11' shape-rendering='crispEdges'>" +
+    [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map((w, y) => `<rect x='0' y='${y}' width='${w}' height='1'/>`).join("") + "</svg>")}")`;
+
+  const STYLE = `
+    .m3mb {
+      position: relative;
+      flex: none;
+      display: flex;
+      align-items: stretch;
+      box-sizing: border-box;
+      height: ${BAR_H}px;
+      padding: 0 11px 0 9px;
+      background: #dddddd;
+      border-bottom: 1px solid #000000;
+      box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #999999;
+      color: #000000;
+      font: 14px/18px ${FONT};
+      font-weight: 400;
+      font-synthesis: none;
+      letter-spacing: normal;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+      z-index: 10;
+    }
+    .m3mb .t {
+      position: relative;
+      display: flex; align-items: center;
+      height: ${BAR_H - 1}px;
+      padding: 0 7px; /* Mac OS 9: 7px each side of a menu title */
+    }
+    .m3mb .t.sys { padding: 0 6px; align-items: flex-start; } /* 6px, 16px icon, 6px */
+    /* System menu icon: the theme's m3-menubar-icon image if set, else the striped house */
+    .m3mb .t.sys i {
+      width: 16px; height: 16px; margin-top: 2px;
+      background: var(--m3-menubar-icon, ${SYSTEM_ICON}) center / contain no-repeat;
+      image-rendering: pixelated;
+    }
+    .m3mb .t.open { background: ${HILITE}; color: #ffffff; box-shadow: inset 0 1px 0 #6666cc; }
+    .m3mb .fill { flex: 1; }
+    .m3mb .clock { box-sizing: border-box; padding: 0 6px 0 9px; display: flex; align-items: center; }
+    /* Divider: 6px wide, full height of the bar above the bottom #999 line */
+    .m3mb .sep {
+      flex: none; width: 6px; height: ${BAR_H - 2}px; align-self: flex-start; image-rendering: pixelated;
+      background:
+        ${GRIP_DOTS} 2px 4px / 2px 11px no-repeat,
+        linear-gradient(#ffffff, #ffffff) 0 0 / 1px 100% no-repeat,
+        linear-gradient(#dddddd, #dddddd) 5px 0 / 1px 1px no-repeat,
+        linear-gradient(#999999, #999999) 5px 1px / 1px calc(100% - 1px) no-repeat;
+    }
+    /* Application menu title, spaced like Mac OS 9: 6px, 16px icon, 5px, name, 8px;
+       11px of bar after it */
+    .m3mb .app { box-sizing: border-box; padding: 0 8px 0 6px; gap: 5px; --mdc-icon-size: 16px; }
+    .m3mb .app ha-icon { width: 16px; height: 16px; display: inline-flex; color: #18bcf2; align-self: flex-start; margin-top: 2px; }
+    /* Pull-down menus */
+    .m3mb .menu {
+      position: absolute; top: ${BAR_H - 1}px; left: 0;
+      min-width: 0;
+      padding: 0;
+      white-space: nowrap;
+      /* Mac OS 9 menu: 1px black line, 1px bevel (white top/left, #999 bottom/right,
+         #ddd corners), 1px black drop shadow, no padding */
+      background:
+        linear-gradient(#fff, #fff) 0 0 / calc(100% - 1px) 1px no-repeat,
+        linear-gradient(#fff, #fff) 0 0 / 1px calc(100% - 1px) no-repeat,
+        linear-gradient(#999, #999) 1px 100% / calc(100% - 1px) 1px no-repeat,
+        linear-gradient(#999, #999) 100% 1px / 1px calc(100% - 1px) no-repeat,
+        #dddddd;
+      border: 1px solid #000000;
+      box-shadow: 1px 1px 0 #000000;
+      color: #000000;
+      z-index: 20;
+    }
+    .m3mb .t:not(.open) .menu { display: none; }
+    /* Items measured from Mac OS 9: text items 16px tall, text 20px in, 12px after the
+       longest; icon items 18px tall, icon 18px in, name 40px in; check 3px in;
+       submenu arrow 6x11, 11px from the right */
+    .m3mb .item { position: relative; height: 16px; line-height: 16px; padding: 0 12px 0 20px; }
+    .m3mb .item.off { color: #999999; }
+    .m3mb .item:not(.off):not(.plain):hover { background: ${HILITE}; color: #ffffff; }
+    .m3mb .item.ic { height: 18px; line-height: 18px; padding-left: 40px; padding-right: 26px; }
+    .m3mb .item.ic ha-icon {
+      position: absolute; left: 18px; top: 1px; width: 16px; height: 16px;
+      display: inline-flex; --mdc-icon-size: 16px;
+    }
+    .m3mb .item.sub { padding-right: 28px; }
+    .m3mb .item.ic i.os9 { position: absolute; left: 18px; top: 1px; width: 16px; height: 16px; background: center / 16px 16px no-repeat; }
+    .m3mb .item.sub::after {
+      content: ""; position: absolute; right: 11px; top: 3px; width: 6px; height: 11px;
+      background: currentColor; -webkit-mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat; mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat;
+    }
+    .m3mb .item.check::before { content: "✓"; position: absolute; left: 3px; }
+    /* Application menu (right end): right-aligned, check mark left of the icon */
+    /* Application menu, measured from Mac OS 9: right edge under the title's right edge,
+       same item spacing as every menu (see .item below), icon items 12px after the name. */
+    .m3mb .menu.appm { left: auto; right: 0; }
+    .m3mb .menu.appm .item.ic { padding-right: 12px; }
+    .m3mb .item.dim { color: #999999; }
+    .m3mb .item.dim ha-icon { opacity: 0.45; filter: grayscale(1); }
+    .m3mb .item.dim:hover ha-icon { opacity: 0.85; }
+    .m3mb .line { height: 6px; background: linear-gradient(transparent 2px, #888888 2px 3px, #ffffff 3px 4px, transparent 4px); }
+  `;
+
+  const sheet = new CSSStyleSheet();
+  let built = null; // { root, bar, sheetPad }
+
+  const enabled = () => {
+    const cs = getComputedStyle(document.documentElement);
+    const mb = cs.getPropertyValue("--m3-menubar").trim();
+    if (mb) return mb === "1";
+    return cs.getPropertyValue("--m3-titlebar").trim() === "1";
+  };
+
+  // Find the dashboard's hui-root through the shadow roots.
+  function findRoot(node = document, depth = 0) {
+    if (depth > 8 || !node) return null;
+    const direct = node.querySelector && node.querySelector("hui-root");
+    if (direct) return direct;
+    for (const el of node.querySelectorAll ? node.querySelectorAll("*") : []) {
+      if (el.shadowRoot) {
+        const r = findRoot(el.shadowRoot, depth + 1);
+        if (r) return r;
+      }
+    }
+    return null;
+  }
+
+  function closeMenus(bar) {
+    bar.querySelectorAll(".t.open").forEach((t) => t.classList.remove("open"));
+  }
+
+  function views(root) {
+    const cfg = root.lovelace && root.lovelace.config;
+    return (cfg && cfg.views) || [];
+  }
+
+  function navigate(path) {
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  // ---- Mac OS 9-style alert box (Cancel + a default button) ---------------------------
+  const CAUTION = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M16 2 L31 29 H1 Z' fill='#ffd400' stroke='#000' stroke-width='1.5' stroke-linejoin='round'/><rect x='14.3' y='10' width='3.4' height='11' fill='#000'/><rect x='14.3' y='23' width='3.4' height='3.4' fill='#000'/></svg>`;
+  const STOP = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M10 1 H22 L31 10 V22 L22 31 H10 L1 22 V10 Z' fill='#d8261c' stroke='#000' stroke-width='1.5'/><rect x='8' y='14' width='16' height='4' fill='#fff'/></svg>`;
+  function alertBox({ icon, title, text, ok, onOk }) {
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;inset:0;z-index:2147483100";
+    const sr = host.attachShadow({ mode: "open" });
+    sr.innerHTML = `<style>
+      .ov { position: fixed; inset: 0; background: rgba(0,0,0,0.18); display: flex; justify-content: center; align-items: flex-start; padding-top: 18vh; }
+      .box { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 3px; background: #dddddd; border: 1px solid #000000;
+        box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #888888, 3px 3px 0 rgba(0,0,0,0.45); color: #000000;
+        font: 12px/16px ${FONT}; font-synthesis: none; user-select: none; -webkit-user-select: none; }
+      .in { border: 1px solid #888888; box-shadow: inset 1px 1px 0 #ffffff; padding: 14px 14px 12px; }
+      .row { display: flex; gap: 14px; align-items: flex-start; }
+      .ic { flex: none; width: 32px; height: 32px; }
+      .t { font-weight: 400; margin: 0 0 6px; }
+      .s { font: 11px/15px 'RetroBoot Small', Geneva, Verdana, sans-serif; margin: 0; }
+      .btns { display: flex; justify-content: flex-end; gap: 14px; margin-top: 16px; }
+      button { min-width: 72px; height: 22px; padding: 0 12px; font: 12px ${FONT}; color: #000000; background: #dddddd; border: 1px solid #000000; border-radius: 4px;
+        box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #999999; cursor: pointer; }
+      button:active { background: #333399; color: #ffffff; box-shadow: none; }
+      button.def { box-shadow: 0 0 0 2px #dddddd, 0 0 0 4px #000000, inset 1px 1px 0 #ffffff, inset -1px -1px 0 #999999; }
+    </style>
+    <div class="ov"><div class="box" role="alertdialog" aria-modal="true"><div class="in">
+      <div class="row"><div class="ic">${icon}</div><div><p class="t"></p><p class="s"></p></div></div>
+      <div class="btns"><button class="cancel">Cancel</button><button class="def ok"></button></div>
+    </div></div></div>`;
+    sr.querySelector(".t").textContent = title;
+    sr.querySelector(".s").textContent = text;
+    sr.querySelector(".ok").textContent = ok;
+    const close = () => { window.removeEventListener("keydown", onKey, true); host.remove(); };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); close(); onOk(); }
+    };
+    sr.querySelector(".cancel").addEventListener("click", close);
+    sr.querySelector(".ok").addEventListener("click", () => { close(); onOk(); });
+    sr.querySelector(".ov").addEventListener("click", (e) => { if (e.target === e.currentTarget) close(); });
+    window.addEventListener("keydown", onKey, true);
+    document.body.appendChild(host);
+    sr.querySelector(".cancel").focus();
+  }
+  function hassOf(root) { return (root && root.hass) || (document.querySelector("home-assistant") || {}).hass; }
+  function systemCall(root, service, fallback) {
+    const hass = hassOf(root);
+    if (!hass) return;
+    const has = (d, s) => !!(hass.services && hass.services[d] && hass.services[d][s]);
+    if (has("hassio", service)) hass.callService("hassio", service, {});
+    else if (fallback && has("homeassistant", fallback)) hass.callService("homeassistant", fallback, {});
+  }
+  function specialActions(root) {
+    return {
+      "Help Center": () => window.open("https://www.home-assistant.io/help/", "_blank", "noopener"),
+      // Opens the UI-only #prerelease popup (Home view); touches no entities.
+      "Pre-Release Notes": () => {
+        const vs = views(root), parts = location.pathname.split("/").filter(Boolean), base = parts[0] || "lovelace";
+        const i = vs.findIndex((v) => [...(v.cards || []), ...((v.sections || []).flatMap((s) => s.cards || []))].some((c) => c && c.type === "custom:m3-popup-card" && c.hash === "#prerelease"));
+        if (i < 0) return;
+        const p = vs[i].path || String(i), here = parts[1] === p || (!parts[1] && i === 0);
+        const open = () => { if (location.hash === "#prerelease") location.hash = ""; location.hash = "#prerelease"; };
+        if (here) open(); else { navigate(`/${base}/${p}`); setTimeout(open, 700); }
+      },
+      Sleep: () => window.dispatchEvent(new Event("m3-sleep-now")),
+      Restart: () => alertBox({
+        icon: CAUTION, title: "Are you sure you want to restart your computer now?",
+        text: "Home Assistant will restart the whole system. The dashboard will be unavailable for a few minutes.",
+        ok: "Restart", onOk: () => systemCall(root, "host_reboot", "restart"),
+      }),
+      "Shut Down": () => alertBox({
+        icon: STOP, title: "Are you sure you want to shut down your computer now?",
+        text: "Home Assistant will shut down the whole system. To turn it back on, unplug its power and plug it back in.",
+        ok: "Shut Down", onOk: () => systemCall(root, "host_shutdown", null),
+      }),
+      Logout: () => alertBox({
+        icon: CAUTION, title: "Are you sure you want to log out?",
+        text: "You will need to sign in again to use Home Assistant in this browser.",
+        ok: "Log Out", onOk: () => {
+          const ha = document.querySelector("home-assistant");
+          if (ha) ha.dispatchEvent(new CustomEvent("hass-logout", { bubbles: true, composed: true }));
+        },
+      }),
+    };
+  }
+
+  function buildMenu(t, name, root, bar) {
+    const menu = document.createElement("div");
+    menu.className = "menu";
+    const add = (label, opts = {}) => {
+      if (label === "-") { const l = document.createElement("div"); l.className = "line"; menu.appendChild(l); return; }
+      const it = document.createElement("div");
+      it.className = "item" + (opts.off ? " off" : "") + (opts.check ? " check" : "") +
+        (opts.plain ? " plain" : "") + (opts.icon ? " ic" : "") + (opts.sub ? " sub" : "") + (opts.dim ? " dim" : "");
+      it.textContent = label;
+      if (opts.os9 && os9ok) {
+        const oi = document.createElement("i");
+        oi.className = "os9";
+        oi.style.backgroundImage = `url("${OS9_DIR}${opts.os9}.png?v=1")`;
+        it.prepend(oi);
+      } else if (opts.icon) {
+        const ic = document.createElement("ha-icon");
+        ic.setAttribute("icon", opts.icon); ic.icon = opts.icon;
+        ic.style.color = opts.color || "#000000";
+        it.prepend(ic);
+      }
+      if (opts.go && !opts.off) it.addEventListener("click", (e) => { e.stopPropagation(); closeMenus(bar); opts.go(); });
+      menu.appendChild(it);
+    };
+    if (name === "App") {
+      menu.classList.add("appm");
+      // Like the Mac OS 9 Finder's application menu; the "Finder" is the Home Assistant
+      // HD window. Everything acts on the cards of the current view only.
+      const cells = viewCells();
+      const HD = ["retro-hd-card"];
+      const hd = cells.filter((x) => HD.includes(x.tag)).map((x) => x.cell);
+      const shown = (c) => !HIDE.closed.has(c);
+      const hdShown = hd.some(shown);
+      // The view that holds the Home Assistant HD window (Show Finder Only / Hide Others go
+      // there first when used on another view).
+      const vs = views(root);
+      const hdView = vs.findIndex((v) => [...(v.cards || []), ...((v.sections || []).flatMap((s) => s.cards || []))].some((c) => c && c.type === "custom:retro-hd-card"));
+      const finderOnly = () => {
+        const run = () => {
+          const cs = viewCells();
+          cs.forEach((x) => { if (HD.includes(x.tag)) HIDE.closed.delete(x.cell); else HIDE.closed.add(x.cell); });
+          applyHide();
+          const c = cs.find((x) => HD.includes(x.tag));
+          if (c) setTimeout(() => c.cell.scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
+        };
+        if (hd.length || hdView < 0) { run(); return; }
+        const base = location.pathname.split("/").filter(Boolean)[0] || "lovelace";
+        navigate(`/${base}/${vs[hdView].path || hdView}`);
+        setTimeout(run, 900);
+      };
+      add("Hide Finder", { off: !hdShown, go: () => hideCells(hd, true) });
+      add("Hide Others", { off: !hd.length && hdView < 0, go: finderOnly });
+      add("Show All", { check: cells.every((x) => shown(x.cell)), go: showAll });
+      // Checked only when the HD window is the only card showing (the menu bar and Control
+      // Strip always stay; cards that hide themselves, like a closed About window, count as hidden).
+      const othersShowing = cells.some((x) => !HD.includes(x.tag) && getComputedStyle(x.cell).display !== "none");
+      add("Show Finder Only", { off: !hd.length && hdView < 0, check: hdShown && !othersShowing, go: finderOnly });
+      // Quit All also closes every Finder window (folders, apps, Get Info, browser).
+      const F9 = window.__m3Finder, finderOpen = !!(F9 && F9.count && F9.count());
+      add("Quit All", { off: !cells.some((x) => shown(x.cell)) && !finderOpen, go: () => { if (F9 && F9.closeAll) F9.closeAll(); hideCells(cells.map((x) => x.cell), true); } });
+      add("-");
+      // Show / hide one card (checked while it is showing; greyed when hidden or not on this view).
+      const toggle = (label, tags, icon, color, os9) => {
+        const cs = cells.filter((x) => tags.includes(x.tag)).map((x) => x.cell);
+        const main = cells.find((x) => x.tag === tags[0]);
+        const on = !!main && shown(main.cell);
+        add(label, { icon, color, os9, check: on, dim: !on, off: !main, go: () => hideCells(cs, on) });
+      };
+      toggle("Stickies", ["retro-stickies-card"], "mdi:note-text", "#d4a300");
+      add("-");
+      toggle("Games", ["retro-games-card", "retro-console-card"], "mdi:gamepad-variant", "#2a8a3a", 44);
+      toggle("Screen Saver", ["retro-screensaver-card"], "mdi:monitor", "#555577", 3);
+      toggle("Desktop Pictures", ["retro-desktop-card"], "mdi:image-multiple", "#7a3fb0", 82);
+      add("-");
+      add("Who's Home", { icon: "mdi:account-badge", color: "#2a8a3a", os9: 64, go: () => openPresence(root) });
+    } else if (name === "System") {
+      menu.classList.add("sys");
+      add("About This Computer", { go: () => window.dispatchEvent(new Event("m3-about-open")) });
+      add("-");
+      for (const s of SYSTEM_ITEMS) {
+        // Stickies opens (unhides) the Stickies notes card; the rest are look-only.
+        if (s.label === "Stickies") add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: showStickies });
+        else if (s.label === "Who's Home") add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => openPresence(root) });
+        else if (s.app && window.__m3Finder && window.__m3Finder.apps && window.__m3Finder.apps[s.app]) add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => window.__m3Finder.launch(s.app) });
+        else if (s.label === "Control Panels" && window.__m3Finder) add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "control-panels" } })) });
+        else add(s.label, { plain: true, icon: s.icon, color: s.color, sub: s.sub, os9: s.os9 });
+      }
+    } else if (name === "View") {
+      const parts = location.pathname.split("/").filter(Boolean);
+      const base = parts[0] || "lovelace";
+      const current = parts[1];
+      views(root).forEach((v, i) => {
+        const p = v.path || String(i);
+        add(v.title || p, { check: p === current || (!current && i === 0), go: () => navigate(`/${base}/${p}`) });
+      });
+      add("-");
+      add("as Icons", { off: true });
+      add("as List", { off: true });
+    } else {
+      const act = specialActions(root);
+      // Items the Retro Finder / Retro Apps handle (Open, Close Window, Get Info, Move To
+      // Trash, Empty Trash…) are enabled from the current selection and open windows.
+      const F = window.__m3Finder;
+      for (const label of MENUS[name]) {
+        if (F && F.has && F.has(label)) { add(label, F.can(label) ? { go: () => F.run(label) } : { off: true }); continue; }
+        add(label, act[label] ? { go: act[label] } : { off: true });
+      }
+    }
+    t.appendChild(menu);
+    // Whole-pixel width once it is open, so its 1px lines stay crisp.
+    requestAnimationFrame(() => {
+      const w = menu.getBoundingClientRect().width;
+      if (w) { menu.style.boxSizing = "border-box"; menu.style.width = Math.ceil(w) + "px"; }
+    });
+  }
+
+  function makeBar(root) {
+    const bar = document.createElement("div");
+    bar.className = "m3mb";
+    const title = (cls, text, name) => {
+      const t = document.createElement("div");
+      t.className = "t " + cls;
+      if (text) t.append(text); else t.appendChild(document.createElement("i"));
+      t.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasOpen = t.classList.contains("open");
+        closeMenus(bar);
+        if (wasOpen) return;
+        t.querySelector(".menu")?.remove();
+        if (name) buildMenu(t, name, root, bar);
+        t.classList.add("open");
+      });
+      bar.appendChild(t);
+    };
+    title("sys", "", "System");
+    for (const n of ["File", "Edit", "View", "Special", "Help"]) title("", n, n);
+    const fill = document.createElement("div"); fill.className = "fill"; bar.appendChild(fill);
+    const clock = document.createElement("div"); clock.className = "clock"; bar.appendChild(clock);
+    const sep = document.createElement("div"); sep.className = "sep"; bar.appendChild(sep);
+    const app = document.createElement("div"); app.className = "t app";
+    const ic = document.createElement("ha-icon"); ic.setAttribute("icon", "mdi:home-assistant"); ic.icon = "mdi:home-assistant";
+    app.append(ic, "Home Assistant");
+    app.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const wasOpen = app.classList.contains("open");
+      closeMenus(bar);
+      if (wasOpen) return;
+      app.querySelector(".menu")?.remove();
+      buildMenu(app, "App", root, bar);
+      app.classList.add("open");
+    });
+    bar.appendChild(app);
+    return bar;
+  }
+
+  // ---- Application menu: which cards are hidden ------------------------------
+  // The grid cells of hidden cards, for this page load (each view has its own cells).
+  // The About window also keeps its own open/closed state (window.__m3About).
+  const HIDE = window.__m3Hide = window.__m3Hide || {};
+  HIDE.closed = HIDE.closed || new Set();
+  HIDE.seen = HIDE.seen || new WeakSet();
+  // Cards that start hidden (until shown from the Home Assistant menu).
+  const DEFAULT_HIDDEN = ["retro-games-card", "retro-console-card", "retro-screensaver-card", "retro-desktop-card"];
+  function viewCells() {
+    const root = built && built.root;
+    const view = root && root.shadowRoot && root.shadowRoot.querySelector("hui-view");
+    if (!view) return [];
+    return collect(view, "hui-card", []).map((c) => ({ tag: c.firstElementChild ? c.firstElementChild.localName : "", cell: cellOf(c) }))
+      .filter((x) => x.tag !== "m3-popup-card"); // popups are not windows (and Who's Home needs theirs)
+  }
+  function cardCell(tag) { const x = viewCells().find((v) => v.tag === tag); return x ? x.cell : null; }
+  function hideCells(cells, on) { cells.forEach((c) => (on ? HIDE.closed.add(c) : HIDE.closed.delete(c))); applyHide(); }
+  function showStickies() { const c = cardCell("retro-stickies-card"); if (c) hideCells([c], false); }
+  function showAll() { hideCells(viewCells().map((x) => x.cell), false); }
+  // Other resources (Control Strip) can ask for a card to be shown: m3-show-card {tag}.
+  window.addEventListener("m3-show-card", (e) => {
+    const c = cardCell(e.detail && e.detail.tag);
+    if (!c) return;
+    hideCells([c], false);
+    setTimeout(() => c.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+  });
+  // Opening About This Computer brings its cell back if Quit All / Hide Others hid it.
+  window.addEventListener("m3-about-open", () => { const c = cardCell("retro-about-card"); if (c && HIDE.closed.has(c)) hideCells([c], false); });
+  // Close box of any card window: hide that card until Show All.
+  window.__m3HideCard = (el) => {
+    let n = el;
+    for (let i = 0; i < 40 && n && n.localName !== "hui-card"; i++) n = n.parentElement || (n.parentNode && n.parentNode.host) || null;
+    if (!n) return;
+    const cell = cellOf(n);
+    HIDE.closed.add(cell);
+    setHidden(cell, true);
+    applyHide();
+  };
+  function collect(node, tag, out, depth = 0) {
+    if (!node || depth > 12) return out;
+    for (const el of node.querySelectorAll("*")) {
+      if (el.localName === tag) out.push(el);
+      if (el.shadowRoot) collect(el.shadowRoot, tag, out, depth + 1);
+    }
+    return out;
+  }
+  const cellOf = (card) => (card.parentElement && card.parentElement.classList.contains("card") ? card.parentElement : card);
+  function setHidden(el, hide) {
+    // Remembers the element's own inline display (cards like About and the game
+    // console hide their cell themselves) and puts it back when shown again.
+    if (hide) { if (el.dataset.m3hide !== "1") { el.__m3prevDisplay = el.style.getPropertyValue("display"); el.dataset.m3hide = "1"; el.style.setProperty("display", "none"); } }
+    else if (el.dataset.m3hide === "1") {
+      delete el.dataset.m3hide;
+      if (el.__m3prevDisplay) el.style.setProperty("display", el.__m3prevDisplay); else el.style.removeProperty("display");
+    }
+  }
+  function applyHide() {
+    const root = built && built.root;
+    const view = root && root.shadowRoot && root.shadowRoot.querySelector("hui-view");
+    if (!view) return;
+    const edit = !!(root.lovelace && root.lovelace.editMode); // never hide while editing
+    for (const card of collect(view, "hui-card", [])) {
+      const cell = cellOf(card);
+      if (!HIDE.seen.has(cell)) {
+        HIDE.seen.add(cell);
+        if (card.firstElementChild && DEFAULT_HIDDEN.includes(card.firstElementChild.localName)) HIDE.closed.add(cell);
+      }
+      setHidden(cell, !edit && HIDE.closed.has(cell));
+    }
+    // A section left with nothing showing is folded away too.
+    for (const sec of collect(view, "hui-section", [])) {
+      const box = sec.parentElement;
+      if (!box) continue;
+      const cells = collect(sec, "hui-card", []).map(cellOf);
+      const ours = cells.some((c) => c.dataset.m3hide === "1");
+      const empty = cells.length > 0 && cells.every((c) => c.dataset.m3hide === "1" || getComputedStyle(c).display === "none");
+      setHidden(box, !edit && ours && empty);
+    }
+  }
+
+  function tick() {
+    if (!built) return;
+    const c = built.bar.querySelector(".clock");
+    const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (c && c.textContent !== now) { c.textContent = now; snap(built.bar); }
+  }
+  // Round the widths of the menu titles and the clock up to whole pixels, so the
+  // divider and the menus' 1px lines land on whole pixels and stay crisp.
+  function snap(bar) {
+    for (const el of bar.querySelectorAll(":scope > .clock, :scope > .t")) {
+      el.style.boxSizing = "border-box";
+      el.style.removeProperty("width");
+      el.style.width = Math.ceil(el.getBoundingClientRect().width) + "px";
+    }
+  }
+
+  function unmount() {
+    if (!built) return;
+    built.bar.remove();
+    const sr = built.root.shadowRoot;
+    if (sr) sr.adoptedStyleSheets = sr.adoptedStyleSheets.filter((s) => s !== sheet);
+    built = null;
+  }
+
+  function sync() {
+    const on = enabled();
+    if (!on) { unmount(); return; }
+    let root = built && built.root.isConnected ? built.root : findRoot();
+    if (!root || !root.shadowRoot) { unmount(); return; }
+    const header = root.shadowRoot.querySelector(".header");
+    if (!header) { unmount(); return; } // unknown layout: show nothing rather than overlap
+    if (built && built.root === root && built.bar.parentNode === header) { tick(); return; }
+    unmount();
+    const sr = root.shadowRoot;
+    if (!sr.adoptedStyleSheets.includes(sheet)) sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sheet];
+    const bar = makeBar(root);
+    header.appendChild(bar); // directly below Home Assistant's own toolbar
+    built = { root, bar };
+    tick();
+    snap(bar);
+    applyHide();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => built && built.bar === bar && snap(bar));
+  }
+
+  sheet.replaceSync(STYLE + `
+    /* Make room for the menu bar above the dashboard's own toolbar. */
+    hui-view-container, #view {
+      padding-top: calc(var(--header-height, 56px) + ${BAR_H}px + var(--safe-area-inset-top, 0px)) !important;
+    }
+  `);
+
+  document.addEventListener("click", (e) => {
+    if (built && !e.composedPath().includes(built.bar)) closeMenus(built.bar);
+  }, true);
+  window.addEventListener("location-changed", () => { setTimeout(sync, 200); setTimeout(applyHide, 250); });
+  window.addEventListener("popstate", () => setTimeout(sync, 200));
+  new MutationObserver(() => requestAnimationFrame(sync))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+  setInterval(() => {
+    if (built && built.root.isConnected) { tick(); applyHide(); }
+    else sync();
+  }, 1000);
+  setInterval(sync, 5000);
+  setTimeout(sync, 300);
+})();

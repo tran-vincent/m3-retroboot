@@ -1,0 +1,234 @@
+# M3 RetroBoot - example "Mac OS 9" dashboard (Sections views).
+# How to use: Settings > Dashboards > Add dashboard > New dashboard from scratch,
+# open it, click the pencil (Edit) > three dots > Raw configuration editor, paste this file, Save.
+#
+# Replace the example entity IDs with your own (Settings > Entities shows them):
+#   person.your_name, calendar.your_calendar, sensor.your_work_time_sensor and all
+#   light./switch./media_player./scene. IDs below come from the author's home.
+# Needs: M3 Cards (HACS) + the files in dist/ registered as resources (see README).
+# The EmuPod view embeds an app the author runs on port 8797; delete that view if you
+# don't have one.
+
+views:
+- icon: mdi:home
+  max_columns: 3
+  path: home
+  sections:
+  - cards:
+    - grid_options:
+        columns: full
+      type: custom:retro-about-card
+    - card_version: 2.14.0
+      radius: 28
+      size: 1
+      style: scallop
+      sun_entity: sun.sun
+      type: custom:m3-clock-card
+    - card_version: 2.14.0
+      days: 5
+      entity: weather.home
+      glass_background: true
+      radius: 28
+      type: custom:m3-weather-card
+    - cards: []
+      hash: '#popup'
+      person: person.your_name
+      type: custom:m3-popup-card
+    - cards: []
+      hash: '#prerelease'
+      message: M3 RetroBoot (Mac OS 9) for Home Assistant — preview build, December 2026.
+      title: 'Pre-Release Build: Some features are still under construction.'
+      type: custom:m3-popup-card
+    type: grid
+  - cards:
+    - entity: todo.stickies
+      grid_options:
+        columns: full
+      height: 520
+      type: custom:retro-stickies-card
+    - accent_color: primary
+      entity: todo.shopping_list
+      type: custom:m3-todo-card
+    - grid_options:
+        columns: full
+      title: Games
+      type: custom:retro-games-card
+    - grid_options:
+        columns: full
+      type: custom:retro-console-card
+    - grid_options:
+        columns: full
+      title: Screen Saver
+      type: custom:retro-screensaver-card
+    - grid_options:
+        columns: full
+      title: Desktop Pictures
+      type: custom:retro-desktop-card
+    type: grid
+  - cards:
+    - grid_options:
+        columns: full
+      title: Home Assistant HD
+      type: custom:retro-hd-card
+    - card_version: 2.14.0
+      entities:
+      - entity: calendar.stage_events
+      - entity: calendar.your_calendar
+      - entity: calendar.san_francisco_giants
+      - entity: calendar.san_francisco_49ers
+      glass_background: true
+      type: custom:m3-calendar-card
+      view: agenda
+    - grid_options:
+        columns: full
+      title: iTunes
+      type: custom:retro-itunes-2-card
+    - auto_discover: true
+      type: custom:m3-presence-card
+    - entity: sensor.your_work_time_sensor
+      grid_options:
+        columns: full
+      icon: mdi:briefcase-clock
+      name: Hours at Work per Day
+      period: day
+      statistic_type: change
+      type: custom:m3-energy-card
+    - auto_discover: true
+      exclude_entities:
+      - light.living_room_hue_go_2_2
+      - light.living_room_hue_lightstrip_plus_1_2
+      - light.living_room_hue_go_1_2
+      - light.bedroom_hue_white_lamp_1_2
+      - light.bedroom_hue_white_lamp_2_2
+      - light.bedroom_hue_white_lamp_3_2
+      - light.bedroom_hue_white_lamp_4_2
+      - light.bedroom_hue_play_1_2
+      - light.bedroom_hue_play_2_2
+      type: custom:m3-lights-overview-card
+    - buttons:
+      - entity: light.living_room_living_room
+        name: Living room
+      - entity: light.bedroom_bedroom
+        name: Bedroom
+      - entity: switch.kitchen_kitchen_light
+        name: Kitchen Light
+      - entity: switch.living_room_ohmplug_fish_tank
+        name: Fish Tank
+      - entity: scene.living_room_living_room_relax
+        icon: mdi:sofa
+        name: Relax
+      - entity: scene.turn_all_lights_off
+        icon: mdi:lightbulb-off
+        name: All lights off
+      type: custom:m3-chip-buttons-card
+      wrap: true
+    type: grid
+  - cards: []
+    column_span: 2
+    type: grid
+  title: Home
+  type: sections
+- icon: mdi:floor-plan
+  max_columns: 3
+  path: rooms
+  sections:
+  - cards:
+    - area: living_room
+      excluded_entities:
+      - light.living_room_hue_go_2_2
+      - light.living_room_hue_lightstrip_plus_1_2
+      - light.living_room_hue_go_1_2
+      - media_player.living_room_wiim_ultra_2
+      - media_player.living_room_samsung_the_frame_43_2
+      - switch.living_room_hda_912_audio_extractor_led
+      - switch.living_room_ohmplug_fish_tank_led
+      - switch.living_room_tp_link_smart_plug_d297_led
+      grid_options:
+        columns: 12
+      type: custom:m3-room-card
+    - area: bedroom
+      excluded_entities:
+      - light.bedroom_hue_white_lamp_1_2
+      - light.bedroom_hue_white_lamp_2_2
+      - light.bedroom_hue_white_lamp_3_2
+      - light.bedroom_hue_white_lamp_4_2
+      - light.bedroom_hue_play_1_2
+      - light.bedroom_hue_play_2_2
+      - switch.bedroom_bedroom_smart_plug_led
+      - switch.bedroom_ipod_hi_fi_led
+      - switch.bedroom_speaker_led
+      grid_options:
+        columns: 12
+      type: custom:m3-room-card
+    - area: kitchen
+      excluded_entities:
+      - switch.kitchen_kitchen_light_2
+      - switch.kitchen_kitchen_light_led
+      - switch.kitchen_kitchen_light_led_2
+      grid_options:
+        columns: 12
+      type: custom:m3-room-card
+    - area: front_door
+      grid_options:
+        columns: 12
+      type: custom:m3-room-card
+    column_span: 2
+    type: grid
+  title: Rooms
+  type: sections
+- icon: mdi:shield-home
+  max_columns: 3
+  path: security
+  sections:
+  - cards:
+    - type: custom:m3-openings-card
+    - auto_discover: true
+      type: custom:m3-leak-card
+    type: grid
+  - cards:
+    - auto_discover: true
+      type: custom:m3-battery-card
+    - type: custom:m3-availability-card
+    type: grid
+  - cards:
+    - auto_discover: true
+      max_visible: 5
+      type: custom:m3-updates-card
+    - source: systemmonitor
+      type: custom:m3-system-card
+    type: grid
+  title: Security
+  type: sections
+- badges: []
+  footer: {}
+  header: {}
+  icon: mdi:ipod
+  max_columns: 1
+  path: ipod
+  sections:
+  - cards:
+    - entity: browser
+      font: retroboot
+      grid_options:
+        columns: full
+      theme: ivory
+      title: ''
+      type: custom:retro-ipod-card
+    type: grid
+  title: iPod
+  type: sections
+- cards:
+  - aspect_ratio: 100%
+    hide_background: true
+    type: iframe
+    url: http://homeassistant.local:8797
+  icon: mdi:ipod
+  path: emupod
+  title: EmuPod
+  type: panel
+- cards:
+  - type: custom:retro-browser-view-card
+  icon: mdi:web
+  path: internet
+  title: Internet
+  type: panel

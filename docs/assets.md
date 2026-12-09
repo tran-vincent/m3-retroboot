@@ -1,0 +1,25 @@
+# Icons, pictures and fonts (bring your own)
+
+This repo doesn't include Apple's Mac OS 9 artwork or third-party fonts. Everything works without them: icons fall back to built-in ones, missing pictures show "Picture not found", and text falls back to a system font. Add your own copies to these folders if you have them.
+
+## Mac OS 9 icons → `/config/www/os9-icons/`
+Numbered PNGs (`1.png`, `2.png`, … up to `91.png`), served as `/local/os9-icons/<n>.png`.
+
+## Desktop pictures → `/config/www/wallpapers/`
+JPGs named after the picture, for example `ensemble-grape-mission.jpg`, `3d-capsule.jpg`, `photo-golden-poppy.jpg`.
+- Thumbnails with the same names go in `/config/www/wallpapers/thumbs/`.
+- Tiling patterns (PNG) go in `/config/www/wallpapers/patterns/`, for example `bossanova-bondi.png`, `ripple-azul.png`.
+
+The Desktop Pictures card lists the exact filenames it looks for.
+
+## Fonts → `/config/www/fonts/`
+`retro-fonts.css` looks for:
+- `RetroBoot-System-12.ttf` (menu and title font)
+- `RetroBoot-Small-10.ttf` (small labels)
+- `ChicagoFLF.ttf`
+- `matrix.ttf` (digital rain)
+
+Only use fonts whose licenses you're OK with.
+
+## Menu bar icon → `/config/www/images/system-menu.png`
+A 16×16 icon for the left end of the menu bar. Then uncomment the `m3-menubar-icon` line in `themes/m3_retroboot.yaml`. Without it you get a built-in striped house.

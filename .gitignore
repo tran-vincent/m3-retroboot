@@ -32,3 +32,18 @@ backups/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Apple artwork and third-party fonts: not ours to share
+os9-icons/
+wallpapers/
+fonts/
+*.ttf
+*.otf
+*.woff
+*.woff2
+images/system-menu.png
+
+# Large media
+*.mp4
+*.mov
+*.mp3

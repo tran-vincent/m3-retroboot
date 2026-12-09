@@ -1,0 +1,35 @@
+/* M3 Retro fonts: loaded for the M3 Seventies, Synthwave, Diner, Famicom, Platinum, Digital Rain (v1 + v2) and Vogons themes */
+@import url("https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Exo+2:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=Merriweather+Sans:ital,wght@0,300;0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Orbitron:wght@500;700&family=Pacifico&family=Press+Start+2P&family=Share+Tech+Mono&family=Shrikhand&family=Pixelify+Sans:wght@400;500;600&family=VT323&display=swap");
+
+/* RetroBoot site fonts for M3 RetroBoot: /config/www/fonts/RetroBoot-*.ttf */
+@font-face {
+  font-family: "RetroBoot System";
+  src: url("/local/fonts/RetroBoot-System-12.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "RetroBoot Small";
+  src: url("/local/fonts/RetroBoot-Small-10.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* Chicago lookalike for M3 RetroBoot and M3 Platinum headings: /config/www/fonts/ChicagoFLF.ttf */
+@font-face {
+  font-family: "Chicago";
+  src: url("/local/fonts/ChicagoFLF.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Digital Rain v2 title font: uses /config/www/fonts/matrix.ttf if present, otherwise falls back. */
+@font-face {
+  font-family: "Matrix";
+  src: url("/local/fonts/matrix.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 83%;
+  descent-override: 17%;
+  line-gap-override: 0%;
+}

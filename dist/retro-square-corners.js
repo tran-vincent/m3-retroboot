@@ -1,0 +1,64 @@
+// M3 square corners: squares off M3 Cards only where the active theme
+// sets `m3-square-corners: "1"` (used by M3 Ninety-Five).
+// To undo: delete this dashboard resource.
+(() => {
+  if (window.__m3SquareCorners) return;
+  window.__m3SquareCorners = true;
+
+  const FLAG = "--m3-square-corners";
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(
+    "ha-card, .card-inner { border-radius: var(--m3-square-radius, 0px) !important; }"
+  );
+
+  const live = new Set();
+
+  function apply(el) {
+    const root = el.shadowRoot;
+    if (!root) return;
+    const on = getComputedStyle(el).getPropertyValue(FLAG).trim() === "1";
+    const has = root.adoptedStyleSheets.includes(sheet);
+    if (on && !has) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    else if (!on && has) root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== sheet);
+  }
+
+  function rescan() {
+    for (const el of live) {
+      if (!el.isConnected) { live.delete(el); continue; }
+      try { apply(el); } catch (e) { /* ignore */ }
+    }
+  }
+
+  const patched = new Set();
+  function patch(tag) {
+    if (patched.has(tag)) return;
+    patched.add(tag);
+    customElements.whenDefined(tag).then(() => {
+      const proto = customElements.get(tag).prototype;
+      for (const name of ["connectedCallback", "updated"]) {
+        const orig = proto[name];
+        proto[name] = function (...args) {
+          const result = orig ? orig.apply(this, args) : undefined;
+          live.add(this);
+          try { apply(this); } catch (e) { /* ignore */ }
+          return result;
+        };
+      }
+      rescan();
+    });
+  }
+
+  function discover() {
+    for (const c of window.customCards || []) {
+      if (c && typeof c.type === "string" && c.type.startsWith("m3-")) patch(c.type);
+    }
+  }
+
+  discover();
+  [500, 2000, 5000, 10000].forEach((ms) => setTimeout(discover, ms));
+
+  // Profile theme changes restyle the page root; re-check cards when that happens.
+  new MutationObserver(() => requestAnimationFrame(rescan))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+  window.addEventListener("location-changed", () => setTimeout(rescan, 300));
+})();
