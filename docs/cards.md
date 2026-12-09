@@ -93,6 +93,7 @@ title: ""                  # optional
 With a `media_player`, its controls **change the real speaker**.
 
 ## Internet Explorer view — `custom:platinum-browser-view-card`
+![About This Computer Card](images/platinum-browser-view-card.png)
 Internet Explorer as a full dashboard view (the app also lives in the HD's Applications folder).
 ```yaml
 type: custom:platinum-browser-view-card
