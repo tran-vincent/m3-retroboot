@@ -1,5 +1,5 @@
 // Retro About card: a Mac OS 9 "About This Computer" window for Home Assistant.
-//   type: custom:retro-about-card
+//   type: custom:platinum-about-card
 // Hidden until "About This Computer" is chosen from the menu bar's system menu
 // (M3 menu bar resource); the close box (top left) hides it again. The
 // collapse box (top right) rolls it up to its title bar.
@@ -13,7 +13,7 @@
 //   memory, memory_used, network_in, network_out, processor, uptime.
 // To undo: remove the card from the dashboard and delete this resource.
 (() => {
-  if (customElements.get("retro-about-card")) return;
+  if (customElements.get("platinum-about-card")) return;
 
   const DEFAULTS = {
     temperature: "sensor.system_monitor_processor_temperature",
@@ -459,11 +459,11 @@
     }
   }
 
-  customElements.define("retro-about-card", RetroAboutCard);
+  customElements.define("platinum-about-card", RetroAboutCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "retro-about-card",
-    name: "Retro About This Computer",
+    type: "platinum-about-card",
+    name: "Platinum About This Computer",
     description: "Mac OS 9 About This Computer window with Home Assistant details and live system readings. Opened from the menu bar.",
   });
 })();

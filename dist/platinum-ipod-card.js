@@ -3,7 +3,7 @@
  * Browses Home Assistant's /media folder (media_source) and plays audio
  * on any media_player, or right in this browser ("This Device").
  *
- *   type: custom:retro-ipod-card
+ *   type: custom:platinum-ipod-card
  *   entity: media_player.living_room_speaker     # default speaker (or "browser")
  *
  * Other resources can drive it:
@@ -1001,7 +1001,7 @@ class PocketMediaCard extends HTMLElement {
   setConfig(config) {
     if (!config) throw new Error("Invalid configuration");
     if (config.entity && config.entity !== BROWSER && !String(config.entity).startsWith("media_player.")) {
-      throw new Error("retro-ipod-card: 'entity' must be a media_player entity or \"browser\"");
+      throw new Error("platinum-ipod-card: 'entity' must be a media_player entity or \"browser\"");
     }
     this._config = {
       root: "media-source://media_source/local/.",
@@ -2258,14 +2258,14 @@ class PocketMediaCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("retro-ipod-card")) {
-  customElements.define("retro-ipod-card", PocketMediaCard);
+if (!customElements.get("platinum-ipod-card")) {
+  customElements.define("platinum-ipod-card", PocketMediaCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "retro-ipod-card",
-    name: "Retro iPod Card",
+    type: "platinum-ipod-card",
+    name: "Platinum iPod Card",
     description: "Retro click-wheel player that browses /media and plays on any media_player or in this browser.",
     preview: true,
   });
-  console.info(`%c RETRO-IPOD-CARD %c v${PMC_VERSION} `, "background:#ffb23e;color:#1a1104;font-weight:700", "background:#222;color:#ffb23e");
+  console.info(`%c PLATINUM-IPOD-CARD %c v${PMC_VERSION} `, "background:#ffb23e;color:#1a1104;font-weight:700", "background:#222;color:#ffb23e");
 }

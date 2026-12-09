@@ -1,6 +1,6 @@
 // Retro Stickies card: Mac OS 9 Stickies notes on the dashboard, stored in a
 // Home Assistant to-do list (one item per note).
-//   type: custom:retro-stickies-card
+//   type: custom:platinum-stickies-card
 //   entity: todo.stickies        (required)
 //   height: 520                  (card height in px, optional)
 //   font: "'RetroBoot Small', Geneva, Verdana, sans-serif"     (note text, optional)
@@ -15,7 +15,7 @@
 // A note's first line is the to-do item's name; the rest is its description,
 // after a small "[sticky ...]" line holding its color, position and style.
 (() => {
-  if (customElements.get("retro-stickies-card")) return;
+  if (customElements.get("platinum-stickies-card")) return;
 
   // Colors sampled from Mac OS 9 Stickies.
   const COLORS = {
@@ -448,11 +448,11 @@
     }
   }
 
-  customElements.define("retro-stickies-card", RetroStickiesCard);
+  customElements.define("platinum-stickies-card", RetroStickiesCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "retro-stickies-card",
-    name: "Retro Stickies",
+    type: "platinum-stickies-card",
+    name: "Platinum Stickies",
     description: "Mac OS 9 Stickies notes, stored in a to-do list. Click to edit, drag to move.",
   });
 })();

@@ -1,7 +1,7 @@
 // Retro Games: two cards.
-//   type: custom:retro-games-card     A Launcher-style window in Stickies green with
+//   type: custom:platinum-games-card     A Launcher-style window in Stickies green with
 //                                     the games; click one to play it.
-//   type: custom:retro-console-card   A retro computer whose screen plays the game.
+//   type: custom:platinum-console-card   A retro computer whose screen plays the game.
 //                                     Hidden until a game is launched; Quit hides it.
 // Games (original designs, played with a click/tap or Space): Sky Hopper (tap to
 // flap between pillars), Cave Copter (hold to rise through a cave) and Dino Dash
@@ -614,11 +614,11 @@
     _up() { if (this._s) this._s.holding = false; }
   }
 
-  if (!customElements.get("retro-games-card")) customElements.define("retro-games-card", RetroGamesCard);
-  if (!customElements.get("retro-console-card")) customElements.define("retro-console-card", RetroConsoleCard);
+  if (!customElements.get("platinum-games-card")) customElements.define("platinum-games-card", RetroGamesCard);
+  if (!customElements.get("platinum-console-card")) customElements.define("platinum-console-card", RetroConsoleCard);
   window.customCards = window.customCards || [];
   window.customCards.push(
-    { type: "retro-games-card", name: "Retro Games", description: "Launcher-style window of games to play on the Retro Console." },
-    { type: "retro-console-card", name: "Retro Console", description: "A retro computer that plays the game chosen in Retro Games; hidden until a game starts." },
+    { type: "platinum-games-card", name: "Platinum Games", description: "Launcher-style window of games to play on the Retro Console." },
+    { type: "platinum-console-card", name: "Platinum Console", description: "A retro computer that plays the game chosen in Retro Games; hidden until a game starts." },
   );
 })();

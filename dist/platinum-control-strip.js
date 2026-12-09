@@ -45,16 +45,16 @@
       ];
     } },
     { icon: "mdi:checkerboard", title: "Desktop", items: () => [
-      { label: "Desktop Pictures…", go: () => showCard("retro-desktop-card") },
-      { label: "Screen Saver…", go: () => showCard("retro-screensaver-card") },
-      { label: "Games…", go: () => showCard("retro-games-card") }, "-",
-      { label: "Stickies", go: () => showCard("retro-stickies-card") },
+      { label: "Desktop Pictures…", go: () => showCard("platinum-desktop-card") },
+      { label: "Screen Saver…", go: () => showCard("platinum-screensaver-card") },
+      { label: "Games…", go: () => showCard("platinum-games-card") }, "-",
+      { label: "Stickies", go: () => showCard("platinum-stickies-card") },
     ] },
     { icon: "mdi:music", title: "Music", items: (root) => {
-      // Retro iPod Card (custom:retro-ipod-card): jump to its view and control what it is playing.
+      // Retro iPod Card (custom:platinum-ipod-card): jump to its view and control what it is playing.
       const pm = window.__pocketMedia;
       const vs = (root.lovelace && root.lovelace.config && root.lovelace.config.views) || [];
-      const has = (cards) => (cards || []).some((c) => c && c.type === "custom:retro-ipod-card");
+      const has = (cards) => (cards || []).some((c) => c && c.type === "custom:platinum-ipod-card");
       const vi = vs.findIndex((x) => has(x.cards) || (x.sections || []).some((s) => has(s.cards)));
       const base = location.pathname.split("/").filter(Boolean)[0] || "lovelace";
       const open = { label: "Open iPod", off: vi < 0, go: () => navigate(`/${base}/${vs[vi].path || vi}`) };

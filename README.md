@@ -40,7 +40,7 @@ No card-mod or browser_mod needed.
 2. **Copy the cards:** copy everything in `dist/` to `/config/www/m3-retroboot/` (Samba, File Editor or VS Code add-on).
 3. **Add the resources:** go to **Settings → Dashboards → ⋮ → Resources → Add resource** and add each file as:
    - URL `/local/m3-retroboot/<file>?v=1`
-   - Type **JavaScript module** (use **Stylesheet** for `retro-fonts.css`)
+   - Type **JavaScript module** (use **Stylesheet** for `platinum-fonts.css`)
 
    Add them in the order shown in the [file table](#files) below.
 4. **Copy the theme:** copy `themes/m3_retroboot.yaml` to `/config/themes/` (your `configuration.yaml` needs `frontend: themes: !include_dir_merge_named themes`). Then reload themes (Developer tools → YAML → Themes).
@@ -58,27 +58,27 @@ More detail: [docs/install.md](docs/install.md).
 
 | File | What it does | Card type |
 |---|---|---|
-| `retro-fonts.css` | Loads the retro fonts (stylesheet) | — |
-| `retro-square-corners.js` | Square Platinum corners everywhere | — |
+| `platinum-fonts.css` | Loads the retro fonts (stylesheet) | — |
+| `platinum-square-corners.js` | Square Platinum corners everywhere | — |
 | `digital-rain.js` | Matrix-style digital rain effect | — |
-| `retro-terminal-text.js` | Terminal-style text effect | — |
-| `retro-title-bars.js` | Platinum title bars with close / zoom / collapse boxes | — |
-| `retro-details.js` | Small Mac OS 9 touches (scrollbars, checkboxes, disclosure triangles) | — |
-| `retro-menu-bar.js` | The top menu bar | — |
-| `retro-control-strip.js` | The bottom Control Strip | — |
-| `retro-stickies-card.js` | Stickies notes from a to-do list | `custom:retro-stickies-card` |
-| `retro-screensaver-card.js` | Screen saver and live desktop effects | `custom:retro-screensaver-card` |
-| `retro-about-card.js` | About This Computer | `custom:retro-about-card` |
-| `retro-desktop-card.js` | Desktop Pictures picker | `custom:retro-desktop-card` |
-| `retro-games-card.js` | Games (plus a console card) | `custom:retro-games-card`, `custom:retro-console-card` |
-| `retro-itunes-2-card.js` | iTunes-style internet radio with visualizers | `custom:retro-itunes-2-card` |
-| `retro-popup-dialog.js` | Styles M3 popups as Mac OS 9 alerts | (styles `m3-popup-card`) |
-| `retro-hd-card.js` | Home Assistant HD | `custom:retro-hd-card` |
-| `retro-browser-view-card.js` | Internet Explorer as a full view | `custom:retro-browser-view-card` |
-| `retro-ipod-card.js` | iPod-style media player | `custom:retro-ipod-card` |
-| `retro-finder.js` | Finder window engine (windows, Get Info, Trash) | — |
-| `retro-apps.js` | The Applications folder apps | — |
-| `retro-browser.js` | Internet Explorer app | — |
+| `platinum-terminal-text.js` | Terminal-style text effect | — |
+| `platinum-title-bars.js` | Platinum title bars with close / zoom / collapse boxes | — |
+| `platinum-details.js` | Small Mac OS 9 touches (scrollbars, checkboxes, disclosure triangles) | — |
+| `platinum-menu-bar.js` | The top menu bar | — |
+| `platinum-control-strip.js` | The bottom Control Strip | — |
+| `platinum-stickies-card.js` | Stickies notes from a to-do list | `custom:platinum-stickies-card` |
+| `platinum-screensaver-card.js` | Screen saver and live desktop effects | `custom:platinum-screensaver-card` |
+| `platinum-about-card.js` | About This Computer | `custom:platinum-about-card` |
+| `platinum-desktop-card.js` | Desktop Pictures picker | `custom:platinum-desktop-card` |
+| `platinum-games-card.js` | Games (plus a console card) | `custom:platinum-games-card`, `custom:platinum-console-card` |
+| `platinum-itunes-2-card.js` | iTunes-style internet radio with visualizers | `custom:platinum-itunes-2-card` |
+| `platinum-popup-dialog.js` | Styles M3 popups as Mac OS 9 alerts | (styles `m3-popup-card`) |
+| `platinum-hd-card.js` | Home Assistant HD | `custom:platinum-hd-card` |
+| `platinum-browser-view-card.js` | Internet Explorer as a full view | `custom:platinum-browser-view-card` |
+| `platinum-ipod-card.js` | iPod-style media player | `custom:platinum-ipod-card` |
+| `platinum-finder.js` | Finder window engine (windows, Get Info, Trash) | — |
+| `platinum-apps.js` | The Applications folder apps | — |
+| `platinum-browser.js` | Internet Explorer app | — |
 
 Card options: [docs/cards.md](docs/cards.md).
 

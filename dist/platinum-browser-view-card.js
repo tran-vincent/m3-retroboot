@@ -1,11 +1,11 @@
 // Retro Browser view card: opens the Retro Browser ("Internet Explorer") window filling
 // two-thirds of the screen, centered, whenever this card's view is shown, and closes it when you leave the view.
-//   type: custom:retro-browser-view-card
+//   type: custom:platinum-browser-view-card
 //   auto_open: false   # optional: only open when the button is pressed
 // Needs the Retro Finder and Retro Browser resources (the window itself is theirs).
 // To undo: delete this resource and the view that uses it.
 (() => {
-  if (customElements.get("retro-browser-view-card")) return;
+  if (customElements.get("platinum-browser-view-card")) return;
 
   const KEY = "app:browser";
   const FONT = "var(--m3-titlebar-font, 'RetroBoot System', 'Chicago', Charcoal, Geneva, Verdana, sans-serif)";
@@ -97,11 +97,11 @@
     if (w.spec && w.spec.onResize) w.spec.onResize();
   };
 
-  customElements.define("retro-browser-view-card", RetroBrowserViewCard);
+  customElements.define("platinum-browser-view-card", RetroBrowserViewCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "retro-browser-view-card",
-    name: "Retro Browser View",
+    type: "platinum-browser-view-card",
+    name: "Platinum Browser View",
     description: "Opens the Retro Browser window full-screen while this view is shown.",
   });
 })();

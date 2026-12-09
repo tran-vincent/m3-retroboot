@@ -13,7 +13,7 @@ JPGs named after the picture, for example `ensemble-grape-mission.jpg`, `3d-caps
 The Desktop Pictures card lists the exact filenames it looks for.
 
 ## Fonts → `/config/www/fonts/`
-`retro-fonts.css` looks for:
+`platinum-fonts.css` looks for:
 - `RetroBoot-System-12.ttf` (menu and title font)
 - `RetroBoot-Small-10.ttf` (small labels)
 - `ChicagoFLF.ttf`

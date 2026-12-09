@@ -1,5 +1,5 @@
 // Retro Screen Saver: a Mac OS 9 Launcher-style window card,
-// `custom:retro-screensaver-card`, whose icons switch background effects on
+// `custom:platinum-screensaver-card`, whose icons switch background effects on
 // and off for every dashboard view: Snow, Christmas Lights, Gift Boxes, New Year,
 // Thanksgiving, Halloween and Lunar New Year (garlands plus ambient animation),
 // a Scenes category (Beach Vacation, Tokyo, San Francisco, Yosemite, Synthwave,
@@ -2519,11 +2519,11 @@
     }
   }
 
-  if (!customElements.get("retro-screensaver-card")) customElements.define("retro-screensaver-card", RetroScreenSaverCard);
+  if (!customElements.get("platinum-screensaver-card")) customElements.define("platinum-screensaver-card", RetroScreenSaverCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "retro-screensaver-card",
-    name: "Retro Screen Saver",
+    type: "platinum-screensaver-card",
+    name: "Platinum Screen Saver",
     description: "Mac OS 9 Launcher-style window that switches background effects on and off.",
   });
 })();

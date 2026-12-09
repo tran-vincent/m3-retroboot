@@ -1,4 +1,4 @@
-// Retro iTunes 2: an internet radio card, `custom:retro-itunes-2-card`, styled as an
+// Retro iTunes 2: an internet radio card, `custom:platinum-itunes-2-card`, styled as an
 // early-2000s brushed-metal jukebox window (joined round transport buttons, a pill status
 // display, a Source list and a striped stream list). It plays in the
 // browser showing the dashboard. Station presets (SomaFM, Bay Area public radio,
@@ -753,7 +753,7 @@
     }
   }
 
-  if (!customElements.get("retro-itunes-2-card")) customElements.define("retro-itunes-2-card", RetroRadioCard);
+  if (!customElements.get("platinum-itunes-2-card")) customElements.define("platinum-itunes-2-card", RetroRadioCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "retro-itunes-2-card", name: "Retro iTunes 2", description: "Internet radio that plays in this browser: presets, Radio Browser search and favorites." });
+  window.customCards.push({ type: "platinum-itunes-2-card", name: "Platinum iTunes 2", description: "Internet radio that plays in this browser: presets, Radio Browser search and favorites." });
 })();

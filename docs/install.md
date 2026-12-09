@@ -13,27 +13,27 @@ Don't put them in `/config/www/community/`; that folder belongs to HACS and can 
 
 | URL | Type |
 |---|---|
-| `/local/m3-retroboot/retro-fonts.css?v=1` | Stylesheet |
-| `/local/m3-retroboot/retro-square-corners.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-fonts.css?v=1` | Stylesheet |
+| `/local/m3-retroboot/platinum-square-corners.js?v=1` | JavaScript module |
 | `/local/m3-retroboot/digital-rain.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-terminal-text.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-title-bars.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-details.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-menu-bar.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-control-strip.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-stickies-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-screensaver-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-about-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-desktop-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-games-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-itunes-2-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-popup-dialog.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-hd-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-browser-view-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-ipod-card.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-finder.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-apps.js?v=1` | JavaScript module |
-| `/local/m3-retroboot/retro-browser.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-terminal-text.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-title-bars.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-details.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-menu-bar.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-control-strip.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-stickies-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-screensaver-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-about-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-desktop-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-games-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-itunes-2-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-popup-dialog.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-hd-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-browser-view-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-ipod-card.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-finder.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-apps.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-browser.js?v=1` | JavaScript module |
 
 The Resources page only shows up with **Advanced mode** on (your profile page).
 

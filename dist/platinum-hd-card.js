@@ -1,4 +1,4 @@
-// Retro HD card: a Mac OS 9 Finder disk window, `custom:retro-hd-card`, titled
+// Retro HD card: a Mac OS 9 Finder disk window, `custom:platinum-hd-card`, titled
 // "Home Assistant HD". Laid out pixel for pixel like a Mac OS 9 icon-view window:
 // Platinum frame, header strip ("7 items, 412.3 GB available"), white icon area
 // with 32px folder icons on a 128 x 64 grid, scroll bars and the size box.
@@ -13,7 +13,7 @@
 // sensor), storage_used (GiB sensor).
 // To undo: remove the card from the dashboard and delete this resource.
 (() => {
-  if (customElements.get("retro-hd-card")) return;
+  if (customElements.get("platinum-hd-card")) return;
 
   const FACE = "var(--m3-titlebar-face, #cccccc)";
   const LIGHT = "var(--m3-titlebar-stripe-light, #ffffff)";
@@ -346,11 +346,11 @@
     }
   }
 
-  customElements.define("retro-hd-card", RetroHdCard);
+  customElements.define("platinum-hd-card", RetroHdCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "retro-hd-card",
-    name: "Retro HD window",
+    type: "platinum-hd-card",
+    name: "Platinum HD window",
     description: "Mac OS 9 Finder disk window with folder icons and free space.",
   });
 })();

@@ -1,4 +1,4 @@
-// Retro Desktop Pictures: a Launcher-style window card, `custom:retro-desktop-card`,
+// Retro Desktop Pictures: a Launcher-style window card, `custom:platinum-desktop-card`,
 // in Stickies purple. Click a picture to make it the dashboard wallpaper on every
 // view; "Theme Default" goes back to the theme's own background. "Change picture"
 // switches automatically to the next picture in the chosen set (in order or at
@@ -369,11 +369,11 @@
     }
   }
 
-  if (!customElements.get("retro-desktop-card")) customElements.define("retro-desktop-card", RetroDesktopCard);
+  if (!customElements.get("platinum-desktop-card")) customElements.define("platinum-desktop-card", RetroDesktopCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "retro-desktop-card",
-    name: "Retro Desktop Pictures",
+    type: "platinum-desktop-card",
+    name: "Platinum Desktop Pictures",
     description: "Launcher-style window that sets and automatically changes the dashboard wallpaper.",
   });
 })();

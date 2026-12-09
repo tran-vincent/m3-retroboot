@@ -3,7 +3,7 @@
 // replaces the system menu icon. Shown when the active theme sets `m3-menubar: "1"`,
 // or (if m3-menubar is not set) when it sets `m3-titlebar: "1"` (M3 RetroBoot).
 // The system icon opens the system menu: "About This Computer" shows the Retro
-// About card (retro-about-card) and "Stickies" unhides the Stickies notes card;
+// About card (platinum-about-card) and "Stickies" unhides the Stickies notes card;
 // the other items are look-only for now.
 // File / Edit open authentic but inactive menus; View lists the dashboard's views
 // and switches between them. Help > Help Center opens home-assistant.io/help;
@@ -350,14 +350,14 @@
       // Like the Mac OS 9 Finder's application menu; the "Finder" is the Home Assistant
       // HD window. Everything acts on the cards of the current view only.
       const cells = viewCells();
-      const HD = ["retro-hd-card"];
+      const HD = ["platinum-hd-card"];
       const hd = cells.filter((x) => HD.includes(x.tag)).map((x) => x.cell);
       const shown = (c) => !HIDE.closed.has(c);
       const hdShown = hd.some(shown);
       // The view that holds the Home Assistant HD window (Show Finder Only / Hide Others go
       // there first when used on another view).
       const vs = views(root);
-      const hdView = vs.findIndex((v) => [...(v.cards || []), ...((v.sections || []).flatMap((s) => s.cards || []))].some((c) => c && c.type === "custom:retro-hd-card"));
+      const hdView = vs.findIndex((v) => [...(v.cards || []), ...((v.sections || []).flatMap((s) => s.cards || []))].some((c) => c && c.type === "custom:platinum-hd-card"));
       const finderOnly = () => {
         const run = () => {
           const cs = viewCells();
@@ -389,11 +389,11 @@
         const on = !!main && shown(main.cell);
         add(label, { icon, color, os9, check: on, dim: !on, off: !main, go: () => hideCells(cs, on) });
       };
-      toggle("Stickies", ["retro-stickies-card"], "mdi:note-text", "#d4a300");
+      toggle("Stickies", ["platinum-stickies-card"], "mdi:note-text", "#d4a300");
       add("-");
-      toggle("Games", ["retro-games-card", "retro-console-card"], "mdi:gamepad-variant", "#2a8a3a", 44);
-      toggle("Screen Saver", ["retro-screensaver-card"], "mdi:monitor", "#555577", 3);
-      toggle("Desktop Pictures", ["retro-desktop-card"], "mdi:image-multiple", "#7a3fb0", 82);
+      toggle("Games", ["platinum-games-card", "platinum-console-card"], "mdi:gamepad-variant", "#2a8a3a", 44);
+      toggle("Screen Saver", ["platinum-screensaver-card"], "mdi:monitor", "#555577", 3);
+      toggle("Desktop Pictures", ["platinum-desktop-card"], "mdi:image-multiple", "#7a3fb0", 82);
       add("-");
       add("Who's Home", { icon: "mdi:account-badge", color: "#2a8a3a", os9: 64, go: () => openPresence(root) });
     } else if (name === "System") {
@@ -483,7 +483,7 @@
   HIDE.closed = HIDE.closed || new Set();
   HIDE.seen = HIDE.seen || new WeakSet();
   // Cards that start hidden (until shown from the Home Assistant menu).
-  const DEFAULT_HIDDEN = ["retro-games-card", "retro-console-card", "retro-screensaver-card", "retro-desktop-card"];
+  const DEFAULT_HIDDEN = ["platinum-games-card", "platinum-console-card", "platinum-screensaver-card", "platinum-desktop-card"];
   function viewCells() {
     const root = built && built.root;
     const view = root && root.shadowRoot && root.shadowRoot.querySelector("hui-view");
@@ -493,7 +493,7 @@
   }
   function cardCell(tag) { const x = viewCells().find((v) => v.tag === tag); return x ? x.cell : null; }
   function hideCells(cells, on) { cells.forEach((c) => (on ? HIDE.closed.add(c) : HIDE.closed.delete(c))); applyHide(); }
-  function showStickies() { const c = cardCell("retro-stickies-card"); if (c) hideCells([c], false); }
+  function showStickies() { const c = cardCell("platinum-stickies-card"); if (c) hideCells([c], false); }
   function showAll() { hideCells(viewCells().map((x) => x.cell), false); }
   // Other resources (Control Strip) can ask for a card to be shown: m3-show-card {tag}.
   window.addEventListener("m3-show-card", (e) => {
@@ -503,7 +503,7 @@
     setTimeout(() => c.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
   });
   // Opening About This Computer brings its cell back if Quit All / Hide Others hid it.
-  window.addEventListener("m3-about-open", () => { const c = cardCell("retro-about-card"); if (c && HIDE.closed.has(c)) hideCells([c], false); });
+  window.addEventListener("m3-about-open", () => { const c = cardCell("platinum-about-card"); if (c && HIDE.closed.has(c)) hideCells([c], false); });
   // Close box of any card window: hide that card until Show All.
   window.__m3HideCard = (el) => {
     let n = el;

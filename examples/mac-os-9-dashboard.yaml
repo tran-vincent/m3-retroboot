@@ -17,7 +17,7 @@ views:
   - cards:
     - grid_options:
         columns: full
-      type: custom:retro-about-card
+      type: custom:platinum-about-card
     - card_version: 2.14.0
       radius: 28
       size: 1
@@ -45,31 +45,31 @@ views:
       grid_options:
         columns: full
       height: 520
-      type: custom:retro-stickies-card
+      type: custom:platinum-stickies-card
     - accent_color: primary
       entity: todo.shopping_list
       type: custom:m3-todo-card
     - grid_options:
         columns: full
       title: Games
-      type: custom:retro-games-card
+      type: custom:platinum-games-card
     - grid_options:
         columns: full
-      type: custom:retro-console-card
+      type: custom:platinum-console-card
     - grid_options:
         columns: full
       title: Screen Saver
-      type: custom:retro-screensaver-card
+      type: custom:platinum-screensaver-card
     - grid_options:
         columns: full
       title: Desktop Pictures
-      type: custom:retro-desktop-card
+      type: custom:platinum-desktop-card
     type: grid
   - cards:
     - grid_options:
         columns: full
       title: Home Assistant HD
-      type: custom:retro-hd-card
+      type: custom:platinum-hd-card
     - card_version: 2.14.0
       entities:
       - entity: calendar.stage_events
@@ -82,7 +82,7 @@ views:
     - grid_options:
         columns: full
       title: iTunes
-      type: custom:retro-itunes-2-card
+      type: custom:platinum-itunes-2-card
     - auto_discover: true
       type: custom:m3-presence-card
     - entity: sensor.your_work_time_sensor
@@ -213,7 +213,7 @@ views:
         columns: full
       theme: ivory
       title: ''
-      type: custom:retro-ipod-card
+      type: custom:platinum-ipod-card
     type: grid
   title: iPod
   type: sections
@@ -227,7 +227,7 @@ views:
   title: EmuPod
   type: panel
 - cards:
-  - type: custom:retro-browser-view-card
+  - type: custom:platinum-browser-view-card
   icon: mdi:web
   path: internet
   title: Internet

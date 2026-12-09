@@ -20,7 +20,7 @@
 
   const HEADING = "m3-heading-card";
   // Non-M3 cards that also get the window chrome (they render an <ha-card>).
-  const EXTRA = ["retro-screensaver-card", "retro-desktop-card", "retro-games-card", "retro-console-card"];
+  const EXTRA = ["platinum-screensaver-card", "platinum-desktop-card", "platinum-games-card", "platinum-console-card"];
   const NO_WINDOW = new Set([HEADING, "m3-nav-card"]);
   const FACE = "var(--m3-titlebar-face, #cccccc)";
   const LINE = "var(--m3-titlebar-frame, #000000)";
@@ -269,11 +269,11 @@
     "m3-battery-card": "mdi:battery",
     "m3-availability-card": "mdi:lan-connect",
     "m3-updates-card": "mdi:package-up",
-    "retro-screensaver-card": "mdi:monitor",
-    "retro-desktop-card": "mdi:image-multiple",
-    "retro-games-card": "mdi:gamepad-variant",
-    "retro-console-card": "mdi:desktop-classic",
-    "retro-itunes-2-card": "mdi:radio",
+    "platinum-screensaver-card": "mdi:monitor",
+    "platinum-desktop-card": "mdi:image-multiple",
+    "platinum-games-card": "mdi:gamepad-variant",
+    "platinum-console-card": "mdi:desktop-classic",
+    "platinum-itunes-2-card": "mdi:radio",
   };
 
   const cardNames = {};
@@ -288,7 +288,7 @@
   const OS9_DIR = "/local/os9-icons/";
   const TYPE_OS9 = {
     "m3-weather-card": 15, "m3-presence-card": 64, "m3-availability-card": 45, "m3-updates-card": 51,
-    "retro-screensaver-card": 3, "retro-desktop-card": 82, "retro-games-card": 44, "retro-console-card": 28,
+    "platinum-screensaver-card": 3, "platinum-desktop-card": 82, "platinum-games-card": 44, "platinum-console-card": 28,
   };
   let os9ok = false;
   (() => {
