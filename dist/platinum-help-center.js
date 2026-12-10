@@ -1,6 +1,5 @@
 // Platinum Help Center: a Mac OS 9 "Help Center"-style help browser window for the
-// Mac OS 9 dashboard. Help > Help Center and Help > Documentation (menu bar; Documentation =
-// the M3 RetroBoot GitHub repository's README) open their
+// Mac OS 9 dashboard. Help > Help Center and Help > Documentation (menu bar) open their
 // pages inside this window instead of a new browser tab.
 // Toolbar: Back / Forward / Home buttons, a search field and a Search button (searches
 // home-assistant.io). The window drags, resizes, collapses, zooms and closes like every
@@ -19,25 +18,11 @@
   const F = () => window.__m3Finder;
   const LINKS = [
     ["Home Assistant Help", "https://www.home-assistant.io/help/"],
-    ["Documentation", "https://github.com/tran-vincent/m3-retroboot"],
+    ["Documentation", "https://www.home-assistant.io/docs/"],
     ["Getting Started", "https://www.home-assistant.io/getting-started/"],
   ];
   const SEARCH = (q) => `https://www.google.com/search?igu=1&q=${encodeURIComponent("site:home-assistant.io " + q)}`;
   // Sites that refuse to be shown inside another page open in a new tab instead.
-  // GitHub won't load inside another page, so a GitHub repository is shown by fetching its
-  // README as HTML from the GitHub API (no scripts) and drawing it in the window.
-  const REPO = (u) => { const m = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/i.exec(u || ""); return m ? `${m[1]}/${m[2]}` : null; };
-  const repoHtml = (repo, body) => `<!doctype html><html><head><meta charset="utf-8"><base href="https://github.com/${repo}/blob/HEAD/" target="_blank"><style>
-    @font-face { font-family: 'RetroBoot Small'; src: url('/local/fonts/RetroBoot-Small-10.ttf'); }
-    @font-face { font-family: 'RetroBoot System'; src: url('/local/fonts/RetroBoot-System-12.ttf'); }
-    body { margin: 0; padding: 14px 18px 30px; background: #fff; color: #000; font: 12px/17px 'RetroBoot Small', Geneva, Verdana, sans-serif; -webkit-font-smoothing: none; }
-    .src { font: 12px/16px 'RetroBoot Small', Geneva, sans-serif; color: #555; margin-bottom: 10px; }
-    h1, h2, h3, h4 { font-family: 'RetroBoot System', Charcoal, Geneva, sans-serif; font-weight: normal; margin: 18px 0 8px; }
-    h1 { font-size: 22px; line-height: 26px; } h2 { font-size: 17px; line-height: 21px; border-bottom: 1px solid #ccc; padding-bottom: 3px; } h3 { font-size: 14px; }
-    a { color: #0000f5; } img { max-width: 100%; } code, pre { font: 12px/16px Monaco, Menlo, monospace; background: #eee; }
-    pre { padding: 8px; overflow: auto; border: 1px solid #ccc; } table { border-collapse: collapse; } td, th { border: 1px solid #bbb; padding: 3px 6px; text-align: left; }
-    blockquote { margin: 8px 0; padding: 4px 10px; border-left: 3px solid #9999ee; background: #f3f3ff; }
-  </style></head><body><div class="src">github.com/${repo} — <a href="https://github.com/${repo}">Open on GitHub</a></div>${body}</body></html>`;
   const BLOCKED = /(^|\.)(community\.home-assistant\.io|github\.com|youtube\.com|reddit\.com|discord\.com|x\.com|twitter\.com)$/i;
   const hostOf = (u) => { try { return new URL(u, location.href).hostname; } catch (e) { return ""; } };
   const svg = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${body}</svg>`)}")`;
@@ -159,15 +144,6 @@
                 frame.contentDocument.querySelectorAll("a[data-url]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); go(a.dataset.url); }));
               } catch (e) { /* ignore */ }
             };
-          } else if (REPO(u)) {
-            const repo = REPO(u);
-            frame.onload = null; frame.removeAttribute("src");
-            frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox");
-            frame.srcdoc = repoHtml(repo, "<p>Loading…</p>");
-            fetch(`https://api.github.com/repos/${repo}/readme`, { headers: { Accept: "application/vnd.github.html+json" } })
-              .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
-              .then((html) => { if (hist[idx] === u) frame.srcdoc = repoHtml(repo, html); })
-              .catch(() => { if (hist[idx] === u) frame.srcdoc = repoHtml(repo, `<p>Couldn't load the README. Use “Open on GitHub” above.</p>`); });
           } else {
             frame.onload = null; frame.removeAttribute("srcdoc");
             frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
@@ -176,7 +152,7 @@
           update();
         };
         const go = (u) => {
-          if (u !== HOME && !REPO(u) && BLOCKED.test(hostOf(u))) { window.open(u, "_blank", "noopener"); return; }
+          if (u !== HOME && BLOCKED.test(hostOf(u))) { window.open(u, "_blank", "noopener"); return; }
           hist = hist.slice(0, idx + 1); hist.push(u); idx = hist.length - 1; show(u);
         };
         const search = () => { const q = input.value.trim(); if (q) go(SEARCH(q)); };

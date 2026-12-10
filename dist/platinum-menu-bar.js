@@ -299,8 +299,7 @@
     return {
       // Both open inside the Help Center window (platinum-help-center.js); new tab without it.
       "Help Center": () => window.__m3HelpCenter ? window.__m3HelpCenter.open() : window.open("https://www.home-assistant.io/help/", "_blank", "noopener"),
-      // Documentation = the M3 RetroBoot GitHub repository (its README, shown in Help Center).
-      Documentation: () => window.__m3HelpCenter ? window.__m3HelpCenter.open("https://github.com/tran-vincent/m3-retroboot") : window.open("https://github.com/tran-vincent/m3-retroboot", "_blank", "noopener"),
+      Documentation: () => window.__m3HelpCenter ? window.__m3HelpCenter.open("https://www.home-assistant.io/docs/") : window.open("https://www.home-assistant.io/docs/", "_blank", "noopener"),
       Sleep: () => window.dispatchEvent(new Event("m3-sleep-now")),
       Restart: () => alertBox({
         icon: CAUTION, title: "Are you sure you want to restart your computer now?",
