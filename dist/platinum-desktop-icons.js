@@ -13,6 +13,8 @@
 // To undo: delete this resource.
 (() => {
   if (window.__m3DesktopIcons) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("desktopicons")) return; } catch (e) { /* ignore */ }
   window.__m3DesktopIcons = true;
 
   const DIR = "/local/os9-icons/";

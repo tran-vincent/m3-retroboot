@@ -50,11 +50,12 @@
     { label: "Home Assistant System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler", os9: "menu-system-profiler" },
     { label: "Alarm Clock", icon: "mdi:alarm", color: "#c0392b", app: "alarm" },
     { label: "Calculator", icon: "mdi:calculator-variant", color: "#555555", app: "calculator", os9: "menu-calculator" },
-    { label: "Chooser", icon: "mdi:printer", color: "#5a4fb0", os9: "menu-chooser" },
+    { label: "Chooser", icon: "mdi:printer", color: "#5a4fb0", os9: "menu-chooser", app: "chooser" },
     { label: "Control Panels", icon: "mdi:tune-variant", color: "#2d6fd0", sub: true, os9: "menu-control-panels" },
     { label: "Favorites", icon: "mdi:folder-star", color: "#c040b8", sub: true, os9: "menu-favorites" },
-    { label: "Key Caps", icon: "mdi:keyboard", color: "#333399", os9: "menu-key-caps" },
+    { label: "Key Caps", icon: "mdi:keyboard", color: "#333399", os9: "menu-key-caps", app: "keycaps" },
     { label: "Network Browser", icon: "mdi:lan", color: "#2a8a3a", os9: "menu-network-browser", app: "network" },
+    { label: "Note Pad", icon: "mdi:notebook-outline", color: "#c9a400", app: "notepad" },
     { label: "Puzzle", icon: "mdi:puzzle", color: "#2a8a3a", app: "puzzle" },
     { label: "QuickTime Player", icon: "mdi:play-circle", color: "#2d6fd0", app: "quicktime" },
     { label: "Recent Applications", icon: "mdi:history", color: "#3d5fb0", sub: true, os9: "menu-recent-applications" },
@@ -267,7 +268,7 @@
       .btns { display: flex; justify-content: flex-end; gap: 14px; margin-top: 16px; }
       button { min-width: 72px; height: 22px; padding: 0 12px; font: 12px ${FONT}; color: #000000; background: #dddddd; border: 1px solid #000000; border-radius: 4px;
         box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #999999; cursor: pointer; }
-      button:active { background: #333399; color: #ffffff; box-shadow: none; }
+      button:active { background: var(--m3-menubar-highlight, #333399); color: #ffffff; box-shadow: none; }
       button.def { box-shadow: 0 0 0 2px #dddddd, 0 0 0 4px #000000, inset 1px 1px 0 #ffffff, inset -1px -1px 0 #999999; }
     </style>
     <div class="ov"><div class="box" role="alertdialog" aria-modal="true"><div class="in">
@@ -501,6 +502,8 @@
     for (const n of ["File", "Edit", "View", "Special", "Help"]) title("", n, n);
     const fill = document.createElement("div"); fill.className = "fill"; bar.appendChild(fill);
     const clock = document.createElement("div"); clock.className = "clock"; bar.appendChild(clock);
+    // Like Mac OS 9: click the clock to see the date for a few seconds (click again for the time).
+    clock.addEventListener("click", (e) => { e.stopPropagation(); dateUntil = dateUntil > Date.now() ? 0 : Date.now() + 4000; tick(); });
     const sep = document.createElement("div"); sep.className = "sep"; bar.appendChild(sep);
     const app = document.createElement("div"); app.className = "t app";
     const ic = document.createElement("ha-icon"); ic.setAttribute("icon", "mdi:home-assistant"); ic.icon = "mdi:home-assistant";
@@ -598,10 +601,12 @@
     }
   }
 
+  let dateUntil = 0;
   function tick() {
     if (!built) return;
     const c = built.bar.querySelector(".clock");
-    const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const d = new Date();
+    const now = dateUntil > Date.now() ? d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (c && c.textContent !== now) { c.textContent = now; snap(built.bar); }
   }
   // Round the widths of the menu titles and the clock up to whole pixels, so the

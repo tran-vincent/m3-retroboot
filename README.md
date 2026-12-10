@@ -27,6 +27,10 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Desktop extras**: the classic arrow and wristwatch cursors; Mac OS 9 right-click menus on the desktop, cards, windows and icons (the desktop menu has Clean Up for the icons and Reload for a hard refresh); File → Add To Favorites with a working Apple → Favorites submenu; Apple → Recent Applications; ⌘O ⌘W ⌘I ⌘F ⌘? shortcuts.
 - **Pop-up windows**: drag a Finder window's title bar to the bottom of the screen and it becomes a tab you click to slide it open.
 - **Desktop icons** down the right edge like Mac OS 9: Home Assistant HD at the top, Trash at the bottom, and aliases to Internet Explorer, Mail, QuickTime Player and Sherlock in between. Click to select, double-click to open, drag to move.
+- **Desk accessories**: Chooser (pick the speaker iTunes, QuickTime Player and the Control Strip's Sound module play to), Note Pad (8 pages, saved to your Home Assistant user) and Key Caps, all in the Apple menu.
+- **Control panels**: Extensions Manager turns effects on or off for each browser; Appearance sets the highlight color, the system font and the desktop picture.
+- **Notification alerts**: new Home Assistant notifications and available updates pop up as Mac OS 9 alert boxes with a beep.
+- **Menu bar clock**: click it to see the date.
 - **Balloon Help**: Help → Show Balloons describes whatever the mouse rests on; add `balloon:` to any card to write its text.
 - **Cards**: About This Computer, Stickies, Desktop Pictures, Screen Saver (Matrix rain, snow, lights, fireworks), Games, iTunes radio with visualizers, iPod player, classic alert popups.
 
@@ -89,6 +93,8 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-help-center.js` | Help Center window for Help → Help Center / Documentation | — |
 | `platinum-balloons.js` | Balloon help: Help → Show Balloons describes what you point at | — |
 | `platinum-startup.js` | Mac OS 9 startup sequence when you open the dashboard | — |
+| `platinum-accessories.js` | Chooser, Note Pad, Key Caps; Extensions Manager and Appearance control panels | — |
+| `platinum-alerts.js` | Home Assistant notifications and available updates as Mac OS 9 alerts | — |
 | `platinum-desktop-extras.js` | Classic cursors, right-click contextual menus (incl. Clean Up and Reload), Favorites, ⌘? / ⌘F shortcuts | — |
 | `platinum-desktop-icons.js` | Desktop icons down the right edge: Home Assistant HD, Browse the Internet, Mail, QuickTime Player, Sherlock 2, Trash | — |
 

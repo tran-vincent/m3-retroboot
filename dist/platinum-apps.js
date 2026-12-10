@@ -46,7 +46,7 @@
   const STYLE = `
     .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; height: 20px; padding: 0 10px; box-sizing: border-box;
       font: 13px/16px ${FONT}; color: #000; background: #ddd; border: 1px solid #000; border-radius: 4px; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999; cursor: pointer; white-space: nowrap; }
-    .btn:active, .btn.down { background: #333399; color: #fff; box-shadow: none; }
+    .btn:active, .btn.down { background: var(--m3-menubar-highlight, #333399); color: #fff; box-shadow: none; }
     .btn.def { box-shadow: 0 0 0 2px #ddd, 0 0 0 3px #000, inset 1px 1px 0 #fff, inset -1px -1px 0 #999; }
     .btn.sm { min-width: 0; height: 18px; padding: 0 8px; }
     .fld { font: 13px/16px ${SMALL}; padding: 2px 4px; border: 1px solid #000; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff; background: #fff; outline: none; color: #000; }
@@ -68,7 +68,7 @@
     .calc .k { display: flex; align-items: center; justify-content: center; background: #eee; border: 1px solid #000; border-radius: 3px;
       box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999, 1px 1px 0 #888; font: 15px/16px ${FONT}; cursor: pointer; }
     .calc .k.op { background: #ccccff; }
-    .calc .k:active, .calc .k.down { background: #333399; color: #fff; box-shadow: none; }
+    .calc .k:active, .calc .k.down { background: var(--m3-menubar-highlight, #333399); color: #fff; box-shadow: none; }
     .calc .k.tall { grid-row: span 2; } .calc .k.wide { grid-column: span 2; }
     /* alarm clock */
     .ac { flex: 1; background: #dddddd; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -719,6 +719,8 @@
     reg("sherlock", "Sherlock", sherlock, "mdi:magnify", "#8a5a2b", 12);
     reg("simpletext", "SimpleText", (r) => { const d = docs.filter((x) => !x.trash).sort((a, b) => b.mod - a.mod)[0]; if (d && !d.text) openDoc(d, r); else newDoc(r); }, "mdi:file-document-edit", "#333399");
     reg("profiler", "System Profiler", profiler, "mdi:information-outline", "#2d6fd0");
+    // Shared with other files (platinum-accessories.js uses the alert box and beep).
+    window.__m3AppsApi = { alertBox, beep, CAUTION, NOTE };
     f.folders.documents = documentsFolder;
     f.folders.trash = trashFolder;
     f.menu["Empty Trash…"] = { can: () => trashed().length > 0, go: emptyTrash };

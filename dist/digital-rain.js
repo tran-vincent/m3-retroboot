@@ -4,6 +4,8 @@
 // To undo: delete this dashboard resource.
 (() => {
   if (window.__m3CodeRain) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("rain")) return; } catch (e) { /* ignore */ }
   window.__m3CodeRain = true;
 
   const GLYPHS =

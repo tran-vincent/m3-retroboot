@@ -5,6 +5,8 @@
 // To undo: delete this dashboard resource.
 (() => {
   if (window.__m3RetroDetails) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("details")) return; } catch (e) { /* ignore */ }
   window.__m3RetroDetails = true;
 
   const TITLE_SELECTORS = [

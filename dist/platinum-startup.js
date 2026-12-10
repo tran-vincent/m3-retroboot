@@ -15,6 +15,8 @@
 // Needs the M3 RetroBoot theme (m3-titlebar: "1"). To undo: delete this resource.
 (() => {
   if (window.__m3Startup) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("startup")) return; } catch (e) { /* ignore */ }
   window.__m3Startup = true;
 
   const DASHBOARDS = ["mac-os-9"]; // dashboards (url paths) that play the startup sequence

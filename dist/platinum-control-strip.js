@@ -15,6 +15,8 @@
 // m3-control-strip-scale (e.g. "1.5") enlarges it. To undo: delete this resource.
 (() => {
   if (window.__m3ControlStrip) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("controlstrip")) return; } catch (e) { /* ignore */ }
   window.__m3ControlStrip = true;
 
   const H = 24;              // strip height incl. black outline (24, as on Mac OS 9)
@@ -306,7 +308,7 @@
     }
     .m3cs .pop .it { position: relative; height: 16px; line-height: 16px; padding: 0 12px 0 20px; cursor: default; }
     .m3cs .pop .it.off { color: #999999; }
-    .m3cs .pop .it:not(.off):hover { background: #333399; color: #ffffff; }
+    .m3cs .pop .it:not(.off):hover { background: var(--m3-menubar-highlight, #333399); color: #ffffff; }
     .m3cs .pop .it.check::before { content: "\\2713"; position: absolute; left: 4px; }
     .m3cs .pop .ln { height: 6px; background: linear-gradient(transparent 2px, #888888 2px 3px, #ffffff 3px 4px, transparent 4px); }
     .m3cs .tab {

@@ -13,6 +13,8 @@
 // To undo: delete this resource.
 (() => {
   if (window.__m3Desk) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("extras")) return; } catch (e) { /* ignore */ }
   const themeOn = () => getComputedStyle(document.documentElement).getPropertyValue("--m3-titlebar").trim() === "1";
   const F = () => window.__m3Finder;
   const FONT = "var(--m3-titlebar-font, 'RetroBoot System', 'Chicago', Charcoal, Geneva, Verdana, sans-serif)";
@@ -100,7 +102,7 @@
       user-select: none; -webkit-user-select: none; }
     .m3ctx .it { position: relative; height: 16px; line-height: 16px; padding: 0 12px 0 20px; }
     .m3ctx .it.off { color: #999; }
-    .m3ctx .it:not(.off):hover { background: #333399; color: #fff; }
+    .m3ctx .it:not(.off):hover { background: var(--m3-menubar-highlight, #333399); color: #fff; }
     .m3ctx .ln { height: 6px; background: linear-gradient(transparent 2px, #888 2px 3px, #fff 3px 4px, transparent 4px); }
   `;
   let ctxEl = null;

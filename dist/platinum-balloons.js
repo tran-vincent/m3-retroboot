@@ -9,6 +9,8 @@
 // API: window.__m3Balloons = { on, toggle(), set(bool) }. To undo: delete this resource.
 (() => {
   if (window.__m3Balloons) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("balloons")) return; } catch (e) { /* ignore */ }
   const KEY = "m3-balloons";
   const load = () => { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } };
   const save = (v) => { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) { /* ignore */ } };

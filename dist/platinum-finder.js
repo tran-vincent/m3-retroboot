@@ -842,6 +842,8 @@
     // For Retro Apps:
     window: (spec, from) => openWindow(spec, from),
     iconWindow, apps, folders, menu,
+    // Control Panels: other files can push { id, name, icon, color, open(from) } here.
+    panels: PANELS,
     register: (app) => { apps[app.id] = app; },
     launch: (id, from) => { if (apps[id]) apps[id].open(from); },
     close: (key) => closeWindow(wins.get(key)),

@@ -83,9 +83,21 @@
     if (tryIndex + 1 < P.station.urls.length) { tryIndex++; P.audio.src = P.station.urls[tryIndex]; P.audio.play().catch(() => {}); return; }
     setState("error");
   });
+  // The Chooser (platinum-accessories.js) can send iTunes to a speaker instead of this browser.
+  const hassNow = () => (window.__m3Finder && window.__m3Finder.hass && window.__m3Finder.hass()) || (document.querySelector("home-assistant") || {}).hass;
   function play(st) {
     P.station = st; tryIndex = 0; P.started = 0;
     lsSet("m3-radio-last", JSON.stringify(st));
+    const spk = lsGet("m3-itunes-speaker", ""), h = spk && hassNow();
+    if (h && h.states[spk]) {
+      if (P.remote && P.remote !== spk) h.callService("media_player", "media_stop", { entity_id: P.remote }).catch(() => {});
+      P.audio.pause(); P.audio.removeAttribute("src");
+      P.remote = spk; setState("connecting");
+      h.callService("media_player", "play_media", { entity_id: spk, media_content_id: st.urls[0], media_content_type: "music" })
+        .then(() => setState("playing")).catch(() => setState("error"));
+      return;
+    }
+    if (P.remote) { const h2 = hassNow(); if (h2) h2.callService("media_player", "media_stop", { entity_id: P.remote }).catch(() => {}); P.remote = null; }
     P.audio.src = st.urls[0];
     setState("connecting");
     P.audio.play().catch((e) => { if (e && e.name === "NotAllowedError") setState("stopped"); });
@@ -99,6 +111,7 @@
     }
   }
   function stop() {
+    if (P.remote) { const h = hassNow(); if (h) h.callService("media_player", "media_stop", { entity_id: P.remote }).catch(() => {}); P.remote = null; }
     P.audio.pause(); P.audio.removeAttribute("src"); P.audio.load();
     P.started = 0; setState("stopped");
   }

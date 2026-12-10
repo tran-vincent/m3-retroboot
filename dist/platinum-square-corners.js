@@ -3,6 +3,8 @@
 // To undo: delete this dashboard resource.
 (() => {
   if (window.__m3SquareCorners) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("corners")) return; } catch (e) { /* ignore */ }
   window.__m3SquareCorners = true;
 
   const FLAG = "--m3-square-corners";

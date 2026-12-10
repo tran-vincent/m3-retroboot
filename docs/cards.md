@@ -128,6 +128,19 @@ These load from Resources and apply themselves:
 
 SimpleText documents and Alarm Clock settings are saved to your Home Assistant user profile. Most other settings (favorites, volume, screen saver delay) are saved per browser.
 
+## Desk accessories and control panels — `platinum-accessories.js`
+No card needed. Adds three items to the Apple menu (and the HD's Applications folder) and two control panels:
+- **Chooser:** pick *This Computer* or one of your speakers. The choice is saved for this browser and used by iTunes (which then plays the station on that speaker instead of in the browser), QuickTime Player and the Control Strip's Sound module. Choosing only saves the setting; nothing plays until you press Play.
+- **Note Pad:** 8 pages of notes. Click the folded corner (top half: previous page, bottom half: next page). Pages are saved to your Home Assistant user (`frontend` user data key `m3-notepad`), so they follow you to other devices.
+- **Key Caps:** an on-screen keyboard; keys light up as you type, or click them. Hold Shift (or click it) to see the other characters.
+- **Extensions Manager** (Control Panels): check or uncheck Startup Screen, Control Strip, Desktop Icons, Desktop Extras, Balloon Help, Notification Alerts, Title Bars, Square Corners, Platinum Details, Digital Rain and Terminal Text, then click **Restart**. Saved per browser (`m3-extensions-off`).
+- **Appearance** (Control Panels): highlight color (menus and selections), Large System Font (Charcoal, Chicago or Geneva style) and a shortcut to Desktop Pictures. Saved per browser.
+
+Clicking the menu bar clock shows the date for a few seconds, like Mac OS 9.
+
+## Notification alerts — `platinum-alerts.js`
+No card needed. New Home Assistant notifications (anything in the notification drawer, e.g. an automation's `persistent_notification.create` for a door left open) and available updates (`update.*` entities) pop up one at a time as Mac OS 9 alerts with a beep. **OK** keeps a notification in Home Assistant; **Dismiss** removes it there too; **Show Updates** opens Settings → Updates. Each alert appears once per browser. Alerts wait until you're on a dashboard with the M3 RetroBoot theme.
+
 ## Desktop extras — `platinum-desktop-extras.js`
 No card needed (M3 RetroBoot theme only).
 - **Cursors:** the classic black arrow everywhere (text fields keep the I-beam) and a wristwatch while something starts.

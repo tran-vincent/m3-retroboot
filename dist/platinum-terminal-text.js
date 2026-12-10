@@ -4,6 +4,8 @@
 // m3-terminal-text-shadow. To undo: delete this dashboard resource.
 (() => {
   if (window.__m3TerminalText) return;
+  // Extensions Manager (Control Panels) can turn this off for this browser.
+  try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("terminal")) return; } catch (e) { /* ignore */ }
   window.__m3TerminalText = true;
 
   const FLAG = "--m3-terminal-text";
