@@ -44,24 +44,25 @@
   // System menu items after "About This Computer" (look-only).
   // `app` items open a Retro Apps window (when that resource is loaded).
   const SYSTEM_ITEMS = [
-    { label: "System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler" },
+    { label: "System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler", os9: "menu-system-profiler" },
     { label: "Alarm Clock", icon: "mdi:alarm", color: "#c0392b", app: "alarm" },
-    { label: "Calculator", icon: "mdi:calculator-variant", color: "#555555", app: "calculator" },
-    { label: "Chooser", icon: "mdi:printer", color: "#5a4fb0", os9: 85 },
-    { label: "Control Panels", icon: "mdi:tune-variant", color: "#2d6fd0", sub: true, os9: 36 },
-    { label: "Favorites", icon: "mdi:folder-star", color: "#c040b8", sub: true, os9: 17 },
-    { label: "Key Caps", icon: "mdi:keyboard", color: "#333399", os9: 72 },
-    { label: "Network Browser", icon: "mdi:lan", color: "#2a8a3a", os9: 81, app: "network" },
+    { label: "Calculator", icon: "mdi:calculator-variant", color: "#555555", app: "calculator", os9: "menu-calculator" },
+    { label: "Chooser", icon: "mdi:printer", color: "#5a4fb0", os9: "menu-chooser" },
+    { label: "Control Panels", icon: "mdi:tune-variant", color: "#2d6fd0", sub: true, os9: "menu-control-panels" },
+    { label: "Favorites", icon: "mdi:folder-star", color: "#c040b8", sub: true, os9: "menu-favorites" },
+    { label: "Key Caps", icon: "mdi:keyboard", color: "#333399", os9: "menu-key-caps" },
+    { label: "Network Browser", icon: "mdi:lan", color: "#2a8a3a", os9: "menu-network-browser", app: "network" },
     { label: "Puzzle", icon: "mdi:puzzle", color: "#2a8a3a", app: "puzzle" },
     { label: "QuickTime Player", icon: "mdi:play-circle", color: "#2d6fd0", app: "quicktime" },
-    { label: "Recent Applications", icon: "mdi:history", color: "#3d5fb0", sub: true, os9: 37 },
-    { label: "Scrapbook", icon: "mdi:image-album", color: "#d07a2b", app: "scrapbook" },
-    { label: "Sherlock", icon: "mdi:magnify", color: "#8a5a2b", os9: 12, app: "sherlock" },
+    { label: "Recent Applications", icon: "mdi:history", color: "#3d5fb0", sub: true, os9: "menu-recent-applications" },
+    { label: "Scrapbook", icon: "mdi:image-album", color: "#d07a2b", app: "scrapbook", os9: "menu-scrapbook" },
+    { label: "Sherlock", icon: "mdi:magnify", color: "#8a5a2b", os9: "menu-sherlock", app: "sherlock" },
     { label: "SimpleText", icon: "mdi:file-document-edit", color: "#333399", app: "simpletext" },
-    { label: "Stickies", icon: "mdi:note-text", color: "#d4a300" },
+    { label: "Stickies", icon: "mdi:note-text", color: "#d4a300", os9: "menu-stickies" },
   ];
   // The user's real Mac OS 9 icons (/config/www/os9-icons/<n>.png): used for the items
-  // above that have an `os9` number, when the files are there.
+  // above that have an `os9` number or file name (menu-*.png: the Apple menu icons, cropped
+  // from the user's Mac OS 9 screenshot), when the files are there.
   const OS9_DIR = "/local/os9-icons/";
   let os9ok = false;
   (() => { const p = new Image(); p.onload = () => { os9ok = true; }; p.src = OS9_DIR + "24.png?v=1"; })();

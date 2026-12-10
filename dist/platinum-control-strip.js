@@ -17,7 +17,7 @@
   if (window.__m3ControlStrip) return;
   window.__m3ControlStrip = true;
 
-  const H = 23;              // strip height incl. black outline
+  const H = 24;              // strip height incl. black outline (24, as on Mac OS 9)
   const STORE = "m3-control-strip-collapsed";
   // The four modules at the right end open Mac OS 9-style pop-up menus (MODULES below).
   const FONT = "var(--m3-titlebar-font, 'RetroBoot System', 'Chicago', Charcoal, Geneva, Verdana, sans-serif)";
@@ -25,7 +25,7 @@
   const showCard = (tag) => window.dispatchEvent(new CustomEvent("m3-show-card", { detail: { tag } }));
   const idleNow = () => { try { const v = parseInt(localStorage.getItem("m3-idle-minutes"), 10); return Number.isFinite(v) ? v : 5; } catch (e) { return 5; } };
   const MODULES = [
-    { icon: "mdi:lock", title: "Security", items: (root) => {
+    { icon: "mdi:lock", art: "lock", title: "Security", items: (root) => {
       const vs = (root.lovelace && root.lovelace.config && root.lovelace.config.views) || [];
       const sec = vs.find((v) => /security/i.test(v.path || v.title || ""));
       const base = location.pathname.split("/").filter(Boolean)[0] || "lovelace";
@@ -34,7 +34,7 @@
         { label: "Security", off: !sec, go: () => navigate(`/${base}/${sec.path}`) },
       ];
     } },
-    { icon: "mdi:monitor", title: "Energy Saver", items: () => {
+    { icon: "mdi:monitor", art: "monitor", title: "Energy Saver", items: () => {
       const cur = idleNow();
       const set = (m) => { try { localStorage.setItem("m3-idle-minutes", String(m)); } catch (e) { /* ignore */ } window.dispatchEvent(new Event("m3-idle-changed")); };
       return [
@@ -44,7 +44,7 @@
         { label: "Control Panels…", off: !window.__m3Finder, go: () => window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "control-panels" } })) },
       ];
     } },
-    { icon: "mdi:checkerboard", title: "Desktop", items: () => [
+    { icon: "mdi:checkerboard", art: "checker", title: "Desktop", items: () => [
       { label: "Desktop Pictures…", go: () => showCard("platinum-desktop-card") },
       { label: "Screen Saver…", go: () => showCard("platinum-screensaver-card") },
       { label: "Games…", go: () => showCard("platinum-games-card") }, "-",
@@ -70,7 +70,7 @@
         { label: "Previous Song", off: !cur, go: () => cmd("prev") },
       ];
     } },
-    { icon: "mdi:volume-high", title: "Sound", items: () => {
+    { icon: "mdi:volume-high", art: "sound", title: "Sound", items: () => {
       const h = hassNow(); if (!h) return [{ label: "No speakers", off: true }];
       const ids = Object.keys(h.states).filter((k) => k.startsWith("media_player.") && h.states[k].attributes.volume_level != null && !["off", "unavailable", "unknown", "standby"].includes(h.states[k].state));
       if (!ids.length) return [{ label: "No speakers are on", off: true }];
@@ -145,8 +145,48 @@
     `url("data:image/svg+xml,${encodeURIComponent(
       `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' shape-rendering='crispEdges'>${body}</svg>`
     )}")`;
-  const ARROW_L = svg(11, 11, "<path d='M0.5 5.5 L5.5 0.5 L5.5 3.5 L10.5 3.5 L10.5 7.5 L5.5 7.5 L5.5 10.5 Z' fill='#dddddd' stroke='#555555'/>");
-  const ARROW_R = svg(11, 11, "<path d='M10.5 5.5 L5.5 0.5 L5.5 3.5 L0.5 3.5 L0.5 7.5 L5.5 7.5 L5.5 10.5 Z' fill='#dddddd' stroke='#555555'/>");
+  // Scroll arrow buttons, pixel for pixel from Mac OS 9: a 13px-wide inset button
+  // (#808080 top/left, white bottom/right, #c0c0c0 face) with a #555-outlined,
+  // #ddd-filled arrow. Rows give the top half of the arrow; it is mirrored below.
+  const ARROW_W = 13;
+  const arrowSvg = (half) => {
+    const h = H - 2, r = [];
+    const put = (x, y, c, w = 1) => r.push(`<rect x='${x}' y='${y}' width='${w}' height='1' fill='${c}'/>`);
+    put(0, 0, "#808080", ARROW_W - 1); put(ARROW_W - 1, 0, "#c0c0c0");
+    for (let y = 1; y < h - 1; y++) { put(0, y, "#808080"); put(1, y, "#c0c0c0", ARROW_W - 2); put(ARROW_W - 1, y, "#fff"); }
+    put(0, h - 1, "#c0c0c0"); put(1, h - 1, "#fff", ARROW_W - 1);
+    const rows = [...half, ...half.slice().reverse()];
+    const top = Math.floor((h - rows.length) / 2);
+    rows.forEach((row, i) => [...row].forEach((ch, x) => {
+      if (ch === "a") put(x, top + i, "#555");
+      else if (ch === "d") put(x, top + i, "#ddd");
+    }));
+    return svg(ARROW_W, h, r.join(""));
+  };
+  const ARROW_L = arrowSvg(["      a", "     aa", "    adaaaa", "   addddda", "  adddddda"]);
+  const ARROW_R = arrowSvg(["     a", "     aa", "  aaaada", "  addddda", "  adddddda"]);
+  // Control Strip art, copied pixel for pixel from a Mac OS 9 Control Strip (22px tall
+  // buttons; one character per pixel, colors in PIXPAL).
+  const PIXPAL = {"0": "#c0c0c0", "1": "#ffffff", "2": "#808080", "3": "#a0a0a0", "4": "#555555", "5": "#ccccfb", "6": "#888888", "7": "#444444", "8": "#000000", "9": "#0f0100", "a": "#eeeeee", "b": "#dddddd", "c": "#bbbbbb", "d": "#777777", "e": "#aaaaaa", "f": "#0000d4", "g": "#ffff54", "h": "#cb2b1d", "i": "#54b835", "j": "#6666c5", "k": "#9999f8"};
+  const PIXART = {
+    box: ["0000000000000","0111111111102","0100000000032","0100000000032","0100000000032","0100000000032","0100000000032","0144444444032","0145555555032","0145666671032","0145666671032","0145666671032","0145666671032","0145777771032","0145111111032","0100000000032","0100000000032","0100000000032","0100000000032","0100000000032","8033333333332","8822222222222"],
+    lock: ["000000000000000000000000000","011111111111111111111111102","010000000000000000000000032","010000009999000000000000032","01000009abbb900000000000032","0100009ab99bb80000000000032","0100009b9009b90000000000032","0100009b9009b90000008000032","0100009b9009b90000008800032","0100009b9009b90000008880032","010099999999999900008888032","01009bbabbcc664900008888032","0100966c66dd774900008880032","01009bbabbcc664900008800032","0100966c66dd774900008000032","01009bbabbcc664900000000032","0100966c66dd774900000000032","01009bbabbcc664900000000032","010099999999999900000000032","010000000000000000000000032","003333333333333333333333332","022222222222222222222222222"],
+    monitor: ["000000000000000000000000000000","011111111111111111111111111102","010000000000000000000000000032","010000000000000000000000000032","010888888888888880000000000032","018eeeeeeeeeeeeee8000000000032","018e888888888881e8000000000032","018e8ffggghhhii1e8000080000032","018e8ffggghhhii1e8000088000032","018e8ffggghhhii1e8000088800032","018e8ffggghhhii1e8000088880032","018e8ffggghhhii1e8000088880032","018e8ffggghhhii1e8000088800032","018e8ffggghhhii1e8000088000032","018e8ffggghhhii1e8000080000032","0181h11111111111e8000000000032","018444444444444448000000000032","018ceeeeeeeeeeeec8000000000032","010888888888888880000000000032","010000000000000000000000000032","003333333333333333333333333332","022222222222222222222222222222"],
+    checker: ["000000000000000000000000000000","011111111111111111111111111102","010000000000000000000000000032","010000000000000000000000000032","010888888888888880000000000032","018eeeeeeeeeeeeee8000000000032","018e888888888881e8000000000032","018e877117711771e8000080000032","018e877117711771e8000088000032","018e811771177111e8000088800032","018e811771177111e8000088880032","018e877117711771e8000088880032","018e877117711771e8000088800032","018e811771177111e8000088000032","018e811771177111e8000080000032","0181h11111111111e8000000000032","018444444444444448000000000032","018ceeeeeeeeeeeec8000000000032","010888888888888880000000000032","010000000000000000000000000032","003333333333333333333333333332","022222222222222222222222222222"],
+    sound: ["000000000000000000000000000000","011111111111111111111111111102","010000000000000000000000000032","010000000008000000000000000032","010000000088000000000000000032","0100000008j8000800000000000032","010000008jk8000080000000000032","01000008jk58008080000080000032","0188888jk518008008000088000032","018kkkkc1158000808000088800032","018111111558000808000088880032","018kkkkjkkk8000808000088880032","018jjjjjkkk8000808000088800032","0188888jjkk8008008000088000032","01000008jjk8008080000080000032","010000008jj8000080000000000032","0100000008j8000800000000000032","010000000088000000000000000032","010000000008000000000000000032","010000000000000000000000000032","003333333333333333333333333332","022222222222222222222222222222"],
+  };
+  const pixArt = (rows) => {
+    const r = [];
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length;) {
+        let w = 1; while (row[x + w] === row[x]) w++;
+        r.push(`<rect x='${x}' y='${y}' width='${w}' height='1' fill='${PIXPAL[row[x]]}'/>`);
+        x += w;
+      }
+    });
+    return { url: svg(rows[0].length, rows.length, r.join("")), w: rows[0].length };
+  };
+  const ART = Object.fromEntries(Object.entries(PIXART).map(([k, v]) => [k, pixArt(v)]));
   // End tab, drawn pixel for pixel from a Mac OS 9 Control Strip: #ccc body with a
   // white top/left highlight and #888/#444 bottom shading, a 2px black edge that
   // angles in at the top and bottom right, two staggered columns of grip dots, and
@@ -224,14 +264,18 @@
                   inset -1px -1px 0 #808080, inset -2px -2px 0 #a0a0a0;
     }
     .m3cs .seg:active { background: #a0a0a0; box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dddddd; }
-    .m3cs .box { width: 14px; }
+    .m3cs .seg.box { width: ${ART.box.w}px; box-shadow: none; background: ${ART.box.url} 0 0 / ${ART.box.w}px ${H - 2}px no-repeat; }
+    .m3cs .seg.box:active { filter: brightness(0.85); }
+    .m3cs .seg.mod.art { padding: 0; box-shadow: none; background-repeat: no-repeat; background-position: 0 0; }
+    .m3cs .seg.mod.art.active, .m3cs .seg.mod.art:active { background-color: transparent; box-shadow: none; filter: brightness(0.7); }
     .m3cs .box i {
       width: 7px; height: 7px; background: #888888;
       box-shadow: 1px 1px 0 #ffffff, -1px -1px 0 #555555;
     }
-    .m3cs .arrow { width: 14px; background-position: center; background-repeat: no-repeat; }
-    .m3cs .arrow.l { background-image: ${ARROW_L}; }
-    .m3cs .arrow.r { background-image: ${ARROW_R}; }
+    .m3cs .seg.arrow { width: ${ARROW_W}px; box-shadow: none; background: 0 0 / ${ARROW_W}px ${H - 2}px no-repeat; }
+    .m3cs .seg.arrow.l { background-image: ${ARROW_L}; }
+    .m3cs .seg.arrow.r { background-image: ${ARROW_R}; }
+    .m3cs .seg.arrow:active { filter: brightness(0.85); }
     .m3cs .mod { width: 32px; gap: 3px; padding-right: 2px; --mdc-icon-size: 16px; }
     .m3cs .mod ha-icon, .m3cs .mod ha-svg-icon { width: 16px; height: 16px; display: inline-flex; color: #000000; }
     .m3cs .mod.go { width: 26px; padding-right: 0; cursor: pointer; }
@@ -388,7 +432,6 @@
 
     // The box button at the far left collapses the strip, like the end tab.
     const boxBtn = seg("box", body);
-    boxBtn.appendChild(document.createElement("i"));
     boxBtn.title = "Collapse";
     boxBtn.style.cursor = "pointer";
     const left = seg("arrow l", body);
@@ -414,8 +457,15 @@
       m.addEventListener("click", () => navigate(p.href));
     }
     for (const mod of MODULES) {
-      const m = seg("mod pm", mods);
+      const m = seg("mod pm" + (mod.art ? " art" : ""), mods);
       m.title = mod.title;
+      if (mod.art) {
+        const a = ART[mod.art];
+        m.style.width = a.w + "px";
+        m.style.backgroundImage = a.url;
+        m.addEventListener("click", (e) => { e.stopPropagation(); openPop(strip, m, mod, root); });
+        continue;
+      }
       const ic = document.createElement("ha-icon");
       ic.setAttribute("icon", mod.icon); ic.icon = mod.icon;
       const tri = document.createElement("b"); tri.className = "tri";
