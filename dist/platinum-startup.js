@@ -1,14 +1,17 @@
-// Platinum Startup: a Mac OS 9 startup sequence when you open the Mac OS 9 dashboard.
+// Platinum Startup: a Mac OS 9-style startup sequence when you open the Mac OS 9 dashboard.
 // Plays when the page loads on that dashboard or when you switch to it from another
 // dashboard or page, never when you change views inside it. Three stages, laid out like
-// the user's 640x480 Mac OS 9 screenshots and scaled to the screen by position only:
+// the user's 640x480 Mac OS 9 screenshots and placed on the screen by position only:
 //   1. gray screen (#888) with the happy computer centered (1.4 s)
-//   2. the welcome box, centered, 30% of the free height above it (1.2 s)
+//   2. the "HA OS 9" box, centered, 30% of the free height above it: Home Assistant logo in
+//      the classic two-tone blue, "HA OS 9" and "Welcome to HA OS 9" (1.2 s)
 //   3. desktop color, the box saying "Starting Up…" with its progress bar filling, and the
 //      extension icons appearing one by one along the bottom-left (2.4 s)
 // then the dashboard. Click or press a key to skip.
-// Art: the user's own copies cut from their screenshots in /config/www/os9-icons/boot-*.png
-// (not shipped in the repo); without them a plain drawn box is shown instead.
+// The box, logo, text and progress bar are drawn in code (all text is live text, so it stays
+// sharp). The happy computer and extension icons are the user's own copies cut from their
+// screenshots, /config/www/os9-icons/boot-happy.png and boot-extensions.png (not shipped in
+// the repo); without them those two parts are left out.
 // Needs the M3 RetroBoot theme (m3-titlebar: "1"). To undo: delete this resource.
 (() => {
   if (window.__m3Startup) return;
@@ -38,30 +41,72 @@
     return svg(130, 11, r.join(""));
   }
 
+  // The box, pixel for pixel from the screenshot (338x259): black line, white/#aaa bevel,
+  // #ddd face, and a white panel sunk into it (#aaa above/left, white to the right).
+  function boxArt() {
+    const r = [], R = (x, y, w, h, c) => r.push(`<rect x='${x}' y='${y}' width='${w}' height='${h}' fill='${c}'/>`);
+    R(0, 0, 338, 259, "#000"); R(1, 1, 335, 1, "#fff"); R(336, 1, 1, 1, "#eee"); R(1, 2, 1, 255, "#fff"); R(1, 257, 1, 1, "#eee");
+    R(2, 2, 334, 255, "#ddd"); R(336, 2, 1, 256, "#aaa"); R(2, 257, 335, 1, "#aaa");
+    R(28, 21, 280, 1, "#aaa"); R(28, 22, 1, 178, "#aaa"); R(29, 22, 279, 178, "#000"); R(30, 23, 277, 176, "#fff"); R(308, 22, 1, 178, "#fff");
+    return svg(338, 259, r.join(""));
+  }
+  // Home Assistant logo (their SVG) in the two-tone blue of the classic face logo, with the
+  // same 1-pixel dither: the house in the left half's blues, the circuit tree in the right half's.
+  const LOGO = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='84' height='84' shape-rendering='crispEdges'>
+    <defs><pattern id='dk' width='2' height='2' patternUnits='userSpaceOnUse' patternTransform='scale(6.0952)'><rect width='2' height='2' fill='#6666c5'/><rect width='1' height='1' fill='#4065c5'/><rect x='1' y='1' width='1' height='1' fill='#4065c5'/></pattern>
+    <pattern id='lt' width='2' height='2' patternUnits='userSpaceOnUse' patternTransform='scale(6.0952)'><rect width='2' height='2' fill='#aaaaaa'/><rect width='1' height='1' fill='#7198f8'/><rect x='1' y='1' width='1' height='1' fill='#7198f8'/></pattern></defs>
+    <path d='M512 473.3c0 17.6-14.4 32-32 32H32c-17.6 0-32-14.4-32-32v-192c0-17.6 10.2-42.2 22.6-54.6L233.4 16c12.4-12.4 32.8-12.4 45.2 0l210.8 210.8c12.4 12.4 22.6 37 22.6 54.6z' fill='url(#lt)'/>
+    <path d='M489.4 226.7 278.6 16c-12.4-12.4-32.8-12.4-45.2 0L22.6 226.7C10.2 239.1 0 263.7 0 281.3v192c0 17.6 14.4 32 32 32h196.8l-86.7-86.7c-4.5 1.5-9.2 2.4-14.2 2.4-24.1 0-43.7-19.6-43.7-43.7s19.6-43.7 43.7-43.7 43.7 19.6 43.7 43.7c0 5-.9 9.7-2.4 14.2l67.5 67.5V211.8c-14.5-7.1-24.5-22-24.5-39.2 0-24.1 19.6-43.7 43.7-43.7s43.7 19.6 43.7 43.7c0 17.2-10 32.1-24.5 39.2v173.4l67.1-67.1c-1.3-4.2-2-8.6-2-13.2 0-24.1 19.6-43.7 43.7-43.7s43.7 19.6 43.7 43.7-19.6 43.7-43.7 43.7c-5.3 0-10.4-1-15.1-2.8l-93.7 93.7v65.9H480c17.6 0 32-14.4 32-32v-192c0-17.6-10.2-42.2-22.6-54.7' fill='url(#dk)'/></svg>`;
+
   const STYLE = `
     .m3boot { position: fixed; inset: 0; z-index: 2147483600; background: #888888; cursor: default; overflow: hidden; }
     .m3boot.s3 { background: #9999c8; }
     .m3boot .happy { position: absolute; width: 21px; height: 26px; background: url("${DIR}boot-happy.png?v=1") 0 0 / 21px 26px; image-rendering: pixelated; }
-    .m3boot .box { position: absolute; width: ${BOX_W}px; height: ${BOX_H}px; background: 0 0 / ${BOX_W}px ${BOX_H}px no-repeat; image-rendering: pixelated; }
-    .m3boot .box.welcome { background-image: url("${DIR}boot-welcome.png?v=1"); }
-    .m3boot .box.starting { background-image: url("${DIR}boot-starting.png?v=1"); }
+    .m3boot .box { position: absolute; width: ${BOX_W}px; height: ${BOX_H}px; background: ${boxArt()} 0 0 / ${BOX_W}px ${BOX_H}px no-repeat; image-rendering: pixelated; }
+    /* Logo where the face logo was: 84x84, centered at x 168, from y 40 */
+    .m3boot .logo { position: absolute; left: 126px; top: 40px; width: 84px; height: 84px; }
+    .m3boot .logo svg { display: block; width: 84px; height: 84px; }
+    /* Status line ("Welcome to HA OS 9" / "Starting Up…"), live text, baseline 224px down the box */
+    .m3boot .msg { position: absolute; left: 0; width: 334px; text-align: center; white-space: nowrap; color: #000;
+      font-family: 'RetroBoot System', Charcoal, Chicago, Geneva, sans-serif; font-size: 12px; -webkit-font-smoothing: none; font-smooth: never; }
+    /* Title ("HA OS 9") drawn as live text where the original logo text was */
+    .m3boot .ttl { position: absolute; left: 0; width: 334px; text-align: center; white-space: nowrap; color: #000;
+      font-family: 'EB Garamond', Garamond, 'Times New Roman', Times, serif; font-weight: 400; letter-spacing: -0.02em; }
     .m3boot .bar { position: absolute; left: 104px; top: 232px; width: 130px; height: 11px; image-rendering: pixelated; }
     .m3boot .ext { position: absolute; left: 0; bottom: 6px; height: 26px; width: 292px; background: url("${DIR}boot-extensions.png?v=1") 0 0 / 292px 26px no-repeat;
       image-rendering: pixelated; clip-path: inset(0 100% 0 0); }
-    /* Fallback without the art files */
-    .m3boot .box.plain { background: #dddddd; border: 1px solid #000; box-sizing: border-box; }
-    .m3boot .box.plain .panel { position: absolute; left: 26px; top: 20px; width: 284px; height: 180px; box-sizing: border-box; background: #fff; border: 1px solid #000;
-      display: flex; align-items: center; justify-content: center; font: 400 44px/1 'Times New Roman', Times, serif; }
-    .m3boot .box.plain .msg { position: absolute; left: 0; right: 0; top: 214px; text-align: center; font: 12px/14px 'RetroBoot System', Charcoal, Geneva, sans-serif; }
   `;
 
   let artOk = null;
   const checkArt = () => new Promise((res) => {
     if (artOk !== null) return res(artOk);
-    const i = new Image(); i.onload = () => res(artOk = true); i.onerror = () => res(artOk = false); i.src = DIR + "boot-welcome.png?v=1";
+    const i = new Image(); i.onload = () => res(artOk = true); i.onerror = () => res(artOk = false); i.src = DIR + "boot-happy.png?v=1";
   });
   const themeOn = () => getComputedStyle(document.documentElement).getPropertyValue("--m3-titlebar").trim() === "1";
   const dashOf = () => location.pathname.split("/").filter(Boolean)[0] || "";
+
+  // Title text: capitals 40px tall with their baseline 180px down the box, centered at x 167
+  // (where the original logo text sat). Sized from the font's own metrics once it has loaded.
+  const TITLE = "HA OS 9", WELCOME = "Welcome to HA OS 9", STARTING = "Starting Up…", FONT = "'EB Garamond', Garamond, 'Times New Roman', Times, serif";
+  let titleFit = null;
+  async function fitTitle() {
+    if (titleFit) return titleFit;
+    if (!document.querySelector("link[data-m3boot-font]")) {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.m3bootFont = "1";
+      l.href = "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&display=swap"; document.head.appendChild(l);
+    }
+    try { await Promise.race([Promise.all([document.fonts.load(`100px 'EB Garamond'`), document.fonts.load("12px 'RetroBoot System'")]), new Promise((r) => setTimeout(r, 800))]); } catch (e) { /* ignore */ }
+    const c = document.createElement("canvas").getContext("2d");
+    c.font = `100px ${FONT}`;
+    const m = c.measureText("H");
+    const cap = m.actualBoundingBoxAscent || 66, asc = m.fontBoundingBoxAscent || 90, desc = m.fontBoundingBoxDescent || 25;
+    const fs = Math.round((40 / cap) * 100 * 10) / 10, k = fs / 100;
+    const top = 180 - ((fs - (asc + desc) * k) / 2 + asc * k);
+    // Status line: 12px RetroBoot System with its baseline at 224px.
+    c.font = "12px 'RetroBoot System', Charcoal, Geneva, sans-serif";
+    const sm = c.measureText("S"), sa = sm.fontBoundingBoxAscent || 12, sd = sm.fontBoundingBoxDescent || 4;
+    return (titleFit = { fs, top: Math.round(top), msgTop: 224 - sa, msgLh: sa + sd });
+  }
 
   let playing = null;
   async function play() {
@@ -71,7 +116,7 @@
     const st = document.createElement("style"); st.textContent = STYLE;
     const el = document.createElement("div"); el.className = "m3boot";
     document.body.append(st, el);
-    const art = await checkArt();
+    const [art, fit] = await Promise.all([checkArt(), fitTitle()]);
     const timers = [];
     let raf = 0;
     const done = () => {
@@ -84,10 +129,13 @@
     window.addEventListener("keydown", done, true);
     const vw = window.innerWidth, vh = window.innerHeight;
     const boxAt = (b) => Object.assign(b.style, { left: `${Math.round((vw - BOX_W) / 2)}px`, top: `${Math.max(0, Math.round((vh - BOX_H) * 0.3))}px` });
-    const box = (cls, msg) => {
-      const b = document.createElement("div");
-      if (art) b.className = `box ${cls}`;
-      else { b.className = "box plain"; b.innerHTML = `<div class="panel">Home Assistant</div><div class="msg"></div>`; b.querySelector(".msg").textContent = msg; }
+    const box = (msg) => {
+      const b = document.createElement("div"); b.className = "box";
+      b.innerHTML = `<div class="logo">${LOGO}</div><div class="ttl"></div><div class="msg"></div>`;
+      const t = b.querySelector(".ttl"); t.textContent = TITLE;
+      Object.assign(t.style, { top: `${fit.top}px`, fontSize: `${fit.fs}px`, lineHeight: `${fit.fs}px` });
+      const m = b.querySelector(".msg"); m.textContent = msg;
+      Object.assign(m.style, { top: `${Math.round(fit.msgTop)}px`, lineHeight: `${Math.round(fit.msgLh)}px` });
       boxAt(b); return b;
     };
     // 1. Happy computer
@@ -97,15 +145,15 @@
       el.appendChild(h);
     }
     // 2. Welcome box
-    timers.push(setTimeout(() => { el.replaceChildren(box("welcome", "Welcome to Mac OS")); }, art ? T1 : 300));
+    timers.push(setTimeout(() => { el.replaceChildren(box(WELCOME)); }, art ? T1 : 300));
     // 3. Starting up: desktop color, progress bar, extension icons
     timers.push(setTimeout(() => {
       el.classList.add("s3");
-      const b = box("starting", "Starting Up…");
+      const b = box(STARTING);
       const br = document.createElement("div"); br.className = "bar"; b.appendChild(br);
       const ext = document.createElement("div"); ext.className = "ext";
       el.replaceChildren(b);
-      if (art) el.appendChild(ext); else br.style.top = "236px";
+      if (art) el.appendChild(ext);
       const t0 = performance.now();
       const step = () => {
         const p = Math.min(1, (performance.now() - t0) / T3);

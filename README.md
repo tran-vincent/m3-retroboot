@@ -23,7 +23,7 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Home Assistant HD**: browse your rooms, devices, Applications, Control Panels, Documents and Trash like a classic Mac hard drive.
 - **Apps**: SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler ("Home Assistant System Profiler" in the Apple menu), Sherlock, Network Browser, QuickTime Player, Puzzle and Internet Explorer.
 - **Help Center**: Help → Help Center and Help → Documentation open a Mac OS 9-style help browser window with Back / Forward / Home and Search.
-- **Startup screen**: opening the dashboard plays a Mac OS 9-style startup (happy computer, welcome box, Starting Up… with progress bar and extension icons). Click or press a key to skip.
+- **Startup screen**: opening the dashboard plays a Mac OS 9-style startup (happy computer, then an "HA OS 9" box with the Home Assistant logo, "Welcome to HA OS 9" and Starting Up… with a progress bar and extension icons). Click or press a key to skip.
 - **Desktop icons** down the right edge like Mac OS 9: Home Assistant HD at the top, Trash at the bottom, and aliases to Internet Explorer, Mail, QuickTime Player and Sherlock in between. Click to select, double-click to open, drag to move.
 - **Balloon Help**: Help → Show Balloons describes whatever the mouse rests on; add `balloon:` to any card to write its text.
 - **Cards**: About This Computer, Stickies, Desktop Pictures, Screen Saver (Matrix rain, snow, lights, fireworks), Games, iTunes radio with visualizers, iPod player, classic alert popups.
