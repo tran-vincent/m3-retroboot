@@ -132,6 +132,9 @@ SimpleText documents and Alarm Clock settings are saved to your Home Assistant u
 No card needed (M3 RetroBoot theme only).
 - **Cursors:** the classic black arrow everywhere (text fields keep the I-beam) and a wristwatch while something starts.
 - **Contextual menus:** right-click the desktop (Help, Change Desktop Background…, Show/Hide Balloons, Clean Up, Reload, About This Computer), a card (Help, Hide Window, …), a Finder window (Close Window, Get Info, Add To Favorites, Turn Into Pop-up Window) or a desktop icon (Open). Hold Shift for the browser's own menu.
+  - **Clean Up** puts every desktop icon back in its default spot.
+  - **Reload** is a hard refresh: it re-downloads the dashboard's files under `/local/` and `/hacsfiles/` past the browser cache, then reloads the page (about 1.5 seconds). After editing a card file, still bump its resource's `?v=` number.
+  - The open desktop around the Stickies notes counts as the desktop; right-click a note itself for the Stickies window menu.
 - **Favorites:** File → Add To Favorites adds the front window (a room, an app, Control Panels…); Apple → Favorites opens them. Apple → Recent Applications lists the last 10 apps you opened. Both are saved per browser.
 - **Shortcuts:** ⌘/Ctrl-O Open, ⌘W Close Window, ⌘I Get Info, ⌘F Find (Sherlock), ⌘? Documentation.
 
@@ -142,7 +145,7 @@ Drag a Finder window by its title bar to the bottom edge of the screen and it tu
 No card needed. Opening the dashboard (page load, or arriving from another dashboard or page) plays a Mac OS 9-style startup: happy computer, the "HA OS 9" box with the Home Assistant logo and "Welcome to HA OS 9", then Starting Up… with a progress bar and extension icons. Changing views inside the dashboard doesn't replay it. Click or press a key to skip. Which dashboards play it is set by `DASHBOARDS` at the top of the file (default `mac-os-9`).
 
 ## Desktop icons — `platinum-desktop-icons.js`
-No card needed. With the M3 RetroBoot theme (or `m3-desktop-icons: "1"` in a theme) and a screen at least 700px wide, icons appear down the right edge: Home Assistant HD, Browse the Internet (Internet Explorer), Mail (your mail app via `mailto:`), QuickTime Player, Sherlock 2 and the Trash. Click selects, double-click opens, drag moves (positions are remembered per browser; run `__m3DesktopIconsReset()` in the browser console to put them back). The dashboard keeps a 112px right margin for them.
+No card needed. With the M3 RetroBoot theme (or `m3-desktop-icons: "1"` in a theme) and a screen at least 700px wide, icons appear down the right edge: Home Assistant HD, Browse the Internet (Internet Explorer), Mail (your mail app via `mailto:`), QuickTime Player, Sherlock 2 and the Trash. Click selects, double-click opens, drag moves (positions are remembered per browser; right-click the desktop and choose **Clean Up** to put them back). The dashboard keeps a 112px right margin for them.
 
 ## Balloon Help — `platinum-balloons.js`
 **Help → Show Balloons** shows a Mac OS 9-style help balloon for whatever the mouse rests on (**Hide Balloons** turns it off). To write a card's balloon yourself, add a `balloon` line to that card:
