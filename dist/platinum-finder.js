@@ -68,6 +68,18 @@
       display: flex; flex-direction: column;
     }
     .w.shaded { height: 20px !important; padding: 0; overflow: hidden; }
+    /* Pop-up windows (drag a window's title bar to the bottom of the screen): the window
+       hides behind a tab on the bottom edge and slides up when the tab is clicked. */
+    .w.popw { transition: top 0.15s steps(5); }
+    .w.popw:not(.popopen) { visibility: hidden; }
+    .ptab { position: fixed; bottom: 0; height: 20px; box-sizing: border-box; padding: 0 14px; pointer-events: auto;
+      display: flex; align-items: center; gap: 4px; white-space: nowrap; cursor: default; touch-action: none;
+      background: linear-gradient(#fff, #fff) 1px 1px / calc(100% - 3px) 1px no-repeat, linear-gradient(#fff, #fff) 1px 1px / 1px 100% no-repeat,
+        linear-gradient(#999, #999) calc(100% - 2px) 2px / 1px 100% no-repeat, #dddddd;
+      border: 1px solid #000; border-bottom: 0; border-radius: 5px 5px 0 0; box-shadow: 1px 0 0 #000;
+      font: 14px/16px ${FONT}; color: #000; user-select: none; -webkit-user-select: none; }
+    .ptab.on { background: ${bar(2)}; }
+    .ptab i { flex: none; width: 16px; height: 16px; background: center / 16px 16px no-repeat; }
     .w.shaded > :not(.tb) { display: none; }
     .tb { position: absolute; top: 1px; left: 1px; right: 1px; height: 17px; background: ${bar(2)}; cursor: default; touch-action: none; }
     .w:not(.front) .tb { background: #dddddd; }
@@ -257,19 +269,22 @@
     if (spec.noSize) el.querySelector(".zoomb").style.display = "none";
     else el.querySelector(".zoomb").addEventListener("click", zoomBox);
     tb.addEventListener("dblclick", shade);
-    const drag = (target, onMove) => target.addEventListener("pointerdown", (e) => {
+    const drag = (target, onMove, onUp) => target.addEventListener("pointerdown", (e) => {
       if (e.target.classList.contains("hit")) return;
       e.preventDefault(); front(win);
       const sx = e.clientX, sy = e.clientY, r = el.getBoundingClientRect();
       target.setPointerCapture(e.pointerId);
       const mv = (ev) => onMove(ev.clientX - sx, ev.clientY - sy, r);
-      const up = () => { target.removeEventListener("pointermove", mv); target.removeEventListener("pointerup", up); target.removeEventListener("pointercancel", up); };
+      const up = (ev) => {
+        target.removeEventListener("pointermove", mv); target.removeEventListener("pointerup", up); target.removeEventListener("pointercancel", up);
+        if (onUp && ev.type === "pointerup") onUp(ev);
+      };
       target.addEventListener("pointermove", mv); target.addEventListener("pointerup", up); target.addEventListener("pointercancel", up);
     });
     drag(tb, (dx, dy, r) => {
       el.style.left = `${Math.round(Math.min(window.innerWidth - 40, Math.max(-r.width + 60, r.left + dx)))}px`;
       el.style.top = `${Math.round(Math.min(window.innerHeight - 20, Math.max(76, r.top + dy)))}px`;
-    });
+    }, (ev) => { if (!win.pop && ev.clientY >= window.innerHeight - 10) makePopup(win); });
     drag(size, (dx, dy, r) => {
       win.prev = null;
       el.style.width = `${Math.round(Math.max(200, r.width + dx))}px`;
@@ -277,6 +292,7 @@
     });
     el.addEventListener("pointerdown", () => front(win), true);
     wins.set(spec.key, win);
+    if (/^app:/.test(spec.key)) noteRecent(spec.key.slice(4));
     el.style.visibility = "hidden";
     layer.appendChild(el);
     front(win);
@@ -288,6 +304,7 @@
 
   function closeWindow(win) {
     if (!win) return;
+    if (win.pop) win.pop.tab.remove();
     win.el.remove();
     wins.delete(win.key);
     if (win.spec.onClose) try { win.spec.onClose(); } catch (e) { /* ignore */ }
@@ -296,6 +313,84 @@
     if (rest[0]) front(rest[0]);
   }
   const frontWin = () => [...wins.values()].find((w) => w.el.classList.contains("front"));
+
+  // ---- Pop-up windows ----------------------------------------------------------------------------
+  function findStrip(node = document, depth = 0) {
+    if (depth > 8 || !node) return null;
+    const r = node.querySelector && node.querySelector(".m3cs");
+    if (r) return r;
+    for (const e of node.querySelectorAll ? node.querySelectorAll("*") : []) if (e.shadowRoot) { const x = findStrip(e.shadowRoot, depth + 1); if (x) return x; }
+    return null;
+  }
+  function placeTab(win) {
+    const tab = win.pop.tab, vw = window.innerWidth;
+    const left = Math.max(0, Math.min(vw - tab.offsetWidth - 2, parseInt(win.el.style.left, 10) + 24));
+    tab.style.left = `${left}px`;
+    // Sit above the Control Strip where they would overlap.
+    const cs = findStrip(), r = cs && cs.getBoundingClientRect();
+    const over = r && r.width && left < r.right && left + tab.offsetWidth > r.left;
+    tab.style.bottom = over ? `${Math.round(window.innerHeight - r.top)}px` : "0px";
+  }
+  function popOpen(win, open) {
+    const el = win.el, tab = win.pop.tab;
+    el.classList.remove("shaded");
+    if (open) {
+      const tb = tab.getBoundingClientRect();
+      el.style.top = `${Math.round(window.innerHeight)}px`;
+      el.classList.add("popopen"); tab.classList.add("on"); front(win);
+      requestAnimationFrame(() => { el.style.top = `${Math.max(20, Math.round(tb.top - el.offsetHeight))}px`; });
+    } else {
+      el.classList.remove("popopen"); tab.classList.remove("on");
+    }
+  }
+  function makePopup(win) {
+    if (win.pop) return;
+    const el = win.el;
+    el.classList.add("popw"); el.classList.remove("shaded");
+    const tab = document.createElement("div"); tab.className = "ptab";
+    tab.dataset.balloon = "This is a pop-up window. Click its tab to open or close it. Drag the tab up to make it a standard window again.";
+    tab.innerHTML = `<i></i><span></span>`;
+    tab.querySelector("span").textContent = el.querySelector(".tt").textContent;
+    const ti = el.querySelector(".ttl i"), ic = tab.querySelector("i");
+    if (ti.style.backgroundImage && ti.style.display !== "none") ic.style.backgroundImage = ti.style.backgroundImage; else ic.style.display = "none";
+    layer.appendChild(tab);
+    win.pop = { tab };
+    placeTab(win);
+    let start = null;
+    tab.addEventListener("pointerdown", (e) => { e.preventDefault(); start = { x: e.clientX, y: e.clientY }; tab.setPointerCapture(e.pointerId); });
+    tab.addEventListener("pointerup", (e) => {
+      if (!start) return;
+      const dy = start.y - e.clientY; start = null;
+      if (dy > 30) { unPopup(win, e.clientX, e.clientY); return; }
+      popOpen(win, !el.classList.contains("popopen"));
+    });
+  }
+  function unPopup(win, x, y) {
+    if (!win.pop) return;
+    const el = win.el;
+    win.pop.tab.remove(); win.pop = null;
+    el.classList.remove("popw", "popopen");
+    if (x != null) { el.style.left = `${Math.round(Math.max(0, x - 40))}px`; el.style.top = `${Math.round(Math.max(76, y - 8))}px`; }
+    else el.style.top = `${Math.max(76, Math.round(window.innerHeight - el.offsetHeight - 60))}px`;
+    front(win);
+  }
+  // Clicking outside an open pop-up window slides it back down.
+  window.addEventListener("pointerdown", (e) => {
+    const path = e.composedPath();
+    for (const w of wins.values()) {
+      if (w.pop && w.el.classList.contains("popopen") && !path.includes(w.el) && !path.includes(w.pop.tab)) popOpen(w, false);
+    }
+  }, true);
+  window.addEventListener("resize", () => { for (const w of wins.values()) if (w.pop) placeTab(w); });
+
+  // ---- Recent applications (Apple menu > Recent Applications) -----------------------------------
+  const RECENT_KEY = "m3-recent-apps";
+  const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; } };
+  function noteRecent(id) {
+    const list = [id, ...recent().filter((x) => x !== id)].slice(0, 10);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+    window.dispatchEvent(new Event("m3-recent-changed"));
+  }
 
   // ---- Selection (shared with the HD card) ------------------------------------------------------
   let sel = null; // { type: 'entity'|'area'|'panel'|'folder', id, win }
@@ -752,6 +847,11 @@
     close: (key) => closeWindow(wins.get(key)),
     isOpen: (key) => wins.has(key),
     frontKey: () => { const w = frontWin(); return w ? w.key : null; },
+    frontTitle: () => { const w = frontWin(); return w ? w.el.querySelector(".tt").textContent : null; },
+    keyOf: (el) => { for (const w of wins.values()) if (w.el === el) return w.key; return null; },
+    popup: (key, on) => { const w = wins.get(key); if (!w) return; if (on === false || (on == null && w.pop)) unPopup(w); else makePopup(w); },
+    isPopup: (key) => !!(wins.get(key) && wins.get(key).pop),
+    recent: () => recent().filter((id) => apps[id]).map((id) => ({ id, name: apps[id].name, icon: apps[id].icon, color: apps[id].color, os9: apps[id].os9 })),
     addStyle: (css) => { const st = document.createElement("style"); st.textContent = css; root.appendChild(st); },
     os9ok: () => os9ok,
     hass: hassNow,

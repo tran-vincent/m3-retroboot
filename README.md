@@ -24,6 +24,8 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Apps**: SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler ("Home Assistant System Profiler" in the Apple menu), Sherlock, Network Browser, QuickTime Player, Puzzle and Internet Explorer.
 - **Help Center**: Help → Help Center and Help → Documentation open a Mac OS 9-style help browser window with Back / Forward / Home and Search.
 - **Startup screen**: opening the dashboard plays a Mac OS 9-style startup (happy computer, then an "HA OS 9" box with the Home Assistant logo, "Welcome to HA OS 9" and Starting Up… with a progress bar and extension icons). Click or press a key to skip.
+- **Desktop extras**: the classic arrow and wristwatch cursors; Mac OS 9 right-click menus on the desktop, cards, windows and icons; File → Add To Favorites with a working Apple → Favorites submenu; Apple → Recent Applications; ⌘O ⌘W ⌘I ⌘F ⌘? shortcuts.
+- **Pop-up windows**: drag a Finder window's title bar to the bottom of the screen and it becomes a tab you click to slide it open.
 - **Desktop icons** down the right edge like Mac OS 9: Home Assistant HD at the top, Trash at the bottom, and aliases to Internet Explorer, Mail, QuickTime Player and Sherlock in between. Click to select, double-click to open, drag to move.
 - **Balloon Help**: Help → Show Balloons describes whatever the mouse rests on; add `balloon:` to any card to write its text.
 - **Cards**: About This Computer, Stickies, Desktop Pictures, Screen Saver (Matrix rain, snow, lights, fireworks), Games, iTunes radio with visualizers, iPod player, classic alert popups.
@@ -87,6 +89,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-help-center.js` | Help Center window for Help → Help Center / Documentation | — |
 | `platinum-balloons.js` | Balloon help: Help → Show Balloons describes what you point at | — |
 | `platinum-startup.js` | Mac OS 9 startup sequence when you open the dashboard | — |
+| `platinum-desktop-extras.js` | Classic cursors, right-click contextual menus, Favorites, ⌘? / ⌘F shortcuts | — |
 | `platinum-desktop-icons.js` | Desktop icons down the right edge: Home Assistant HD, Browse the Internet, Mail, QuickTime Player, Sherlock 2, Trash | — |
 
 Card options: [docs/cards.md](docs/cards.md).

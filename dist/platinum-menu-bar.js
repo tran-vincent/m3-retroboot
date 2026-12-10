@@ -36,7 +36,7 @@
   )}")`;
 
   const MENUS = {
-    File: ["New Folder", "Open", "Print", "Move To Trash", "-", "Close Window", "-", "Get Info", "Duplicate", "Make Alias", "-", "Find…"],
+    File: ["New Folder", "Open", "Print", "Move To Trash", "-", "Close Window", "-", "Get Info", "Duplicate", "Make Alias", "Add To Favorites", "-", "Find…"],
     Edit: ["Undo", "-", "Cut", "Copy", "Paste", "Clear", "Select All", "-", "Show Clipboard", "-", "Preferences…"],
     // Special and Help match the user's Mac OS 9 screenshots (Dec 10, 2026).
     Special: ["Empty Trash…", "-", "Eject", "Erase Disk…", "-", "Sleep", "Restart", "Shut Down"],
@@ -45,7 +45,7 @@
   // System menu items after "About This Computer" (look-only).
   // `app` items open a Retro Apps window (when that resource is loaded).
   // Keyboard shortcuts shown at the right of a menu item, as on Mac OS 9.
-  const MENU_KEYS = { Eject: "⌘E", Documentation: "⌘?" };
+  const MENU_KEYS = { Open: "⌘O", "Close Window": "⌘W", "Get Info": "⌘I", "Find…": "⌘F", Eject: "⌘E", Documentation: "⌘?" };
   const SYSTEM_ITEMS = [
     { label: "Home Assistant System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler", os9: "menu-system-profiler" },
     { label: "Alarm Clock", icon: "mdi:alarm", color: "#c0392b", app: "alarm" },
@@ -187,6 +187,8 @@
       display: inline-flex; --mdc-icon-size: 16px;
     }
     .m3mb .item.sub { padding-right: 28px; }
+    .m3mb .menu.subm { left: calc(100% - 3px); }
+    .m3mb .item.hot { background: ${HILITE}; color: #ffffff; }
     .m3mb .item.ic i.os9 { position: absolute; left: 18px; top: 1px; width: 16px; height: 16px; background: center / 16px 16px no-repeat; }
     .m3mb .item.sub::after {
       content: ""; position: absolute; right: 11px; top: 3px; width: 6px; height: 11px;
@@ -345,6 +347,28 @@
         it.prepend(ic);
       }
       if (opts.go && !opts.off) it.addEventListener("click", (e) => { e.stopPropagation(); closeMenus(bar); opts.go(); });
+      // Submenus (Favorites, Recent Applications): open to the right while hovered.
+      if (opts.subItems) it.classList.remove("plain");
+      it.addEventListener("pointerenter", () => {
+        menu.querySelectorAll(":scope > .menu.subm").forEach((m) => m.remove());
+        menu.querySelectorAll(":scope > .item.hot").forEach((m) => m.classList.remove("hot"));
+        if (!opts.subItems) return;
+        const list = opts.subItems();
+        const sm = document.createElement("div"); sm.className = "menu subm";
+        sm.style.top = `${it.offsetTop - 2}px`;
+        const subAdd = (o) => {
+          const si = document.createElement("div");
+          si.className = "item" + (o.off ? " off" : "") + (o.icon || o.os9 ? " ic" : "");
+          si.textContent = o.label;
+          if (o.os9 && os9ok) { const oi = document.createElement("i"); oi.className = "os9"; oi.style.backgroundImage = `url("${OS9_DIR}${o.os9}.png?v=1")`; si.prepend(oi); }
+          else if (o.icon) { const ic = document.createElement("ha-icon"); ic.setAttribute("icon", o.icon); ic.icon = o.icon; ic.style.color = o.color || "#000"; si.prepend(ic); }
+          if (o.go && !o.off) si.addEventListener("click", (e) => { e.stopPropagation(); closeMenus(bar); o.go(); });
+          sm.appendChild(si);
+        };
+        (list.length ? list : [{ label: opts.empty || "(none)", off: true }]).forEach(subAdd);
+        menu.appendChild(sm); it.classList.add("hot");
+        requestAnimationFrame(() => { const w = sm.getBoundingClientRect().width; if (w) { sm.style.boxSizing = "border-box"; sm.style.width = Math.ceil(w) + "px"; } });
+      });
       menu.appendChild(it);
     };
     if (name === "App") {
@@ -408,6 +432,10 @@
         else if (s.label === "Who's Home") add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => openPresence(root) });
         else if (s.app && window.__m3Finder && window.__m3Finder.apps && window.__m3Finder.apps[s.app]) add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => window.__m3Finder.launch(s.app) });
         else if (s.label === "Control Panels" && window.__m3Finder) add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "control-panels" } })) });
+        else if (s.label === "Recent Applications" && window.__m3Finder && window.__m3Finder.recent) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No recent applications",
+          subItems: () => window.__m3Finder.recent().map((a) => ({ label: a.name, icon: a.icon, color: a.color, os9: a.os9, go: () => window.__m3Finder.launch(a.id) })) });
+        else if (s.label === "Favorites" && window.__m3Desk) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No favorites yet",
+          subItems: () => window.__m3Desk.favorites().map((f) => ({ label: f.name, icon: f.icon, os9: f.os9, go: () => window.__m3Desk.openFavorite(f) })) });
         else add(s.label, { plain: true, icon: s.icon, color: s.color, sub: s.sub, os9: s.os9 });
       }
     } else if (name === "View") {
@@ -433,6 +461,12 @@
           add(B.on ? "Hide Balloons" : "Show Balloons", { go: () => B.toggle() });
           continue;
         }
+        if (label === "Add To Favorites") {
+          const D = window.__m3Desk;
+          add(label, D && D.canFavorite() ? { go: () => D.addFavorite() } : { off: true });
+          continue;
+        }
+        if (label === "Find…" && F && F.apps && F.apps.sherlock) { add(label, { go: () => F.launch("sherlock") }); continue; }
         if (F && F.has && F.has(label)) { add(label, F.can(label) ? { go: () => F.run(label) } : { off: true }); continue; }
         add(label, act[label] ? { go: act[label] } : { off: true });
       }

@@ -128,6 +128,16 @@ These load from Resources and apply themselves:
 
 SimpleText documents and Alarm Clock settings are saved to your Home Assistant user profile. Most other settings (favorites, volume, screen saver delay) are saved per browser.
 
+## Desktop extras — `platinum-desktop-extras.js`
+No card needed (M3 RetroBoot theme only).
+- **Cursors:** the classic black arrow everywhere (text fields keep the I-beam) and a wristwatch while something starts.
+- **Contextual menus:** right-click the desktop (Help, Change Desktop Background…, Show/Hide Balloons, Clean Up, About This Computer), a card (Help, Hide Window, …), a Finder window (Close Window, Get Info, Add To Favorites, Turn Into Pop-up Window) or a desktop icon (Open). Hold Shift for the browser's own menu.
+- **Favorites:** File → Add To Favorites adds the front window (a room, an app, Control Panels…); Apple → Favorites opens them. Apple → Recent Applications lists the last 10 apps you opened. Both are saved per browser.
+- **Shortcuts:** ⌘/Ctrl-O Open, ⌘W Close Window, ⌘I Get Info, ⌘F Find (Sherlock), ⌘? Documentation.
+
+## Pop-up windows — `platinum-finder.js`
+Drag a Finder window by its title bar to the bottom edge of the screen and it turns into a tab there. Click the tab to slide the window up; click anywhere else to slide it back. Drag the tab up to make it a normal window again (or use its right-click menu).
+
 ## Startup screen — `platinum-startup.js`
 No card needed. Opening the dashboard (page load, or arriving from another dashboard or page) plays a Mac OS 9-style startup: happy computer, the "HA OS 9" box with the Home Assistant logo and "Welcome to HA OS 9", then Starting Up… with a progress bar and extension icons. Changing views inside the dashboard doesn't replay it. Click or press a key to skip. Which dashboards play it is set by `DASHBOARDS` at the top of the file (default `mac-os-9`).
 
