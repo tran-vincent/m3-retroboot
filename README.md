@@ -75,7 +75,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-terminal-text.js` | Terminal-style text effect | — |
 | `platinum-title-bars.js` | Platinum title bars with close / zoom / collapse boxes | — |
 | `platinum-details.js` | Small Mac OS 9 touches (scrollbars, checkboxes, disclosure triangles) | — |
-| `platinum-menu-bar.js` | The top menu bar | — |
+| `platinum-menu-bar.js` | The top menu bar (click the clock for the date) | — |
 | `platinum-control-strip.js` | The bottom Control Strip | — |
 | `platinum-stickies-card.js` | Stickies notes from a to-do list | `custom:platinum-stickies-card` |
 | `platinum-screensaver-card.js` | Screen saver and live desktop effects | `custom:platinum-screensaver-card` |
@@ -87,7 +87,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-hd-card.js` | Home Assistant HD | `custom:platinum-hd-card` |
 | `platinum-browser-view-card.js` | Internet Explorer as a full view | `custom:platinum-browser-view-card` |
 | `platinum-ipod-card.js` | iPod-style media player | `custom:platinum-ipod-card` |
-| `platinum-finder.js` | Finder window engine (windows, Get Info, Trash) | — |
+| `platinum-finder.js` | Finder window engine (windows, Get Info, Trash, Control Panels) | — |
 | `platinum-apps.js` | The Applications folder apps | — |
 | `platinum-browser.js` | Internet Explorer app | — |
 | `platinum-help-center.js` | Help Center window for Help → Help Center / Documentation | — |
@@ -106,6 +106,8 @@ Most of this is just on-screen fun, but a few things control real devices:
 
 - Double-clicking a device inside a room folder toggles that light or switch, or activates that scene.
 - Control Panels → Monitors & Sound, QuickTime Player, the iPod card, and the Control Strip's Sound module change your speakers' volume and playback.
+- When the Chooser is set to a speaker, pressing Play in iTunes plays the station on that speaker (Stop stops it). Picking a speaker in the Chooser by itself changes nothing.
+- **Dismiss** in a notification alert removes that notification from Home Assistant.
 
 ## Credits
 
