@@ -147,21 +147,47 @@
     )}")`;
   const ARROW_L = svg(11, 11, "<path d='M0.5 5.5 L5.5 0.5 L5.5 3.5 L10.5 3.5 L10.5 7.5 L5.5 7.5 L5.5 10.5 Z' fill='#dddddd' stroke='#555555'/>");
   const ARROW_R = svg(11, 11, "<path d='M10.5 5.5 L5.5 0.5 L5.5 3.5 L0.5 3.5 L0.5 7.5 L5.5 7.5 L5.5 10.5 Z' fill='#dddddd' stroke='#555555'/>");
-  // End tab: gray body with a dotted grip and a handle, right edge angled in.
-  const TAB = svg(15, H,
-    `<path d='M0 0 H10 L14 4 V${H - 5} L10 ${H - 1} H0 Z' fill='#000'/>` +
-    `<path d='M1 1 H9.6 L13 4.4 V${H - 5.4} L9.6 ${H - 2} H1 Z' fill='#cccccc'/>` +
-    `<rect x='1' y='1' width='8' height='1' fill='#fff'/><rect x='1' y='1' width='1' height='${H - 3}' fill='#fff'/>` +
-    `<rect x='1' y='${H - 3}' width='9' height='1' fill='#888'/>` +
-    Array.from({ length: 6 }, (_, i) => `<rect x='3' y='${4 + i * 3}' width='1' height='1' fill='#555'/><rect x='4' y='${5 + i * 3}' width='1' height='1' fill='#fff'/>`).join("") +
-    `<path d='M7.5 6.5 H9.5 Q11.5 6.5 11.5 8.5 V${H - 9.5} Q11.5 ${H - 7.5} 9.5 ${H - 7.5} H7.5 Z' fill='#fff' stroke='#000'/>`);
-
+  // End tab, drawn pixel for pixel from a Mac OS 9 Control Strip: #ccc body with a
+  // white top/left highlight and #888/#444 bottom shading, a 2px black edge that
+  // angles in at the top and bottom right, two staggered columns of grip dots, and
+  // a small white "D" handle. Column 0 is the left black line (the strip's own 1px
+  // black padding makes it 2px, as on the original).
+  const TAB_W = 17;
+  const TAB = (() => {
+    const r = [];
+    const put = (x, y, c, w = 1) => { if (w > 0) r.push(`<rect x='${x}' y='${y}' width='${w}' height='1' fill='${c}'/>`); };
+    for (let y = 0; y < H; y++) {
+      if (y === 0 || y === H - 1) { put(0, y, "#000", 9); continue; }
+      const k = Math.min(y, H - 1 - y);          // rows from the nearer outline
+      const angled = k <= 8;
+      const e = angled ? 7 + k : 16;             // left pixel of the black edge
+      put(0, y, "#000");
+      put(1, y, y === H - 2 ? "#888" : "#ccc");
+      put(2, y, "#ccc", e - 2);
+      put(e, y, "#000", angled ? 2 : 1);
+      if (!angled) put(15, y, "#888");           // shadow inside the straight edge
+      if (y === 2) put(2, y, "#fff", e - 2);      // top highlight
+      if (y >= 2 && y <= H - 4) put(2, y, "#fff"); // left highlight
+      if (y === H - 3) put(2, y, "#888", e - 2);   // bottom shading
+      if (y === H - 2) put(2, y, "#444", e - 2);
+      // grip: staggered dot pairs, period 4
+      if (y >= 4 && y <= H - 7 && (y - 4) % 4 === 0) put(3, y, "#fff");
+      if (y >= 5 && y <= H - 6 && (y - 5) % 4 === 0) put(4, y, "#555");
+      if (y >= 6 && y <= H - 9 && (y - 6) % 4 === 0) put(6, y, "#fff");
+      if (y >= 7 && y <= H - 8 && (y - 7) % 4 === 0) put(7, y, "#555");
+      // "D" handle
+      if (y === 7 || y === H - 8) put(10, y, "#000", 2);
+      else if (y === 8 || y === H - 9) { put(10, y, "#000"); put(11, y, "#fff"); put(12, y, "#000"); }
+      else if (y > 8 && y < H - 9) { put(10, y, "#000"); put(11, y, "#fff", 2); put(13, y, "#000"); }
+    }
+    return svg(TAB_W, H, r.join(""));
+  })();
 
   const STYLE = `
     .m3cs {
       position: fixed;
       left: var(--m3cs-left, 0px);
-      bottom: 6px;
+      bottom: 0;
       z-index: 6;
       display: flex;
       align-items: stretch;
@@ -241,9 +267,9 @@
     .m3cs .pop .ln { height: 6px; background: linear-gradient(transparent 2px, #888888 2px 3px, #ffffff 3px 4px, transparent 4px); }
     .m3cs .tab {
       flex: none;
-      width: 15px; height: ${H}px;
-      margin-left: -1px;
-      background: ${TAB} 0 0 / 15px ${H}px no-repeat;
+      width: ${TAB_W}px; height: ${H}px;
+      background: ${TAB} 0 0 / ${TAB_W}px ${H}px no-repeat;
+      cursor: pointer;
     }
   `;
 
