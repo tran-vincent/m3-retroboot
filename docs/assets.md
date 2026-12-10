@@ -10,6 +10,9 @@ Apple menu icons (16×16 PNGs, transparent background), used when present: `menu
 ## Desktop icons → `/config/www/os9-icons/`
 Optional 32×32 PNGs with transparent backgrounds: `desktop-hd.png`, `desktop-internet.png`, `desktop-mail.png`, `desktop-quicktime.png`, `desktop-sherlock.png`, `desktop-trash.png` (and `6.png` for a full Trash). Without them the desktop icons use Material icons.
 
+## Startup screen → `/config/www/os9-icons/`
+Optional: `boot-happy.png` (21×26), `boot-welcome.png` and `boot-starting.png` (338×259 welcome boxes, the second without its progress bar) and `boot-extensions.png` (292×26 row of extension icons). Without them the startup shows a plain box.
+
 ## Desktop pictures → `/config/www/wallpapers/`
 JPGs named after the picture, for example `ensemble-grape-mission.jpg`, `3d-capsule.jpg`, `photo-golden-poppy.jpg`.
 - Thumbnails with the same names go in `/config/www/wallpapers/thumbs/`.
