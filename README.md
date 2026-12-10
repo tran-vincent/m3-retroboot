@@ -80,6 +80,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-finder.js` | Finder window engine (windows, Get Info, Trash) | — |
 | `platinum-apps.js` | The Applications folder apps | — |
 | `platinum-browser.js` | Internet Explorer app | — |
+| `platinum-help-center.js` | Help Center window for Help → Help Center / Documentation | — |
 
 Card options: [docs/cards.md](docs/cards.md).
 

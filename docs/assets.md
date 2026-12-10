@@ -23,3 +23,6 @@ Only use fonts whose licenses you're OK with.
 
 ## Menu bar icon → `/config/www/images/system-menu.png`
 A 16×16 icon for the left end of the menu bar. Then uncomment the `m3-menubar-icon` line in `themes/m3_retroboot.yaml`. Without it you get a built-in striped house.
+
+## Help Center artwork → `/config/www/os9-icons/`
+Optional. `help-center-bg.png` (380×380 start-page background) and `help-icon-1.png` … `help-icon-3.png` (16×16 link icons) make the Help Center start page look like the Mac OS 9 original. Without them it shows a simple drawn version.

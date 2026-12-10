@@ -38,13 +38,16 @@
   const MENUS = {
     File: ["New Folder", "Open", "Print", "Move To Trash", "-", "Close Window", "-", "Get Info", "Duplicate", "Make Alias", "-", "Find…"],
     Edit: ["Undo", "-", "Cut", "Copy", "Paste", "Clear", "Select All", "-", "Show Clipboard", "-", "Preferences…"],
-    Special: ["Empty Trash…", "Eject", "Erase Disk…", "-", "Sleep", "Restart", "Shut Down", "-", "Logout"],
-    Help: ["Help Center", "Pre-Release Notes", "Show Balloons"],
+    // Special and Help match the user's Mac OS 9 screenshots (Dec 10, 2026).
+    Special: ["Empty Trash…", "-", "Eject", "Erase Disk…", "-", "Sleep", "Restart", "Shut Down"],
+    Help: ["Help Center", "-", "Show Balloons", "-", "Documentation"],
   };
   // System menu items after "About This Computer" (look-only).
   // `app` items open a Retro Apps window (when that resource is loaded).
+  // Keyboard shortcuts shown at the right of a menu item, as on Mac OS 9.
+  const MENU_KEYS = { Eject: "⌘E", Documentation: "⌘?" };
   const SYSTEM_ITEMS = [
-    { label: "System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler", os9: "menu-system-profiler" },
+    { label: "Home Assistant System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler", os9: "menu-system-profiler" },
     { label: "Alarm Clock", icon: "mdi:alarm", color: "#c0392b", app: "alarm" },
     { label: "Calculator", icon: "mdi:calculator-variant", color: "#555555", app: "calculator", os9: "menu-calculator" },
     { label: "Chooser", icon: "mdi:printer", color: "#5a4fb0", os9: "menu-chooser" },
@@ -189,6 +192,9 @@
       content: ""; position: absolute; right: 11px; top: 3px; width: 6px; height: 11px;
       background: currentColor; -webkit-mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat; mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat;
     }
+    /* Shortcut column (⌘E, ⌘?), right-aligned 14px from the menu edge, as on Mac OS 9 */
+    .m3mb .item.haskb { padding-right: 58px; }
+    .m3mb .item .kb { position: absolute; right: 14px; top: 0; }
     .m3mb .item.check::before { content: "✓"; position: absolute; left: 3px; }
     /* Application menu (right end): right-aligned, check mark left of the icon */
     /* Application menu, measured from Mac OS 9: right edge under the title's right edge,
@@ -291,16 +297,10 @@
   }
   function specialActions(root) {
     return {
-      "Help Center": () => window.open("https://www.home-assistant.io/help/", "_blank", "noopener"),
-      // Opens the UI-only #prerelease popup (Home view); touches no entities.
-      "Pre-Release Notes": () => {
-        const vs = views(root), parts = location.pathname.split("/").filter(Boolean), base = parts[0] || "lovelace";
-        const i = vs.findIndex((v) => [...(v.cards || []), ...((v.sections || []).flatMap((s) => s.cards || []))].some((c) => c && c.type === "custom:m3-popup-card" && c.hash === "#prerelease"));
-        if (i < 0) return;
-        const p = vs[i].path || String(i), here = parts[1] === p || (!parts[1] && i === 0);
-        const open = () => { if (location.hash === "#prerelease") location.hash = ""; location.hash = "#prerelease"; };
-        if (here) open(); else { navigate(`/${base}/${p}`); setTimeout(open, 700); }
-      },
+      // Both open inside the Help Center window (platinum-help-center.js); new tab without it.
+      "Help Center": () => window.__m3HelpCenter ? window.__m3HelpCenter.open() : window.open("https://www.home-assistant.io/help/", "_blank", "noopener"),
+      // Documentation = the M3 RetroBoot GitHub repository (its README, shown in Help Center).
+      Documentation: () => window.__m3HelpCenter ? window.__m3HelpCenter.open("https://github.com/tran-vincent/m3-retroboot") : window.open("https://github.com/tran-vincent/m3-retroboot", "_blank", "noopener"),
       Sleep: () => window.dispatchEvent(new Event("m3-sleep-now")),
       Restart: () => alertBox({
         icon: CAUTION, title: "Are you sure you want to restart your computer now?",
@@ -332,6 +332,7 @@
       it.className = "item" + (opts.off ? " off" : "") + (opts.check ? " check" : "") +
         (opts.plain ? " plain" : "") + (opts.icon ? " ic" : "") + (opts.sub ? " sub" : "") + (opts.dim ? " dim" : "");
       it.textContent = label;
+      if (MENU_KEYS[label]) { const k = document.createElement("span"); k.className = "kb"; k.textContent = MENU_KEYS[label]; it.appendChild(k); it.classList.add("haskb"); }
       if (opts.os9 && os9ok) {
         const oi = document.createElement("i");
         oi.className = "os9";
