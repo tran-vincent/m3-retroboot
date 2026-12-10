@@ -140,7 +140,11 @@
 
   function itemsFor(path) {
     const f = F();
-    for (const el of path) {
+    // The Stickies card's note area spans the empty desktop around its notes; a
+    // right-click there (not on a note) counts as the desktop.
+    const t0 = path[0], h0 = t0 instanceof Element && t0.getRootNode().host;
+    const onDesk = !!(h0 && h0.localName === "platinum-stickies-card" && t0.classList.contains("desk"));
+    if (!onDesk) for (const el of path) {
       if (!(el instanceof Element)) continue;
       // Desktop icon
       if (el.classList.contains("di") && el.closest && el.closest(".m3desk")) {
@@ -194,7 +198,8 @@
     e.preventDefault();
     showCtx(e.clientX, e.clientY, itemsFor(path));
   }, true);
-  window.addEventListener("pointerdown", closeCtx, true);
+  // Close on a press outside the menu (a press on the menu itself must reach its items).
+  window.addEventListener("pointerdown", (e) => { if (ctxEl && !e.composedPath().includes(ctxEl)) closeCtx(); }, true);
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCtx(); }, true);
   window.addEventListener("blur", closeCtx);
   window.addEventListener("scroll", closeCtx, true);
