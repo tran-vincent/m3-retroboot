@@ -125,3 +125,12 @@ These load from Resources and apply themselves:
 | `digital-rain.js`, `platinum-terminal-text.js` | Matrix rain and terminal text effects |
 
 SimpleText documents and Alarm Clock settings are saved to your Home Assistant user profile. Most other settings (favorites, volume, screen saver delay) are saved per browser.
+
+## Balloon Help — `platinum-balloons.js`
+**Help → Show Balloons** shows a Mac OS 9-style help balloon for whatever the mouse rests on (**Hide Balloons** turns it off). To write a card's balloon yourself, add a `balloon` line to that card:
+```yaml
+type: tile
+entity: cover.garage_door
+balloon: "This is the garage door. Click it to open or close it."
+```
+Cards without one are described automatically: M3 RetroBoot cards and M3 Cards have their own text; Home Assistant's built-in cards are described from their entity (e.g. "This shows Kitchen Light. Click it to turn it on or off.") or title.

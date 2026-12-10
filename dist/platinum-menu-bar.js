@@ -192,8 +192,8 @@
       content: ""; position: absolute; right: 11px; top: 3px; width: 6px; height: 11px;
       background: currentColor; -webkit-mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat; mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat;
     }
-    /* Shortcut column (⌘E, ⌘?), right-aligned 14px from the menu edge, as on Mac OS 9 */
-    .m3mb .item.haskb { padding-right: 58px; }
+    /* Shortcut column (⌘E, ⌘?), as on Mac OS 9: 14px after the label, 14px from the menu edge */
+    .m3mb .item.haskb { padding-right: calc(28px + var(--kbw, 17px)); }
     .m3mb .item .kb { position: absolute; right: 14px; top: 0; }
     .m3mb .item.check::before { content: "✓"; position: absolute; left: 3px; }
     /* Application menu (right end): right-aligned, check mark left of the icon */
@@ -331,7 +331,8 @@
       it.className = "item" + (opts.off ? " off" : "") + (opts.check ? " check" : "") +
         (opts.plain ? " plain" : "") + (opts.icon ? " ic" : "") + (opts.sub ? " sub" : "") + (opts.dim ? " dim" : "");
       it.textContent = label;
-      if (MENU_KEYS[label]) { const k = document.createElement("span"); k.className = "kb"; k.textContent = MENU_KEYS[label]; it.appendChild(k); it.classList.add("haskb"); }
+      if (MENU_KEYS[label]) { const k = document.createElement("span"); k.className = "kb"; k.textContent = MENU_KEYS[label]; it.appendChild(k); it.classList.add("haskb");
+        requestAnimationFrame(() => { const w = k.getBoundingClientRect().width; if (w) it.style.setProperty("--kbw", Math.ceil(w) + "px"); }); }
       if (opts.os9 && os9ok) {
         const oi = document.createElement("i");
         oi.className = "os9";
@@ -426,6 +427,12 @@
       // Trash, Empty Trash…) are enabled from the current selection and open windows.
       const F = window.__m3Finder;
       for (const label of MENUS[name]) {
+        // Balloon help (platinum-balloons.js): the item toggles between Show and Hide Balloons.
+        if (label === "Show Balloons" && window.__m3Balloons) {
+          const B = window.__m3Balloons;
+          add(B.on ? "Hide Balloons" : "Show Balloons", { go: () => B.toggle() });
+          continue;
+        }
         if (F && F.has && F.has(label)) { add(label, F.can(label) ? { go: () => F.run(label) } : { off: true }); continue; }
         add(label, act[label] ? { go: act[label] } : { off: true });
       }

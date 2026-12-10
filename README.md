@@ -81,6 +81,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-apps.js` | The Applications folder apps | — |
 | `platinum-browser.js` | Internet Explorer app | — |
 | `platinum-help-center.js` | Help Center window for Help → Help Center / Documentation | — |
+| `platinum-balloons.js` | Balloon help: Help → Show Balloons describes what you point at | — |
 
 Card options: [docs/cards.md](docs/cards.md).
 
