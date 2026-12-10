@@ -12,7 +12,7 @@
  *   "pocket-media-changed" window event fires when playback changes.
  */
 
-const PMC_VERSION = "1.21.0-classic";
+const PMC_VERSION = "1.21.1-classic";
 const ROW_H = 31;          // px per menu row
 const VISIBLE = 5;         // rows visible on the screen
 const TICK_DEG = 15;       // degrees of wheel rotation per scroll step
@@ -804,7 +804,7 @@ const MINI = {
 };
 
 // Themes the Settings > Theme item cycles through: [class name, label].
-const THEMES = [["ivory", "4th gen"], ["graphite", "iPod Video"], ["gen1", "1st gen"]];
+const THEMES = [["gen1", "1st gen"], ["ivory", "4th gen"], ["graphite", "iPod Video"]];
 
 const STYLE = `
 @font-face {
@@ -1502,7 +1502,7 @@ class PocketMediaCard extends HTMLElement {
     const c = this._config;
     const themes = ["ivory", "graphite", "gen1"];
     const saved = lsGet("theme");
-    const theme = themes.includes(saved) ? saved : themes.includes(c.theme) ? c.theme : "ivory";
+    const theme = themes.includes(saved) ? saved : themes.includes(c.theme) ? c.theme : "gen1";
     this._device.className = `device t-${theme}${c.font === "retroboot" ? " f-rb" : ""}`;
     this._theme = theme;
     this._battPct = null;
