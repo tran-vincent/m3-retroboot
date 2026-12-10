@@ -131,7 +131,7 @@ SimpleText documents and Alarm Clock settings are saved to your Home Assistant u
 ## Desktop extras — `platinum-desktop-extras.js`
 No card needed (M3 RetroBoot theme only).
 - **Cursors:** the classic black arrow everywhere (text fields keep the I-beam) and a wristwatch while something starts.
-- **Contextual menus:** right-click the desktop (Help, Change Desktop Background…, Show/Hide Balloons, Clean Up, About This Computer), a card (Help, Hide Window, …), a Finder window (Close Window, Get Info, Add To Favorites, Turn Into Pop-up Window) or a desktop icon (Open). Hold Shift for the browser's own menu.
+- **Contextual menus:** right-click the desktop (Help, Change Desktop Background…, Show/Hide Balloons, Clean Up, Reload, About This Computer), a card (Help, Hide Window, …), a Finder window (Close Window, Get Info, Add To Favorites, Turn Into Pop-up Window) or a desktop icon (Open). Hold Shift for the browser's own menu.
 - **Favorites:** File → Add To Favorites adds the front window (a room, an app, Control Panels…); Apple → Favorites opens them. Apple → Recent Applications lists the last 10 apps you opened. Both are saved per browser.
 - **Shortcuts:** ⌘/Ctrl-O Open, ⌘W Close Window, ⌘I Get Info, ⌘F Find (Sherlock), ⌘? Documentation.
 

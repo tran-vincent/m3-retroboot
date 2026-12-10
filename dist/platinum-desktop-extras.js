@@ -121,6 +121,19 @@
     m.style.left = `${Math.round(Math.min(x, window.innerWidth - r.width - 2))}px`;
     m.style.top = `${Math.round(Math.min(y, window.innerHeight - r.height - 2))}px`;
   }
+  // Reload like a hard refresh: re-download the dashboard's own files (custom cards, themes'
+  // fonts and images under /local and /hacsfiles) past the browser cache, empty the frontend's
+  // Cache Storage if there is one, then reload the page.
+  async function hardReload() {
+    busy(8000);
+    try {
+      const urls = [...new Set(performance.getEntriesByType("resource").map((e) => e.name)
+        .filter((u) => u.startsWith(location.origin) && /\/(local|hacsfiles)\//.test(u)))];
+      await Promise.race([Promise.all(urls.map((u) => fetch(u, { cache: "reload" }).catch(() => null))), new Promise((r) => setTimeout(r, 6000))]);
+    } catch (e) { /* ignore */ }
+    try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* ignore */ }
+    location.reload();
+  }
   const help = () => (window.__m3HelpCenter ? window.__m3HelpCenter.open() : window.open("https://www.home-assistant.io/help/", "_blank", "noopener"));
   const showCard = (tag) => window.dispatchEvent(new CustomEvent("m3-show-card", { detail: { tag } }));
   const balloonsItem = () => window.__m3Balloons ? [{ label: window.__m3Balloons.on ? "Hide Balloons" : "Show Balloons", go: () => window.__m3Balloons.toggle() }] : [];
@@ -167,6 +180,7 @@
       { label: "Change Desktop Background…", go: () => showCard("platinum-desktop-card") },
       ...balloonsItem(),
       { label: "Clean Up", go: window.__m3DesktopIconsReset ? () => window.__m3DesktopIconsReset() : null },
+      { label: "Reload", go: hardReload },
       "-",
       { label: "About This Computer", go: () => window.dispatchEvent(new Event("m3-about-open")) },
     ];
