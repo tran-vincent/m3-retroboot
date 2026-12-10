@@ -391,7 +391,7 @@
         const on = !!main && shown(main.cell);
         add(label, { icon, color, os9, check: on, dim: !on, off: !main, go: () => hideCells(cs, on) });
       };
-      toggle("Stickies", ["platinum-stickies-card"], "mdi:note-text", "#d4a300");
+      toggle("Stickies", ["platinum-stickies-card"], "mdi:note-text", "#d4a300", "menu-stickies");
       add("-");
       toggle("Games", ["platinum-games-card", "platinum-console-card"], "mdi:gamepad-variant", "#2a8a3a", 44);
       toggle("Screen Saver", ["platinum-screensaver-card"], "mdi:monitor", "#555577", 3);
