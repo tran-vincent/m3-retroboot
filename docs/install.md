@@ -57,7 +57,6 @@ The Resources page only shows up with **Advanced mode** on (your profile page).
    - `calendar.your_calendar`
    - `sensor.your_work_time_sensor`
    - the lights, switches, speakers and scenes in the Rooms and Security views
-   - the EmuPod view's `http://homeassistant.local:8797` (delete that view if you don't run EmuPod)
 
    Cards pointing at entities you don't have show a warning until you fix or remove them.
 

@@ -16,12 +16,14 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 
 ## Features
 
-- **Menu bar** with Apple, File, Edit, View, Special, Help and Application menus that actually work (switch views, Quit All, Show Finder Only, Sleep…).
-- **Control Strip** at the bottom with pop-up modules (screen saver, desktop pictures, sound, iPod).
+- **Menu bar** with Apple, File, Edit, View, Special, Help and Application menus that actually work (switch views, Quit All, Show Finder Only, Sleep…). Special and Help are laid out like Mac OS 9, keyboard shortcuts included.
+- **Control Strip** flush along the bottom of the screen, drawn pixel for pixel like Mac OS 9, with pop-up modules (security, energy saver, desktop, sound, iPod).
 - **Platinum title bars** on every card, with close, zoom and WindowShade collapse boxes.
 - **Finder windows**: draggable, resizable windows for folders, apps and Get Info.
 - **Home Assistant HD**: browse your rooms, devices, Applications, Control Panels, Documents and Trash like a classic Mac hard drive.
-- **Apps**: SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler, Sherlock, Network Browser, QuickTime Player, Puzzle and Internet Explorer.
+- **Apps**: SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler ("Home Assistant System Profiler" in the Apple menu), Sherlock, Network Browser, QuickTime Player, Puzzle and Internet Explorer.
+- **Help Center**: Help → Help Center and Help → Documentation open a Mac OS 9-style help browser window with Back / Forward / Home and Search.
+- **Balloon Help**: Help → Show Balloons describes whatever the mouse rests on; add `balloon:` to any card to write its text.
 - **Cards**: About This Computer, Stickies, Desktop Pictures, Screen Saver (Matrix rain, snow, lights, fireworks), Games, iTunes radio with visualizers, iPod player, classic alert popups.
 
 ## Requirements

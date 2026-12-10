@@ -104,9 +104,9 @@ auto_open: true            # optional
 `platinum-popup-dialog.js` restyles M3 Cards' own `m3-popup-card` as a Mac OS 9 alert. Open one by linking to its `hash`.
 ```yaml
 type: custom:m3-popup-card
-hash: "#prerelease"
-title: "Pre-Release Build: Some features are still under construction."
-message: "M3 RetroBoot (Mac OS 9) for Home Assistant — preview build."
+hash: "#hello"
+title: "Welcome to M3 RetroBoot."
+message: "This is a Mac OS 9-style alert. Open it by linking to #hello."
 cards: []
 ```
 For a Who's Home alert, add `person`, `home_message`, `away_message` and `auto_open`.
@@ -116,11 +116,13 @@ These load from Resources and apply themselves:
 
 | File | What it adds |
 |---|---|
-| `platinum-menu-bar.js` | Menu bar: Apple, Home Assistant (Quit All, Show Finder Only…), File, Edit, View, Special (Sleep, Empty Trash), Help |
+| `platinum-menu-bar.js` | Menu bar: Apple (About This Computer, Home Assistant System Profiler, apps, Control Panels, Stickies), Home Assistant (Quit All, Show Finder Only…), File, Edit, View, Special (Empty Trash…, Eject ⌘E, Erase Disk…, Sleep, Restart, Shut Down), Help (Help Center, Show/Hide Balloons, Documentation ⌘?) |
 | `platinum-control-strip.js` | Control Strip with screen saver, desktop, sound and iPod modules |
 | `platinum-finder.js` | Finder windows, Get Info (⌘I), Trash |
 | `platinum-apps.js` | SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler, Sherlock, Network Browser, QuickTime Player, Puzzle, Control Panels |
 | `platinum-browser.js` | Internet Explorer app |
+| `platinum-help-center.js` | Help Center window (Help → Help Center / Documentation) |
+| `platinum-balloons.js` | Balloon Help (Help → Show Balloons), see below |
 | `platinum-title-bars.js`, `platinum-square-corners.js`, `platinum-details.js` | Platinum window chrome and small OS 9 details |
 | `digital-rain.js`, `platinum-terminal-text.js` | Matrix rain and terminal text effects |
 
