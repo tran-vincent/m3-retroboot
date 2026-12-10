@@ -7,6 +7,9 @@ Numbered PNGs (`1.png`, `2.png`, … up to `91.png`), served as `/local/os9-icon
 
 Apple menu icons (16×16 PNGs, transparent background), used when present: `menu-system-profiler.png`, `menu-calculator.png`, `menu-chooser.png`, `menu-control-panels.png`, `menu-favorites.png`, `menu-key-caps.png`, `menu-network-browser.png`, `menu-recent-applications.png`, `menu-scrapbook.png`, `menu-sherlock.png`, `menu-stickies.png`. Items without one keep a colored icon.
 
+## Desktop icons → `/config/www/os9-icons/`
+Optional 32×32 PNGs with transparent backgrounds: `desktop-hd.png`, `desktop-internet.png`, `desktop-mail.png`, `desktop-quicktime.png`, `desktop-sherlock.png`, `desktop-trash.png` (and `6.png` for a full Trash). Without them the desktop icons use Material icons.
+
 ## Desktop pictures → `/config/www/wallpapers/`
 JPGs named after the picture, for example `ensemble-grape-mission.jpg`, `3d-capsule.jpg`, `photo-golden-poppy.jpg`.
 - Thumbnails with the same names go in `/config/www/wallpapers/thumbs/`.

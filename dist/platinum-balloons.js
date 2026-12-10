@@ -140,6 +140,7 @@
   function describe(path) {
     for (const el of path) {
       if (!(el instanceof Element)) continue;
+      if (el.dataset && el.dataset.balloon) return el.dataset.balloon; // e.g. desktop icons
       const cl = el.classList;
       if (cl.contains("w") && el.querySelector(":scope > .tb .tt")) { // Finder window
         if (!cl.contains("front")) return INACTIVE;

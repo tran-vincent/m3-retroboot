@@ -36,6 +36,7 @@ Don't put them in `/config/www/community/`; that folder belongs to HACS and can 
 | `/local/m3-retroboot/platinum-browser.js?v=1` | JavaScript module |
 | `/local/m3-retroboot/platinum-help-center.js?v=1` | JavaScript module |
 | `/local/m3-retroboot/platinum-balloons.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-desktop-icons.js?v=1` | JavaScript module |
 
 The Resources page only shows up with **Advanced mode** on (your profile page).
 

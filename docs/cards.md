@@ -128,6 +128,9 @@ These load from Resources and apply themselves:
 
 SimpleText documents and Alarm Clock settings are saved to your Home Assistant user profile. Most other settings (favorites, volume, screen saver delay) are saved per browser.
 
+## Desktop icons — `platinum-desktop-icons.js`
+No card needed. With the M3 RetroBoot theme (or `m3-desktop-icons: "1"` in a theme) and a screen at least 700px wide, icons appear down the right edge: Home Assistant HD, Browse the Internet (Internet Explorer), Mail (your mail app via `mailto:`), QuickTime Player, Sherlock 2 and the Trash. Click selects, double-click opens, drag moves (positions are remembered per browser; run `__m3DesktopIconsReset()` in the browser console to put them back). The dashboard keeps a 112px right margin for them.
+
 ## Balloon Help — `platinum-balloons.js`
 **Help → Show Balloons** shows a Mac OS 9-style help balloon for whatever the mouse rests on (**Hide Balloons** turns it off). To write a card's balloon yourself, add a `balloon` line to that card:
 ```yaml

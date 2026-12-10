@@ -23,6 +23,7 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Home Assistant HD**: browse your rooms, devices, Applications, Control Panels, Documents and Trash like a classic Mac hard drive.
 - **Apps**: SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler ("Home Assistant System Profiler" in the Apple menu), Sherlock, Network Browser, QuickTime Player, Puzzle and Internet Explorer.
 - **Help Center**: Help → Help Center and Help → Documentation open a Mac OS 9-style help browser window with Back / Forward / Home and Search.
+- **Desktop icons** down the right edge like Mac OS 9: Home Assistant HD at the top, Trash at the bottom, and aliases to Internet Explorer, Mail, QuickTime Player and Sherlock in between. Click to select, double-click to open, drag to move.
 - **Balloon Help**: Help → Show Balloons describes whatever the mouse rests on; add `balloon:` to any card to write its text.
 - **Cards**: About This Computer, Stickies, Desktop Pictures, Screen Saver (Matrix rain, snow, lights, fireworks), Games, iTunes radio with visualizers, iPod player, classic alert popups.
 
@@ -84,6 +85,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-browser.js` | Internet Explorer app | — |
 | `platinum-help-center.js` | Help Center window for Help → Help Center / Documentation | — |
 | `platinum-balloons.js` | Balloon help: Help → Show Balloons describes what you point at | — |
+| `platinum-desktop-icons.js` | Desktop icons down the right edge: Home Assistant HD, Browse the Internet, Mail, QuickTime Player, Sherlock 2, Trash | — |
 
 Card options: [docs/cards.md](docs/cards.md).
 
