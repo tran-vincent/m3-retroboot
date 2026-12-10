@@ -605,6 +605,10 @@
     hui-view-container, #view {
       padding-top: calc(var(--header-height, 56px) + ${BAR_H}px + var(--safe-area-inset-top, 0px)) !important;
     }
+    /* Browser Mod "Hide header" hides the whole header with an inline style.
+       Keep the header box (and the menu bar in it), hide only HA's own toolbar. */
+    .header[style*="display: none"], .header[style*="display:none"] { display: block !important; }
+    .header[style*="display: none"] .toolbar, .header[style*="display:none"] .toolbar { display: none !important; }
   `);
 
   document.addEventListener("click", (e) => {
