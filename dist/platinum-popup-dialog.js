@@ -78,7 +78,7 @@
       box-shadow: 1px 1px 0 #000000 !important;
       color: #000000 !important; overflow: visible !important;
       display: flex !important; flex-direction: column !important;
-      font: 15px/20px ${FONT}; font-synthesis: none; letter-spacing: normal;
+      font: var(--m3-large-font, 15px ${FONT}); line-height: 20px; font-synthesis: none; letter-spacing: normal;
     }
     /* Dotted strip between the two boxes (2px plain gap above and below) */
     .sheet::before {
@@ -104,7 +104,7 @@
     }
     .header > :not(.m3dlg-ic):not(.m3dlg-msg):not(.close) { display: none !important; }
     .m3dlg-ic { width: 32px; height: 32px; background: url("${ICON}") center / 32px 32px no-repeat; image-rendering: pixelated; }
-    .m3dlg-msg { font: 15px/20px ${FONT}; color: #000000; white-space: pre-line; padding-top: 6px; }
+    .m3dlg-msg { font: var(--m3-large-font, 15px ${FONT}); line-height: 20px; color: #000000; white-space: pre-line; padding-top: 6px; }
     .m3dlg-msg .m3dlg-more { display: block; margin-top: 20px; }
     /* Close box at the top of the strip, drawn like the original notification's */
     .close {

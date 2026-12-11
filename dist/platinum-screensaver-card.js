@@ -2390,7 +2390,7 @@
     ha-card { display: block; }
     .ss {
       color: #000000;
-      font: 12px/16px ${FONT};
+      font: var(--m3-large-font, 12px ${FONT}); line-height: 16px;
       font-synthesis: none;
       user-select: none; -webkit-user-select: none;
       cursor: default;
@@ -2437,7 +2437,7 @@
     .item.on .ib img { transform: translate(1px, 1px); }
     .item .lbl {
       max-width: 92px; padding: 0 3px; text-align: center;
-      font: 13px/15px ${SMALL}; font-synthesis: none;
+      font: var(--m3-text-font, 13px ${SMALL}); line-height: 15px; font-synthesis: none;
     }
     .item.on .lbl { background: #000000; color: #ffffff; }
   `;

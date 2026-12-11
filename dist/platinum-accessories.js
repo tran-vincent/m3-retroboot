@@ -63,6 +63,9 @@
       // Large System Font (window titles): Charcoal 12, or Chicago 12 if chosen; Geneva style keeps RetroBoot.
       ["--m3-large-font", (() => { const sp = /Chicago/.test(a.font || "") ? "12px 'Chicago Pixel 12'" : a.font ? "" : "12px 'Charcoal Pixel'";
         return sp && fontReady(sp) ? sp + ", 'RetroBoot System', Charcoal, Geneva, sans-serif" : ""; })()],
+      // Body text in windows (Geneva 10) and small labels (Geneva 9), as on Mac OS 9.
+      ["--m3-text-font", fontReady(VIEWS_DEFAULT) ? VIEWS_DEFAULT + rest : ""],
+      ["--m3-label-font", fontReady(SMALL_DEFAULT) ? SMALL_DEFAULT + rest : ""],
       // Stickies notes: Geneva 9 with 12px lines, as on Mac OS 9.
       ["--m3-note-face", fontReady(SMALL_DEFAULT) ? "'Geneva Pixel 9', 'RetroBoot Small', Geneva, Verdana, sans-serif" : ""],
       ["--m3-note-size", fontReady(SMALL_DEFAULT) ? "9px" : ""], ["--m3-note-lh", fontReady(SMALL_DEFAULT) ? "12px" : ""],
@@ -77,15 +80,15 @@
   setInterval(applyAppearance, 3000);
 
   const STYLE = `
-    .acc-list { background: #fff; border: 1px solid #000; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff; overflow: auto; font: 12px/18px ${SMALL}; }
+    .acc-list { background: #fff; border: 1px solid #000; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff; overflow: auto; font: var(--m3-text-font, 12px ${SMALL}); line-height: 18px; }
     .acc-list .row { display: flex; align-items: center; gap: 6px; padding: 0 6px; height: 20px; cursor: default; white-space: nowrap; }
     .acc-list .row ha-icon { --mdc-icon-size: 16px; flex: none; }
     .acc-list .row .sub { color: #777; overflow: hidden; text-overflow: ellipsis; }
     .acc-list .row.sel { background: var(--m3-menubar-highlight, #333399); color: #fff; }
     .acc-list .row.sel .sub { color: #ddd; }
     .acc-list .empty { padding: 6px; color: #777; }
-    .acc-label { font: 13px/16px ${FONT}; margin-bottom: 4px; }
-    .acc-note { font: 12px/15px ${SMALL}; color: #222; }
+    .acc-label { font: var(--m3-large-font, 13px ${FONT}); line-height: 16px; margin-bottom: 4px; }
+    .acc-note { font: var(--m3-text-font, 12px ${SMALL}); line-height: 15px; color: #222; }
 
     /* Chooser */
     .chz { display: grid; grid-template-columns: 150px 1fr; grid-template-rows: 1fr auto; gap: 10px 12px; height: 100%; box-sizing: border-box; }
@@ -102,8 +105,8 @@
     .np9 { display: flex; flex-direction: column; height: 100%; background: #dddddd; padding: 0 0 0 0; box-sizing: border-box; }
     .np9 > .main { position: relative; flex: 1; min-height: 0; display: flex; border: 1px solid #000; background: #fff; }
     .np9 > .main > textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: none; background: #fff; color: #000;
-      font: 12px/15px ${SMALL}; padding: 4px 4px 30px 4px; box-sizing: border-box; user-select: text; -webkit-user-select: text; cursor: text; }
-    .np9 .pg { position: absolute; left: 0; right: 15px; bottom: 5px; text-align: center; font: 12px/14px ${SMALL}; color: #000; pointer-events: none; }
+      font: var(--m3-text-font, 12px ${SMALL}); line-height: 15px; padding: 4px 4px 30px 4px; box-sizing: border-box; user-select: text; -webkit-user-select: text; cursor: text; }
+    .np9 .pg { position: absolute; left: 0; right: 15px; bottom: 5px; text-align: center; font: var(--m3-text-font, 12px ${SMALL}); line-height: 14px; color: #000; pointer-events: none; }
     .np9 .ear { position: absolute; left: 0; bottom: -1px; width: 24px; height: 25px; cursor: pointer; background: var(--np-ear) 0 0 / 24px 25px no-repeat; }
     /* The edges of the pages underneath, then the bottom line. */
     .np9 .stack { flex: none; height: 6px; margin-right: 15px;
@@ -112,12 +115,12 @@
     /* Key Caps */
     .kc { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; }
     .kc .out { height: 24px; line-height: 24px; padding: 0 6px; background: #fff; border: 1px solid #000; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff;
-      font: 15px/24px ${FONT}; white-space: pre; overflow: hidden; text-align: right; }
+      font: var(--m3-large-font, 15px ${FONT}); line-height: 24px; white-space: pre; overflow: hidden; text-align: right; }
     .kc .kb { display: flex; flex-direction: column; gap: 3px; padding: 6px; background: #c8c8c8; border: 1px solid #555; box-shadow: inset 1px 1px 0 #eee, inset -1px -1px 0 #888; }
     .kc .r { display: flex; gap: 3px; }
     .kc .k { flex: none; width: 28px; height: 26px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
       background: #f2f2f2; border: 1px solid #333; border-radius: 3px; box-shadow: inset -1px -2px 0 #aaa, inset 1px 1px 0 #fff;
-      font: 13px/14px ${FONT}; color: #000; cursor: pointer; user-select: none; }
+      font: var(--m3-large-font, 13px ${FONT}); line-height: 14px; color: #000; cursor: pointer; user-select: none; }
     .kc .k.mod { font: 10px/12px ${SMALL}; color: #333; }
     .kc .k.down, .kc .k.on { background: #333; color: #fff; box-shadow: none; }
     .kc .acc-note { text-align: center; }
@@ -126,7 +129,7 @@
     .xm { display: flex; flex-direction: column; gap: 8px; height: 100%; box-sizing: border-box; }
     .xm .acc-list { flex: 1; min-height: 0; }
     .xm .hd, .xm .acc-list .row { display: grid; grid-template-columns: 30px 1fr 170px; gap: 6px; align-items: center; }
-    .xm .hd { padding: 0 7px; font: 12px/16px ${FONT}; }
+    .xm .hd { padding: 0 7px; font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; }
     .xm .acc-list .row { cursor: pointer; }
     .xm .acc-list .row:nth-child(odd) { background: #f1f1f8; }
     .xm .acc-list .row .sub { font-size: 11px; }
@@ -135,12 +138,12 @@
 
     /* Appearance */
     .ap .line { display: grid; grid-template-columns: 130px 1fr; gap: 8px; align-items: center; margin: 6px 0; }
-    .ap .line > b { font: 13px/16px ${FONT}; font-weight: 400; text-align: right; }
-    .ap select { font: 12px/16px ${SMALL}; }
+    .ap .line > b { font: var(--m3-large-font, 13px ${FONT}); line-height: 16px; font-weight: 400; text-align: right; }
+    .ap select { font: var(--m3-text-font, 12px ${SMALL}); line-height: 16px; }
     .ap .sw { display: flex; gap: 4px; flex-wrap: wrap; }
     .ap .sw i { width: 18px; height: 18px; border: 1px solid #000; box-sizing: border-box; cursor: pointer; }
     .ap .sw i.on { outline: 2px solid #000; outline-offset: 1px; }
-    .ap .sample { display: inline-block; padding: 1px 8px; background: var(--m3-menubar-highlight, #333399); color: #fff; font: 13px/16px ${FONT}; }
+    .ap .sample { display: inline-block; padding: 1px 8px; background: var(--m3-menubar-highlight, #333399); color: #fff; font: var(--m3-large-font, 13px ${FONT}); line-height: 16px; }
   `;
 
   // ---- Chooser -------------------------------------------------------------------------------------

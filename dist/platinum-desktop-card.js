@@ -204,7 +204,7 @@
     ha-card { display: block; }
     .dp {
       color: #000000;
-      font: 12px/16px ${FONT};
+      font: var(--m3-large-font, 12px ${FONT}); line-height: 16px;
       font-synthesis: none;
       user-select: none; -webkit-user-select: none;
       cursor: default;
@@ -250,7 +250,7 @@
       box-shadow: inset 1px 1px 0 #555555, inset 3px 3px 0 #7a7a7a, inset -1px -1px 0 #bbbbbb;
     }
     .item.on .ib img { transform: translate(1px, 1px); }
-    .item .lbl { max-width: 104px; padding: 0 3px; text-align: center; font: 13px/15px ${SMALL}; font-synthesis: none; }
+    .item .lbl { max-width: 104px; padding: 0 3px; text-align: center; font: var(--m3-text-font, 13px ${SMALL}); line-height: 15px; font-synthesis: none; }
     .item.on .lbl { background: #000000; color: #ffffff; }
     .opts {
       display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
@@ -258,7 +258,7 @@
     }
     .opts label { display: inline-flex; align-items: center; gap: 6px; }
     .opts select {
-      font: 12px/16px ${FONT}; color: #000;
+      font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; color: #000;
       height: 20px; padding: 0 22px 0 6px;
       border: 1px solid #111111; border-radius: 3px;
       background-color: #dddddd;
@@ -272,7 +272,7 @@
       background-repeat: no-repeat;
     }
     .opts input[type=checkbox] { accent-color: #333399; margin: 0; }
-    .opts .note { font: 12px/16px ${SMALL}; color: #333355; }
+    .opts .note { font: var(--m3-text-font, 12px ${SMALL}); line-height: 16px; color: #333355; }
   `;
 
   class RetroDesktopCard extends HTMLElement {

@@ -66,7 +66,7 @@
         ${L("#fff", "calc(100% - 3px) 20px", "1px calc(100% - 23px)")}, ${L("#fff", "4px calc(100% - 3px)", "calc(100% - 7px) 1px")},
         #cccccc;
       border: 1px solid #000; box-shadow: 1px 1px 0 #000;
-      color: #000; font: 13px/16px ${SMALL}; user-select: none; -webkit-user-select: none; cursor: default;
+      color: #000; font: var(--m3-text-font, 13px ${SMALL}); line-height: 16px; user-select: none; -webkit-user-select: none; cursor: default;
       display: flex; flex-direction: column;
     }
     .w.shaded { height: 20px !important; padding: 0; overflow: hidden; }
@@ -115,7 +115,7 @@
     .zoom { position: fixed; border: 1px dotted #000; pointer-events: none; box-sizing: border-box; }
     /* List view */
     .cols { flex: none; display: grid; grid-template-columns: var(--cols); height: 17px; border-bottom: 1px solid #000; background: #ddd; }
-    .cols div { box-sizing: border-box; padding: 0 6px; line-height: 16px; font: 13px/16px ${SMALL}; border-right: 1px solid #999;
+    .cols div { box-sizing: border-box; padding: 0 6px; line-height: 16px; font: var(--m3-text-font, 13px ${SMALL}); line-height: 16px; border-right: 1px solid #999;
       box-shadow: inset 1px 1px 0 #fff; white-space: nowrap; overflow: hidden; }
     .cols div.sorted { background: #bbb; box-shadow: inset 1px 1px 0 #ddd; }
     .row { display: grid; grid-template-columns: var(--cols); height: 18px; align-items: center; }
@@ -133,7 +133,7 @@
     .icons { display: grid; grid-template-columns: repeat(auto-fill, 96px); grid-auto-rows: 64px; padding: 6px 0 0; justify-content: start; }
     .ii { display: flex; flex-direction: column; align-items: center; }
     .ii .ic { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 30px; filter: drop-shadow(2px 2px 1px rgba(0,0,0,.35)); }
-    .ii .nm { max-width: 92px; padding: 0 2px; height: 13px; font: 13px/13px ${SMALL}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ii .nm { max-width: 92px; padding: 0 2px; height: 13px; font: var(--m3-text-font, 13px ${SMALL}); line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ii.sel .ic { filter: brightness(.5) drop-shadow(2px 2px 1px rgba(0,0,0,.35)); }
     .ii .ic.art { filter: none; }
     .ii.sel .ic.art { filter: brightness(.5); }
@@ -142,29 +142,29 @@
     .face { flex: 1; min-height: 0; overflow: auto; background: #dddddd; padding: 10px 12px 12px; scrollbar-width: none; }
     .face::-webkit-scrollbar { display: none; }
     .grp { position: relative; border: 1px solid #888; box-shadow: 1px 1px 0 #fff, inset 1px 1px 0 #fff; padding: 12px 10px 8px; margin: 8px 0 10px; }
-    .grp > .gl { position: absolute; top: -8px; left: 8px; padding: 0 4px; background: #dddddd; font: 13px/16px ${FONT}; }
+    .grp > .gl { position: absolute; top: -8px; left: 8px; padding: 0 4px; background: #dddddd; font: var(--m3-large-font, 13px ${FONT}); line-height: 16px; }
     .kv { display: grid; grid-template-columns: max-content 1fr; column-gap: 8px; row-gap: 4px; align-items: baseline; }
-    .kv b { font: 13px/16px ${FONT}; font-weight: 400; text-align: right; }
+    .kv b { font: var(--m3-large-font, 13px ${FONT}); line-height: 16px; font-weight: 400; text-align: right; }
     .kv span { overflow-wrap: anywhere; }
-    .field { display: inline-block; min-width: 120px; padding: 1px 6px; background: #fff; border: 1px solid #000; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff; font: 13px/16px ${SMALL}; }
+    .field { display: inline-block; min-width: 120px; padding: 1px 6px; background: #fff; border: 1px solid #000; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff; font: var(--m3-text-font, 13px ${SMALL}); line-height: 16px; }
     .big { font: 22px/26px ${FONT}; }
     .slider { position: relative; height: 16px; margin: 4px 0; touch-action: none; cursor: pointer; }
     .slider .tr { position: absolute; left: 0; right: 0; top: 6px; height: 4px; box-sizing: border-box; border: 1px solid #000; background: #fff; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff; }
     .slider .th { position: absolute; top: 0; width: 11px; height: 16px; margin-left: -6px; box-sizing: border-box; border: 1px solid #000; background: #ccccff;
       box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #6666cc; clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
-    .ticks { position: relative; height: 12px; margin: 0 2px; font: 11px/12px ${SMALL}; color: #333; }
+    .ticks { position: relative; height: 12px; margin: 0 2px; font: var(--m3-label-font, 11px ${SMALL}); line-height: 12px; color: #333; }
     .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
     .ticks span:first-child { transform: none; } .ticks span:last-child { transform: translateX(-100%); }
     .chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
     .chk i { width: 12px; height: 12px; box-sizing: border-box; border: 1px solid #000; background: #fff; box-shadow: inset 1px 1px 0 #ccc; position: relative; }
-    .chk.on i::after { content: "\\2715"; position: absolute; inset: -2px 0 0 1px; font: 11px/12px ${SMALL}; }
+    .chk.on i::after { content: "\\2715"; position: absolute; inset: -2px 0 0 1px; font: var(--m3-label-font, 11px ${SMALL}); line-height: 12px; }
     .mp { display: grid; grid-template-columns: minmax(90px, 1fr) 140px auto; gap: 4px 10px; align-items: center; margin-bottom: 4px; }
     .info-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .info-top .ic { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 30px; background: center / 32px 32px no-repeat; }
-    .info-top .nm { font: 14px/18px ${FONT}; }
+    .info-top .nm { font: var(--m3-large-font, 14px ${FONT}); line-height: 18px; }
     .show { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
     .popup { display: inline-flex; align-items: center; height: 18px; padding: 0 22px 0 8px; position: relative; background: #ddd; border: 1px solid #000; border-radius: 3px;
-      box-shadow: inset 1px 1px 0 #fff, 1px 1px 0 #000; font: 13px/16px ${FONT}; }
+      box-shadow: inset 1px 1px 0 #fff, 1px 1px 0 #000; font: var(--m3-large-font, 13px ${FONT}); line-height: 16px; }
     .popup::after { content: ""; position: absolute; right: 6px; top: 6px; border: 4px solid transparent; border-top: 5px solid #000; }
     .rule { height: 2px; background: linear-gradient(#888 0 1px, #fff 1px 2px); margin: 6px 0 10px; }
     /* Views Font (Appearance; Geneva 10 when the pixel fonts are installed) */
@@ -830,7 +830,7 @@
         <div>Put the display to sleep (Matrix screen saver) when the dashboard is inactive for:</div>
         <div class="slider"><div class="tr"></div><div class="th"></div></div>
         <div class="ticks">${[[1, "1 min"], [5, "5"], [15, "15"], [30, "30"], [0, "Never"]].map(([v, t]) => `<span style="left:${(IDLE_STEPS.indexOf(v) / (IDLE_STEPS.length - 1)) * 100}%">${t}</span>`).join("")}</div>
-        <div style="margin-top:6px"><b class="val" style="font:13px/16px ${FONT}"></b></div>
+        <div style="margin-top:6px"><b class="val" style="font: var(--m3-large-font, 13px ${FONT}); line-height: 16px"></b></div>
         <div style="margin-top:6px;color:#444">Works while the Matrix effect is on in the Screen Saver card.</div></div>`;
       const sl = f.querySelector(".slider"), th = f.querySelector(".th"), val = f.querySelector(".val");
       const get = () => { const v = parseInt(localStorage.getItem("m3-idle-minutes") || "5", 10); return Number.isFinite(v) ? v : 5; };
@@ -951,7 +951,7 @@
     } else return;
     faceWindow(`info:${s.type}:${s.id}`, `${title} Info`, 330, 380, from, (f) => {
       f.innerHTML = `<div class="info-top"><div class="ic"></div><div class="nm"></div></div>
-        <div class="show"><b style="font:13px/16px ${FONT};font-weight:400">Show:</b><span class="popup">General Information</span></div><div class="rule"></div>
+        <div class="show"><b style="font: var(--m3-large-font, 13px ${FONT}); line-height: 16px;font-weight:400">Show:</b><span class="popup">General Information</span></div><div class="rule"></div>
         <div class="kv base"></div><div class="rule more-rule"></div><div class="kv more"></div>`;
       const ic = f.querySelector(".info-top .ic");
       if (hasArt(os9)) ic.style.backgroundImage = OS9(os9);

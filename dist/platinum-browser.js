@@ -46,7 +46,7 @@
     .ie-tool { flex: none; height: 50px; display: flex; align-items: stretch; padding: 0 8px; gap: 2px;
       background: repeating-linear-gradient(180deg, #f4f4f4 0 1px, #e7e7e7 1px 2px); border-bottom: 1px solid #999; }
     .ie-b { width: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer;
-      font: 11px/13px ${SMALL}; color: #222; --mdc-icon-size: 24px; border-radius: 3px; }
+      font: var(--m3-label-font, 11px ${SMALL}); line-height: 13px; color: #222; --mdc-icon-size: 24px; border-radius: 3px; }
     .ie-b ha-icon { width: 24px; height: 24px; display: inline-flex; color: #2f7db5; filter: drop-shadow(1px 1px 0 rgba(0,0,0,.18)); }
     .ie-b:active:not(.off) { background: rgba(0,0,0,.08); }
     .ie-b.off { color: #9a9a9a; cursor: default; } .ie-b.off ha-icon { color: #a9c3d6; filter: none; }
@@ -63,26 +63,26 @@
     @media (prefers-reduced-motion: reduce) { .ie.loading .ie-throb .o { animation: none; } }
     .ie-addr { flex: none; height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 6px;
       background: linear-gradient(#5bb2cf, #2d89ab); border-bottom: 1px solid #1d5f79; }
-    .ie-addr .lbl { color: #fff; font: 12px/14px ${SMALL}; text-shadow: 0 1px 0 rgba(0,0,0,.25); padding-left: 2px; }
+    .ie-addr .lbl { color: #fff; font: var(--m3-text-font, 12px ${SMALL}); line-height: 14px; text-shadow: 0 1px 0 rgba(0,0,0,.25); padding-left: 2px; }
     .ie-addr .box { flex: 1; min-width: 0; height: 18px; display: flex; align-items: center; gap: 4px; padding: 0 4px; background: #fff; border: 1px solid #1d5f79; box-shadow: inset 1px 1px 0 #bbb; }
-    .ie-addr input { flex: 1; min-width: 0; border: 0; outline: none; font: 12px/16px ${SMALL}; color: #000; background: transparent; padding: 0; user-select: text; -webkit-user-select: text; }
+    .ie-addr input { flex: 1; min-width: 0; border: 0; outline: none; font: var(--m3-text-font, 12px ${SMALL}); line-height: 16px; color: #000; background: transparent; padding: 0; user-select: text; -webkit-user-select: text; }
     .ie-at { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #777; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font: 8px/9px ${SMALL}; color: #555; }
     .ie-addr .go { color: #fff; font: bold 13px/16px ${SMALL}; cursor: pointer; padding: 0 4px; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
     .ie-favs { flex: none; height: 22px; display: flex; align-items: center; gap: 14px; padding: 0 10px; overflow: hidden; white-space: nowrap;
       background: repeating-linear-gradient(180deg, #f4f4f4 0 1px, #e7e7e7 1px 2px); border-bottom: 1px solid #999; }
-    .ie-favs span, .ie-list .it { display: inline-flex; align-items: center; gap: 4px; font: 12px/14px ${SMALL}; cursor: pointer; color: #000; }
+    .ie-favs span, .ie-list .it { display: inline-flex; align-items: center; gap: 4px; font: var(--m3-text-font, 12px ${SMALL}); line-height: 14px; cursor: pointer; color: #000; }
     .ie-favs span:hover, .ie-list .it:hover .t { text-decoration: underline; }
     .ie-main { flex: 1; min-height: 0; display: flex; background: #fff; }
     .ie-tabs { flex: none; width: 20px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 4px;
       background: repeating-linear-gradient(90deg, #f0f0f0 0 1px, #e3e3e3 1px 2px); border-right: 1px solid #999; }
     .ie-tabs .tg { width: 16px; height: 14px; border-radius: 2px; background: linear-gradient(#5bb2cf, #2d89ab); cursor: pointer; margin-bottom: 6px;
       display: flex; align-items: center; justify-content: center; color: #fff; font: 9px/10px ${SMALL}; }
-    .ie-tabs span[data-p] { writing-mode: vertical-rl; transform: rotate(180deg); font: 12px/18px ${SMALL}; padding: 8px 0; cursor: pointer; color: #333;
+    .ie-tabs span[data-p] { writing-mode: vertical-rl; transform: rotate(180deg); font: var(--m3-text-font, 12px ${SMALL}); line-height: 18px; padding: 8px 0; cursor: pointer; color: #333;
       border-bottom: 1px solid #aaa; }
     .ie-tabs span[data-p].on { font-weight: bold; color: #000; background: #fff; }
     .ie-panel { flex: none; width: 190px; border-right: 1px solid #999; background: #fff; overflow: auto; scrollbar-width: thin; display: none; padding: 6px 8px; }
     .ie.panel .ie-panel { display: block; }
-    .ie-panel h4 { margin: 4px 0 6px; font: 13px/16px ${FONT}; font-weight: 400; }
+    .ie-panel h4 { margin: 4px 0 6px; font: var(--m3-large-font, 13px ${FONT}); line-height: 16px; font-weight: 400; }
     .ie-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
     .ie-list .it { justify-content: flex-start; width: 100%; } .ie-list .it .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ie-list .it .x { color: #999; padding: 0 2px; } .ie-list .it .x:hover { color: #c00; }
@@ -90,7 +90,7 @@
     .ie-view { flex: 1; min-width: 0; position: relative; background: #fff; }
     .ie-view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
     .w.dragging .ie-view iframe { pointer-events: none; }
-    .ie-status { flex: none; height: 16px; display: flex; align-items: center; gap: 5px; padding: 0 24px 0 6px; font: 11px/14px ${SMALL}; color: #222;
+    .ie-status { flex: none; height: 16px; display: flex; align-items: center; gap: 5px; padding: 0 24px 0 6px; font: var(--m3-label-font, 11px ${SMALL}); line-height: 14px; color: #222;
       background: #dddddd; border-top: 1px solid #999; white-space: nowrap; overflow: hidden; }
     .ie-status i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #bfe6ff, #3d8fd1 60%, #1b4f8c); }
     .ie-status span { overflow: hidden; text-overflow: ellipsis; }

@@ -66,7 +66,7 @@
     .hc-nav span:active:not(.off) { background: rgba(0, 0, 0, 0.15); }
     .hc-field { flex: 1; min-width: 60px; height: 24px; margin-top: 1px; box-sizing: border-box; display: flex; border: 2px solid #6666c5; }
     .hc-field input { flex: 1; min-width: 0; height: 20px; box-sizing: border-box; margin: 0; border: 1px solid #000; outline: none; background: #fff;
-      padding: 0 4px; font: 12px/18px ${SMALL}; color: #000; user-select: text; -webkit-user-select: text; }
+      padding: 0 4px; font: var(--m3-text-font, 12px ${SMALL}); line-height: 18px; color: #000; user-select: text; -webkit-user-select: text; }
     .hc-go { flex: none; width: 64px; height: 26px; cursor: pointer; background: ${SEARCH_BTN} 0 0 / 64px 26px no-repeat; }
     .hc-go:active { filter: brightness(0.85); }
     .hc-view { flex: 1; min-height: 0; background: #fff; border-top: 1px solid #fff; position: relative; }

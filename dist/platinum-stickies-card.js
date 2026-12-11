@@ -117,7 +117,7 @@
       display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
       margin-top: 8px; padding-top: 7px;
       border-top: 1px solid rgba(0, 0, 0, 0.25);
-      font: 13px/16px var(--rs-title-font);
+      font: var(--m3-large-font, 13px var(--rs-title-font)); line-height: 16px;
     }
     .swatch {
       width: 16px; height: 16px; padding: 0;
@@ -129,7 +129,7 @@
     .tools label { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; }
     .tools .spacer { flex: 1; }
     .btn, .new, .toggle {
-      font: 13px/16px var(--rs-title-font);
+      font: var(--m3-large-font, 13px var(--rs-title-font)); line-height: 16px;
       color: #000000;
       background: #dddddd;
       border: 1px solid #000000;
@@ -156,7 +156,7 @@
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
       color: rgba(255, 255, 255, 0.85);
-      font: 14px/18px var(--rs-title-font);
+      font: var(--m3-large-font, 14px var(--rs-title-font)); line-height: 18px;
       pointer-events: none;
     }
   `;

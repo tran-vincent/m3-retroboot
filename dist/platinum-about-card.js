@@ -189,8 +189,8 @@
     /* Four 16px lines, 8px in, like Version / Built-in Memory / ... */
     .info { padding: 5px 16px 4px 8px; }
     .info .r { display: flex; align-items: baseline; gap: 8px; min-width: 0; height: 16px; }
-    .info b { font: 14px/16px ${FONT}; font-weight: 400; font-synthesis: none; letter-spacing: 0.02em; white-space: nowrap; }
-    .info span { font: 13px/16px ${SMALL}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .info b { font: var(--m3-large-font, 14px ${FONT}); line-height: 16px; font-weight: 400; font-synthesis: none; letter-spacing: 0.02em; white-space: nowrap; }
+    .info span { font: var(--m3-text-font, 13px ${SMALL}); line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .info .core { margin-left: auto; padding-left: 12px; }
     /* Lower part: the list, 19px rows (18px + a white line), with its scroll bar */
     .list {
@@ -205,7 +205,7 @@
       align-items: center; column-gap: 9px;
       height: 18px; padding: 0 9px 0 16px;
       border-bottom: 1px solid #ffffff;
-      font: 13px/18px ${SMALL};
+      font: var(--m3-text-font, 13px ${SMALL}); line-height: 18px;
     }
     .item ha-icon { --mdc-icon-size: 16px; width: 16px; height: 16px; display: inline-flex; }
     .item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

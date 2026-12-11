@@ -285,12 +285,12 @@
       border: 1px solid #111111; border-radius: 3px;
       background: #c8c8c8;
       box-shadow: inset 1px 1px 0 #afafaf, inset 2px 2px 0 #e4e4e4, inset -1px -1px 0 #777777, inset -2px -2px 0 #909090;
-      font: 12px/18px ${FONT}; color: #000000; text-align: center; cursor: pointer;`;
+      font: var(--m3-large-font, 12px ${FONT}); line-height: 18px; color: #000000; text-align: center; cursor: pointer;`;
   const PRESSED = `background: #8c8c8c; color: #ffffff; box-shadow: inset 1px 1px 0 #555555, inset -1px -1px 0 #aaaaaa;`;
   const LAUNCHER_CSS = `
     :host { display: block; }
     ha-card { display: block; }
-    .gm { color: #000000; font: 12px/16px ${FONT}; font-synthesis: none; user-select: none; -webkit-user-select: none; cursor: default; }
+    .gm { color: #000000; font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; font-synthesis: none; user-select: none; -webkit-user-select: none; cursor: default; }
     .frame { padding: 7px; background: repeating-conic-gradient(#aee6a5 0 25%, #d6fed0 0 50%) 0 0 / 2px 2px; }
     .cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px 12px; margin-bottom: 8px; }
     .cat { height: 20px; padding: 0 6px; ${BEVEL} }
@@ -310,9 +310,9 @@
     .ib img { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
     .item.on .ib, .item:active .ib { background: #9a9a9a; box-shadow: inset 1px 1px 0 #555555, inset 3px 3px 0 #7a7a7a, inset -1px -1px 0 #bbbbbb; }
     .item.on .ib img, .item:active .ib img { transform: translate(1px, 1px); }
-    .lbl { max-width: 92px; padding: 0 3px; text-align: center; font: 13px/15px ${SMALL}; font-synthesis: none; }
+    .lbl { max-width: 92px; padding: 0 3px; text-align: center; font: var(--m3-text-font, 13px ${SMALL}); line-height: 15px; font-synthesis: none; }
     .item.on .lbl { background: #000000; color: #ffffff; }
-    .best { font: 11px/13px ${SMALL}; color: #3d5a3a; }
+    .best { font: var(--m3-label-font, 11px ${SMALL}); line-height: 13px; color: #3d5a3a; }
   `;
   class RetroGamesCard extends HTMLElement {
     setConfig(config) {
@@ -369,7 +369,7 @@
     :host { display: block; }
     :host([hidden-window]) { display: none; }
     ha-card { display: block; }
-    .cn { color: #000000; font: 12px/16px ${FONT}; font-synthesis: none; user-select: none; -webkit-user-select: none; cursor: default; }
+    .cn { color: #000000; font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; font-synthesis: none; user-select: none; -webkit-user-select: none; cursor: default; }
     .frame { padding: 14px 10px 10px; background: repeating-conic-gradient(#aee6a5 0 25%, #d6fed0 0 50%) 0 0 / 2px 2px; }
     .pc { width: min(100%, 520px); margin: 0 auto; }
     .mon {
@@ -399,8 +399,8 @@
     .neck { width: 34%; height: 14px; margin: 0 auto; background: linear-gradient(#cfc9ba, #bdb6a5); border-left: 1px solid #8d887b; border-right: 1px solid #8d887b; }
     .foot { width: 56%; height: 12px; margin: 0 auto; border-radius: 0 0 12px 12px; background: linear-gradient(#e6e1d5, #c9c2b1); border: 1px solid #8d887b; }
     .ctl { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .ctl .info { flex: 1; min-width: 140px; font: 13px/16px ${SMALL}; }
-    .ctl .info b { font: 12px/16px ${FONT}; font-weight: 400; }
+    .ctl .info { flex: 1; min-width: 140px; font: var(--m3-text-font, 13px ${SMALL}); line-height: 16px; }
+    .ctl .info b { font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; font-weight: 400; }
     .btn { height: 22px; padding: 0 14px; ${BEVEL} }
     .btn:active { ${PRESSED} }
   `;

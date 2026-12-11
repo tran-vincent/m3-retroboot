@@ -265,14 +265,14 @@
       .ov { position: fixed; inset: 0; background: rgba(0,0,0,0.18); display: flex; justify-content: center; align-items: flex-start; padding-top: 18vh; }
       .box { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 3px; background: #dddddd; border: 1px solid #000000;
         box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #888888, 3px 3px 0 rgba(0,0,0,0.45); color: #000000;
-        font: 12px/16px ${FONT}; font-synthesis: none; user-select: none; -webkit-user-select: none; }
+        font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; font-synthesis: none; user-select: none; -webkit-user-select: none; }
       .in { border: 1px solid #888888; box-shadow: inset 1px 1px 0 #ffffff; padding: 14px 14px 12px; }
       .row { display: flex; gap: 14px; align-items: flex-start; }
       .ic { flex: none; width: 32px; height: 32px; }
       .t { font-weight: 400; margin: 0 0 6px; }
-      .s { font: 11px/15px 'RetroBoot Small', Geneva, Verdana, sans-serif; margin: 0; }
+      .s { font: var(--m3-label-font, 11px 'RetroBoot Small', Geneva, Verdana, sans-serif); line-height: 15px; margin: 0; }
       .btns { display: flex; justify-content: flex-end; gap: 14px; margin-top: 16px; }
-      button { min-width: 72px; height: 22px; padding: 0 12px; font: 12px ${FONT}; color: #000000; background: #dddddd; border: 1px solid #000000; border-radius: 4px;
+      button { min-width: 72px; height: 22px; padding: 0 12px; font: var(--m3-large-font, 12px ${FONT}); color: #000000; background: #dddddd; border: 1px solid #000000; border-radius: 4px;
         box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #999999; cursor: pointer; }
       button:active { background: var(--m3-menubar-highlight, #333399); color: #ffffff; box-shadow: none; }
       button.def { box-shadow: 0 0 0 2px #dddddd, 0 0 0 4px #000000, inset 1px 1px 0 #ffffff, inset -1px -1px 0 #999999; }

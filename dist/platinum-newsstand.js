@@ -512,14 +512,14 @@
   // ---- Styles --------------------------------------------------------------------------------------------
   const STYLE = `
     .nsart { display: inline-block; flex: none; }
-    .nsw { display: flex; flex-direction: column; height: 100%; background: #dddddd; font: 12px/16px ${FONT}; color: #000; }
+    .nsw { display: flex; flex-direction: column; height: 100%; background: #dddddd; font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; color: #000; }
     .nsw .hd { flex: none; position: relative; height: 51px; border-bottom: 1px solid #aaa; box-shadow: 0 1px 0 #000;
       background: linear-gradient(90deg, #e0dade 0 95px, #cfcaff 240px, #cdc9ff); display: flex; align-items: center; }
     .nsw .hd .logo { position: absolute; left: 19px; top: 0; }
     .nsw .hd .ttl { position: absolute; left: 81px; top: 13px; font: 20px/24px ${FONT}; }
     .nsw .hd .loc { position: absolute; right: 40px; top: 14px; display: flex; align-items: center; gap: 7px; }
     .ns-pop { position: relative; display: inline-block; }
-    .ns-pop select { appearance: none; -webkit-appearance: none; font: 12px/16px ${FONT}; color: #000; height: 20px; min-width: 144px; padding: 0 30px 0 6px;
+    .ns-pop select { appearance: none; -webkit-appearance: none; font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; color: #000; height: 20px; min-width: 144px; padding: 0 30px 0 6px;
       border: 1px solid #000; border-radius: 4px; background: linear-gradient(#f4f4f4, #dddddd); box-shadow: inset 1px 1px 0 #fff, 1px 1px 0 #888; cursor: pointer; }
     .ns-pop::after { content: ""; position: absolute; right: 1px; top: 1px; bottom: 1px; width: 21px; border-left: 1px solid #888; pointer-events: none;
       background: url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='7' height='11' shape-rendering='crispEdges'><path d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1zM0 6h7v1H6v1H5v1H4v1H3V9H2V8H1V7H0z'/></svg>")}") center / 7px 11px no-repeat; }
@@ -537,13 +537,13 @@
     .ns-items .it.fo { height: 20px; }
     .ns-items .it .t { overflow: hidden; text-overflow: ellipsis; }
     .ns-items .it.sel { background: #cdcdff; }
-    .ns-items .msg { padding: 10px 12px; font: 12px/16px ${SMALL}; color: #333; white-space: normal; }
+    .ns-items .msg { padding: 10px 12px; font: var(--m3-text-font, 12px ${SMALL}); line-height: 16px; color: #333; white-space: normal; }
     .ns-items .tools { display: flex; gap: 6px; padding: 6px; border-bottom: 1px solid #ccc; background: #f4f4f4; }
-    .nsf { display: flex; flex-direction: column; height: 100%; background: #dddddd; font: 12px/16px ${FONT}; }
-    .nsf .hd2 { flex: none; height: 49px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid #000; font: 12px/16px ${FONT}; }
+    .nsf { display: flex; flex-direction: column; height: 100%; background: #dddddd; font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; }
+    .nsf .hd2 { flex: none; height: 49px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid #000; font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; }
     .nsf > .main { flex: 1; min-height: 0; background: #fff; }
     .nsa > .main { flex: 1; min-height: 0; background: #fff; }
-    .nsa .doc { padding: 6px 8px 14px; font: 12px/16px ${SMALL}; white-space: pre-wrap; user-select: text; -webkit-user-select: text; cursor: text; }
+    .nsa .doc { padding: 6px 8px 14px; font: var(--m3-text-font, 12px ${SMALL}); line-height: 16px; white-space: pre-wrap; user-select: text; -webkit-user-select: text; cursor: text; }
     .nsa .doc b { display: block; font-weight: 400; margin-bottom: 14px; }
     .nsa .doc .meta { color: #555; margin: -8px 0 14px; }
     .nsa .doc .open { margin-top: 16px; }

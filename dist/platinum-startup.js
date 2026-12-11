@@ -70,7 +70,7 @@
     .m3boot .logo svg { display: block; width: 84px; height: 84px; }
     /* Status line ("Welcome to HA OS 9" / "Starting Up…"), live text, baseline 224px down the box */
     .m3boot .msg { position: absolute; left: 0; width: 334px; text-align: center; white-space: nowrap; color: #000;
-      font-family: 'RetroBoot System', Charcoal, Chicago, Geneva, sans-serif; font-size: 12px; -webkit-font-smoothing: none; font-smooth: never; }
+      font-family: 'Charcoal Pixel', 'RetroBoot System', Charcoal, Chicago, Geneva, sans-serif; font-size: 12px; -webkit-font-smoothing: none; font-smooth: never; }
     /* Title ("HA OS 9") drawn as live text where the original logo text was */
     .m3boot .ttl { position: absolute; left: 0; width: 334px; text-align: center; white-space: nowrap; color: #000;
       font-family: 'EB Garamond', Garamond, 'Times New Roman', Times, serif; font-weight: 400; letter-spacing: -0.02em; }
@@ -97,7 +97,7 @@
       const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.m3bootFont = "1";
       l.href = "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&display=swap"; document.head.appendChild(l);
     }
-    try { await Promise.race([Promise.all([document.fonts.load(`100px 'EB Garamond'`), document.fonts.load("12px 'RetroBoot System'")]), new Promise((r) => setTimeout(r, 800))]); } catch (e) { /* ignore */ }
+    try { await Promise.race([Promise.all([document.fonts.load(`100px 'EB Garamond'`), document.fonts.load("12px 'RetroBoot System'"), document.fonts.load("12px 'Charcoal Pixel'")]), new Promise((r) => setTimeout(r, 800))]); } catch (e) { /* ignore */ }
     const c = document.createElement("canvas").getContext("2d");
     c.font = `100px ${FONT}`;
     const m = c.measureText("H");
@@ -105,7 +105,7 @@
     const fs = Math.round((40 / cap) * 100 * 10) / 10, k = fs / 100;
     const top = 180 - ((fs - (asc + desc) * k) / 2 + asc * k);
     // Status line: 12px RetroBoot System with its baseline at 224px.
-    c.font = "12px 'RetroBoot System', Charcoal, Geneva, sans-serif";
+    c.font = "12px 'Charcoal Pixel', 'RetroBoot System', Charcoal, Geneva, sans-serif";
     const sm = c.measureText("S"), sa = sm.fontBoundingBoxAscent || 12, sd = sm.fontBoundingBoxDescent || 4;
     return (titleFit = { fs, top: Math.round(top), msgTop: 224 - sa, msgLh: sa + sd });
   }

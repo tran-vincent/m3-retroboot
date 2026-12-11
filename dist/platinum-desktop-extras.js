@@ -98,7 +98,7 @@
     .m3ctx { position: fixed; z-index: 2147483400; min-width: 140px; white-space: nowrap; padding: 0;
       background: linear-gradient(#fff, #fff) 0 0 / calc(100% - 1px) 1px no-repeat, linear-gradient(#fff, #fff) 0 0 / 1px calc(100% - 1px) no-repeat,
         linear-gradient(#999, #999) 1px 100% / calc(100% - 1px) 1px no-repeat, linear-gradient(#999, #999) 100% 1px / 1px calc(100% - 1px) no-repeat, #dddddd;
-      border: 1px solid #000; box-shadow: 1px 1px 0 #000; color: #000; font: 14px/16px ${FONT}; font-synthesis: none;
+      border: 1px solid #000; box-shadow: 1px 1px 0 #000; color: #000; font: var(--m3-large-font, 14px ${FONT}); line-height: 16px; font-synthesis: none;
       user-select: none; -webkit-user-select: none; }
     .m3ctx .it { position: relative; height: 16px; line-height: 16px; padding: 0 12px 0 20px; }
     .m3ctx .it.off { color: #999; }

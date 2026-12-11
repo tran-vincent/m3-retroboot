@@ -304,7 +304,7 @@
         linear-gradient(#999, #999) 100% 1px / 1px calc(100% - 1px) no-repeat,
         #dddddd;
       border: 1px solid #000; box-shadow: 1px 1px 0 #000; color: #000;
-      font: 14px/16px ${FONT}; font-synthesis: none;
+      font: var(--m3-large-font, 14px ${FONT}); line-height: 16px; font-synthesis: none;
     }
     .m3cs .pop .it { position: relative; height: 16px; line-height: 16px; padding: 0 12px 0 20px; cursor: default; }
     .m3cs .pop .it.off { color: #999999; }

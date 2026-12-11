@@ -25,8 +25,8 @@
           :host { display: block; }
           .box { min-height: 220px; height: calc(100vh - 170px); display: flex; flex-direction: column;
             align-items: center; justify-content: center; gap: 12px; text-align: center;
-            font: 12px/16px ${FONT}; color: var(--primary-text-color); }
-          button { font: 12px ${FONT}; color: #000; background: #dddddd; border: 1px solid #000; border-radius: 4px;
+            font: var(--m3-large-font, 12px ${FONT}); line-height: 16px; color: var(--primary-text-color); }
+          button { font: var(--m3-large-font, 12px ${FONT}); color: #000; background: #dddddd; border: 1px solid #000; border-radius: 4px;
             height: 22px; padding: 0 14px; cursor: pointer; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999; }
           button:active { background: #333399; color: #fff; box-shadow: none; }
         </style>
