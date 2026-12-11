@@ -315,7 +315,7 @@
   const trashEvent = () => { window.__m3TrashCount = trashed().length; window.dispatchEvent(new CustomEvent("m3-trash-changed", { detail: { count: window.__m3TrashCount } })); };
   loadReady(() => loadData("m3-simpletext", { docs: [] }).then((v) => { docs = (v && v.docs) || []; docsLoaded = true; trashEvent(); }));
   const docInfo = (d) => ({
-    title: d.name, os9: 30, icon: "mdi:file-document-outline",
+    title: d.name, os9: DOC_ART, icon: "mdi:file-document-outline",
     rows: () => [["Kind:", "SimpleText document"], ["Size:", `${(d.text || "").length} characters`], ["Where:", d.trash ? "Trash" : "Home Assistant HD: Documents"], ["Modified:", new Date(d.mod).toLocaleString()]],
   });
   function newDoc(from) {
@@ -328,7 +328,7 @@
   function openDoc(d, from) {
     if (d.trash) { alertBox({ title: "Items in the Trash can't be opened.", text: "Put it away first (double-click it in the Trash)." }); return; }
     F().window({
-      key: `doc:${d.id}`, title: d.name, os9: 30, w: 460, h: 340,
+      key: `doc:${d.id}`, title: d.name, os9: DOC_ART, w: 460, h: 340,
       onClose: () => saveDocs(true),
       build(c, win) {
         c.innerHTML = `<div class="strip"><span class="btn sm new">New</span><span class="btn sm ren">Rename…</span><span class="btn sm del">Move To Trash</span><span class="info"></span></div>
@@ -355,14 +355,14 @@
   function documentsFolder(from) {
     F().iconWindow({
       key: "documents", title: "Documents", os9: 24,
-      items: () => docs.filter((d) => !d.trash).map((d) => ({ id: `doc:${d.id}`, name: d.name, os9: 30, icon: "mdi:file-document-outline", open: (r) => openDoc(d, r), trash: () => trashDoc(d), info: docInfo(d) })),
+      items: () => docs.filter((d) => !d.trash).map((d) => ({ id: `doc:${d.id}`, name: d.name, os9: DOC_ART, icon: "mdi:file-document-outline", open: (r) => openDoc(d, r), trash: () => trashDoc(d), info: docInfo(d) })),
       note: () => (docsLoaded && !docs.some((d) => !d.trash) ? " — open SimpleText to write one" : ""),
     }, from);
   }
   function trashFolder(from) {
     F().iconWindow({
       key: "trash", title: "Trash", os9: 7,
-      items: () => trashed().map((d) => ({ id: `doc:${d.id}`, name: d.name, os9: 30, icon: "mdi:file-document-outline", open: () => putAway(d), info: docInfo(d) })),
+      items: () => trashed().map((d) => ({ id: `doc:${d.id}`, name: d.name, os9: DOC_ART, icon: "mdi:file-document-outline", open: () => putAway(d), info: docInfo(d) })),
       note: () => (trashed().length ? " — double-click an item to put it away" : ""),
     }, from);
   }
@@ -721,6 +721,48 @@
       }
     });
     return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'>${r}</svg>`)}")`;
+  })();
+
+  // SimpleText document icon, 32x32 pixel art copied from Mac OS 9 (0 black, 1 #eee, 2 #ccc, "." clear).
+  const DOC_ART = (() => {
+    const pal = ["#000000", "#eeeeee", "#cccccc"];
+    const rows = [
+      "...0000000000000000000..........",
+      "...01111111111111111100.........",
+      "...011111111111111111020........",
+      "...0111111111111111110220.......",
+      "...01111111111111111102220......",
+      "...011111111111111111022220.....",
+      "...0111111111111111110000000....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111000100010001001001110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111000100001000010001110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111001000000010001001110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0111111111111111111111110....",
+      "...0000000000000000000000000....",
+    ];
+    let r = "";
+    rows.forEach((row, y) => { for (let x = 0; x < row.length;) { let n = 1; while (x + n < row.length && row[x + n] === row[x]) n++; if (row[x] !== ".") r += `<rect x='${x}' y='${y}' width='${n}' height='1' fill='${pal[+row[x]]}'/>`; x += n; } });
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'>${r}</svg>`)}")`;
   })();
 
   // ---- Register with the Finder -------------------------------------------------------------------------
