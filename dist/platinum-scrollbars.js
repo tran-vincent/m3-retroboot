@@ -34,12 +34,15 @@
     const t = (glyph === "dn" ? [...tri].reverse() : tri);
     return ["WWWWWWWWWWWWWd", blank, blank, blank, blank, ...t, blank, blank, blank, blank, "dbbbbbbbbbbbbb"];
   };
-  const transpose = (rows) => rows[0].split("").map((_, x) => rows.map((r) => r[x]).join(""));
   const dim = (rows) => rows.map((r) => r.replace(/#/g, "g"));
   const UP = arrowRows("up"), DN = arrowRows("dn");
   const ART = {
     up: svg(UP), dn: svg(DN), upOff: svg(dim(UP)), dnOff: svg(dim(DN)),
-    lt: svg(transpose(UP)), rt: svg(transpose(DN)),
+    // Horizontal bar (nothing scrolls sideways): flat, greyed-out arrows like Mac OS 9's.
+    lt: svg(["..............", "..............", "..............", "........g.....", ".......gg.....", "......ggg.....", ".....gggg.....",
+      ".....gggg.....", "......ggg.....", ".......gg.....", "........g.....", "..............", "..............", ".............."]),
+    rt: svg(["..............", "..............", "..............", ".....g........", ".....gg.......", ".....ggg......", ".....gggg.....",
+      ".....gggg.....", ".....ggg......", ".....gg.......", ".....g........", "..............", "..............", ".............."]),
     // Thumb grip: 8x8, drawn 3px in from the thumb's left edge.
     grip: svg(["eLLLLLL.", ".GGGGGGG", "eLLLLLL.", ".GGGGGGG", "eLLLLLL.", ".GGGGGGG", "eLLLLLL.", ".GGGGGGG"]),
   };
@@ -70,8 +73,8 @@
       background: ${Lg("#777777", "0 0", "13px 1px")}, ${Lg("#cccccc", "13px 0", "1px 1px")}, ${Lg("#777777", "0 1px", "1px 1px")},
         ${Lg("#888888", "1px 1px", "11px 1px")}, ${Lg("#bbbbbb", "12px 1px", "1px 1px")}, ${Lg("#cccccc", "13px 1px", "1px 1px")}; }
     .vbar.m3sb .m3th.end::after { display: none; }
-    .hbar.m3sb { background: ${ART.rt} right 15px top / 14px 14px no-repeat, ${Lg("#000", "right 29px top", "1px 14px")},
-      ${ART.lt} right 30px top / 14px 14px no-repeat, ${Lg("#000", "right 44px top", "1px 14px")}, #eeeeee !important; }
+    .hbar.m3sb { background: ${ART.rt} right 15px top / 14px 14px no-repeat, ${Lg("#888888", "right 29px top", "1px 14px")},
+      ${ART.lt} right 30px top / 14px 14px no-repeat, ${Lg("#555555", "right 44px top", "1px 14px")}, #eeeeee !important; }
     .main > .m3sbs { scrollbar-width: none !important; }
     .main > .m3sbs::-webkit-scrollbar { display: none !important; }
   `;
