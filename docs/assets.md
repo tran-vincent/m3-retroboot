@@ -37,5 +37,17 @@ Only use fonts whose licenses you're OK with.
 ## Menu bar icon → `/config/www/images/system-menu.png`
 A 16×16 icon for the left end of the menu bar. Then uncomment the `m3-menubar-icon` line in `themes/m3_retroboot.yaml`. Without it you get a built-in striped house.
 
+## Internet Explorer (Retro Browser) artwork → `/config/www/os9-icons/ie/`
+Optional PNGs, cropped at 1x from your own Internet Explorer 5 for Mac screenshots, served as `/local/os9-icons/ie/<name>.png`. The browser checks for `ie-tb-back-on.png`. If it's missing, the window uses Material icons for the toolbar and plain text tabs, address-bar ends, @ icons and Scrapbook label.
+- Toolbar buttons, 56×26 (icon area of each 56px button, background stripes made transparent): `ie-tb-<button>-<state>.png` for each button `back`, `forward`, `stop`, `refresh`, `home`, `autofill`, `print`, `mail`, in each state `on` (enabled), `off` (greyed) and `hover`. 24 files.
+- `ie-tb-menu.png` (6×4): the small menu triangle shown on Back and Forward while hovering.
+- @ page icons, 14×14: `ie-at-bar.png` (favorites bar), `ie-at-addr.png` (address field), `ie-at-list.png` (Explorer bar lists).
+- Address bar ends, 20px tall: `ie-addr-label.png` (68×20, "Address:") and `ie-addr-go.png` (49×20, "go").
+- Explorer bar tab strip, 375px tall: `ie-tabs-closed.png` (22 wide, no tab chosen) and `ie-tabs-fav.png`, `ie-tabs-hist.png`, `ie-tabs-search.png`, `ie-tabs-scrap.png`, `ie-tabs-holder.png` (23 wide, one per chosen tab; the extra left column covers the panel's edge).
+- Lists: `ie-disc-open.png` (12×7) and `ie-disc-closed.png` (7×12) disclosure triangles, `ie-folder.png` (15×9).
+- `ie-globe.png` (12×12, status bar) and `ie-scrapbook-label.png` (56×21, the "Internet Scrapbook" heading).
+
+41 files in all. The "e" logo isn't used: an animated globe drawn in code sits in its place.
+
 ## Help Center artwork → `/config/www/os9-icons/`
 Optional. `help-center-bg.png` (380×380 start-page background) and `help-icon-1.png` … `help-icon-3.png` (16×16 link icons) make the Help Center start page look like the Mac OS 9 original. Without them it shows a simple drawn version.
