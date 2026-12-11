@@ -133,10 +133,13 @@ No card needed. Adds three items to the Apple menu (and the HD's Applications fo
 - **Chooser:** pick *This Computer* or one of your speakers. The choice is saved for this browser and used by iTunes (which then plays the station on that speaker instead of in the browser), QuickTime Player and the Control Strip's Sound module. Choosing only saves the setting; nothing plays until you press Play.
 - **Note Pad:** 8 pages of notes. Click the folded corner (top half: previous page, bottom half: next page). Pages are saved to your Home Assistant user (`frontend` user data key `m3-notepad`), so they follow you to other devices.
 - **Key Caps:** an on-screen keyboard; keys light up as you type, or click them. Hold Shift (or click it) to see the other characters.
-- **Extensions Manager** (Control Panels): check or uncheck Startup Screen, Control Strip, Desktop Icons, Desktop Extras, Balloon Help, Notification Alerts, Title Bars, Square Corners, Platinum Details, Digital Rain and Terminal Text, then click **Restart**. Saved per browser (`m3-extensions-off`).
+- **Extensions Manager** (Control Panels): check or uncheck Startup Screen, Control Strip, Desktop Icons, Desktop Extras, Balloon Help, Scroll Bars, Notification Alerts, Title Bars, Square Corners, Platinum Details, Digital Rain and Terminal Text, then click **Restart**. Saved per browser (`m3-extensions-off`).
 - **Appearance** (Control Panels): highlight color (menus and selections), Large System Font (Charcoal, Chicago or Geneva style) and a shortcut to Desktop Pictures. Saved per browser.
 
 Clicking the menu bar clock shows the date for a few seconds, like Mac OS 9.
+
+## Scroll bars — `platinum-scrollbars.js`
+No card needed. Finder windows (folders, apps, SimpleText) and the Home Assistant HD card get Mac OS 9 scroll bars: when the contents can scroll, a lavender thumb with grip lines sits on a shaded gray track. Drag the thumb, click the track to move a page, or click and hold the arrows (both at the bottom, like Mac OS 9). Windows whose contents fit show the plain empty track. Everything is drawn in code; no image files.
 
 ## Notification alerts — `platinum-alerts.js`
 No card needed. New Home Assistant notifications (anything in the notification drawer, e.g. an automation's `persistent_notification.create` for a door left open) and available updates (`update.*` entities) pop up one at a time as Mac OS 9 alerts with a beep. **OK** keeps a notification in Home Assistant; **Dismiss** removes it there too; **Show Updates** opens Settings → Updates. Each alert appears once per browser. Alerts wait until you're on a dashboard with the M3 RetroBoot theme.

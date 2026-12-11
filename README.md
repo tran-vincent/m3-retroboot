@@ -31,6 +31,7 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Control panels**: Extensions Manager turns effects on or off for each browser; Appearance sets the highlight color, the system font and the desktop picture.
 - **Notification alerts**: new Home Assistant notifications and available updates pop up as Mac OS 9 alert boxes with a beep.
 - **Menu bar clock**: click it to see the date.
+- **Scroll bars**: windows that can scroll get the lavender Platinum scroll thumb with grip lines, a shaded track and working arrows, all drawn in code.
 - **Balloon Help**: Help → Show Balloons describes whatever the mouse rests on; add `balloon:` to any card to write its text.
 - **Cards**: About This Computer, Stickies, Desktop Pictures, Screen Saver (Matrix rain, snow, lights, fireworks), Games, iTunes radio with visualizers, iPod player, classic alert popups.
 
@@ -94,6 +95,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-balloons.js` | Balloon help: Help → Show Balloons describes what you point at | — |
 | `platinum-startup.js` | Mac OS 9 startup sequence when you open the dashboard | — |
 | `platinum-accessories.js` | Chooser, Note Pad, Key Caps; Extensions Manager and Appearance control panels | — |
+| `platinum-scrollbars.js` | Mac OS 9 scroll bars (lavender thumb, shaded track, arrows) for Finder windows and the HD card | — |
 | `platinum-alerts.js` | Home Assistant notifications and available updates as Mac OS 9 alerts | — |
 | `platinum-desktop-extras.js` | Classic cursors, right-click contextual menus (incl. Clean Up and Reload), Favorites, ⌘? / ⌘F shortcuts | — |
 | `platinum-desktop-icons.js` | Desktop icons down the right edge: Home Assistant HD, Browse the Internet, Mail, QuickTime Player, Sherlock 2, Trash | — |

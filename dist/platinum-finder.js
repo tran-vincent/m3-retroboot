@@ -249,6 +249,8 @@
     const size = document.createElement("div"); size.className = "size"; el.appendChild(size);
     if (spec.noSize) size.style.display = "none";
     win.render = spec.build(content, win);
+    // Mac OS 9 scroll bars (platinum-scrollbars.js), when that file is loaded.
+    if (window.__m3Scrollbars) window.__m3Scrollbars.attach(content);
     // Title bar: drag; close box; collapse box / double-click.
     const tb = el.querySelector(".tb");
     el.querySelector(".close").addEventListener("click", (e) => { e.stopPropagation(); closeWindow(win); });

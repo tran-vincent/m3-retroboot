@@ -230,6 +230,9 @@
           <div class="size"></div>
         </div>`;
       const win = root.querySelector(".win");
+      // Mac OS 9 scroll bars (platinum-scrollbars.js), whenever that file loads.
+      if (window.__m3Scrollbars) window.__m3Scrollbars.attach(root);
+      else window.addEventListener("m3-scrollbars-ready", () => window.__m3Scrollbars.attach(root), { once: true });
       const probe = new Image();
       probe.onload = () => win.classList.add("os9");
       probe.src = "/local/os9-icons/24.png?v=1";

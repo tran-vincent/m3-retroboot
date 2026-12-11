@@ -306,6 +306,7 @@
     ["desktopicons", "Desktop Icons", "platinum-desktop-icons.js"],
     ["extras", "Desktop Extras (cursors, right-click menus, shortcuts)", "platinum-desktop-extras.js"],
     ["balloons", "Balloon Help", "platinum-balloons.js"],
+    ["scrollbars", "Scroll Bars", "platinum-scrollbars.js"],
     ["alerts", "Notification Alerts", "platinum-alerts.js"],
     ["titlebars", "Platinum Title Bars", "platinum-title-bars.js"],
     ["corners", "Square Corners", "platinum-square-corners.js"],
