@@ -116,7 +116,7 @@ These load from Resources and apply themselves:
 
 | File | What it adds |
 |---|---|
-| `platinum-menu-bar.js` | Menu bar: Apple (About This Computer, Home Assistant System Profiler, apps and desk accessories such as Chooser, Key Caps and Note Pad, Control Panels, Favorites, Recent Applications, Stickies), Home Assistant (Quit All, Show Finder Only…), File, Edit, View, Special (Empty Trash…, Eject ⌘E, Erase Disk…, Sleep, Restart, Shut Down), Help (Help Center, Show/Hide Balloons, Documentation ⌘?); click the clock to see the date |
+| `platinum-menu-bar.js` | Menu bar: Apple (About This Computer, Home Assistant System Profiler, apps and desk accessories such as Chooser, Key Caps and Note Pad, a Control Panels submenu, Favorites, Recent Applications, Stickies), Home Assistant (Quit All, Show Finder Only…), File, Edit, View, Special (Empty Trash…, Eject ⌘E, Erase Disk…, Sleep, Restart, Shut Down), Help (Help Center, Show/Hide Balloons, Documentation ⌘?); click the clock to see the date |
 | `platinum-control-strip.js` | Control Strip with screen saver, desktop, sound and iPod modules |
 | `platinum-finder.js` | Finder windows, Get Info (⌘I), Trash, Control Panels (Date & Time, Energy Saver, Location Manager, Monitors & Sound; Appearance and Extensions Manager come from `platinum-accessories.js`) |
 | `platinum-apps.js` | SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler, Sherlock 2, Network Browser, QuickTime Player, Puzzle, Control Panels |

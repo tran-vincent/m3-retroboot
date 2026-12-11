@@ -352,7 +352,7 @@
         it.prepend(ic);
       }
       if (opts.go && !opts.off) it.addEventListener("click", (e) => { e.stopPropagation(); closeMenus(bar); opts.go(); });
-      // Submenus (Favorites, Recent Applications): open to the right while hovered.
+      // Submenus (Control Panels, Favorites, Recent Applications): open to the right while hovered.
       if (opts.subItems) it.classList.remove("plain");
       it.addEventListener("pointerenter", () => {
         menu.querySelectorAll(":scope > .menu.subm").forEach((m) => m.remove());
@@ -436,7 +436,11 @@
         if (s.label === "Stickies") add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: showStickies });
         else if (s.label === "Who's Home") add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => openPresence(root) });
         else if (s.app && window.__m3Finder && window.__m3Finder.apps && window.__m3Finder.apps[s.app]) add(s.label, { icon: s.icon, color: s.color, os9: s.os9 || appArt(s.app), go: () => window.__m3Finder.launch(s.app) });
-        else if (s.label === "Control Panels" && window.__m3Finder) add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "control-panels" } })) });
+        // Control Panels: a submenu of the panels (click the item itself to open the folder).
+        else if (s.label === "Control Panels" && window.__m3Finder) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No control panels",
+          go: () => window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "control-panels" } })),
+          subItems: () => (window.__m3Finder.panels || []).map((p) => ({ label: p.name, icon: p.icon, color: p.color,
+            os9: p.art || (window.__m3Finder.panelArt && window.__m3Finder.panelArt(p.id)) || undefined, go: () => p.open() })) });
         else if (s.label === "Recent Applications" && window.__m3Finder && window.__m3Finder.recent) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No recent applications",
           subItems: () => window.__m3Finder.recent().map((a) => ({ label: a.name, icon: a.icon, color: a.color, os9: a.os9, go: () => window.__m3Finder.launch(a.id) })) });
         else if (s.label === "Favorites" && window.__m3Desk) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No favorites yet",
