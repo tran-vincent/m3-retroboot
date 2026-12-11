@@ -363,10 +363,9 @@
         sm.style.top = `${it.offsetTop - 2}px`;
         const subAdd = (o) => {
           const si = document.createElement("div");
-          si.className = "item" + (o.off ? " off" : "") + (o.icon || o.os9 ? " ic" : "");
+          // Like Mac OS 9, submenu items are text only (no icons).
+          si.className = "item" + (o.off ? " off" : "");
           si.textContent = o.label;
-          if (hasArt(o.os9)) { const oi = document.createElement("i"); oi.className = "os9"; oi.style.backgroundImage = os9Url(o.os9); si.prepend(oi); }
-          else if (o.icon) { const ic = document.createElement("ha-icon"); ic.setAttribute("icon", o.icon); ic.icon = o.icon; ic.style.color = o.color || "#000"; si.prepend(ic); }
           if (o.go && !o.off) si.addEventListener("click", (e) => { e.stopPropagation(); closeMenus(bar); o.go(); });
           sm.appendChild(si);
         };
