@@ -34,22 +34,23 @@
     const t = (glyph === "dn" ? [...tri].reverse() : tri);
     return ["WWWWWWWWWWWWWd", blank, blank, blank, blank, ...t, blank, blank, blank, blank, "dbbbbbbbbbbbbb"];
   };
-  const dim = (rows) => rows.map((r) => r.replace(/#/g, "g"));
   const UP = arrowRows("up"), DN = arrowRows("dn");
+  // Greyed-out arrows (nothing to scroll): flat, with a gray triangle, like Mac OS 9's.
+  const LT_OFF = ["..............", "..............", "..............", "........g.....", ".......gg.....", "......ggg.....", ".....gggg.....",
+    ".....gggg.....", "......ggg.....", ".......gg.....", "........g.....", "..............", "..............", ".............."];
+  const RT_OFF = LT_OFF.map((r) => r.split("").reverse().join(""));
+  const transpose = (rows) => rows[0].split("").map((_, x) => rows.map((r) => r[x]).join(""));
   const ART = {
-    up: svg(UP), dn: svg(DN), upOff: svg(dim(UP)), dnOff: svg(dim(DN)),
-    // Horizontal bar (nothing scrolls sideways): flat, greyed-out arrows like Mac OS 9's.
-    lt: svg(["..............", "..............", "..............", "........g.....", ".......gg.....", "......ggg.....", ".....gggg.....",
-      ".....gggg.....", "......ggg.....", ".......gg.....", "........g.....", "..............", "..............", ".............."]),
-    rt: svg(["..............", "..............", "..............", ".....g........", ".....gg.......", ".....ggg......", ".....gggg.....",
-      ".....gggg.....", ".....ggg......", ".....gg.......", ".....g........", "..............", "..............", ".............."]),
+    up: svg(UP), dn: svg(DN),
+    lt: svg(LT_OFF), rt: svg(RT_OFF),
+    upOff: svg(transpose(LT_OFF)), dnOff: svg(transpose(RT_OFF)),
     // Thumb grip: 8x8, drawn 3px in from the thumb's left edge.
     grip: svg(["eLLLLLL.", ".GGGGGGG", "eLLLLLL.", ".GGGGGGG", "eLLLLLL.", ".GGGGGGG", "eLLLLLL.", ".GGGGGGG"]),
   };
   const Lg = (c, pos, size) => `linear-gradient(${c}, ${c}) ${pos} / ${size} no-repeat`;
   // Bottom of the vertical bar: down arrow, black line, up arrow, black line (30px).
-  const V_ARROWS = (up, dn) => `${dn} left bottom / 14px 14px no-repeat, ${Lg("#000", "left bottom 14px", "14px 1px")},
-    ${up} left bottom 15px / 14px 14px no-repeat, ${Lg("#000", "left bottom 29px", "14px 1px")}`;
+  const V_ARROWS = (up, dn, mid = "#000", end = "#000") => `${dn} left bottom / 14px 14px no-repeat, ${Lg(mid, "left bottom 14px", "14px 1px")},
+    ${up} left bottom 15px / 14px 14px no-repeat, ${Lg(end, "left bottom 29px", "14px 1px")}`;
   // The shaded track (14 wide): columns 777 888 aaa… bbb ccc; its top two rows shaded too.
   const TRACK = `${Lg("#777777", "0 var(--sbt, 0px)", "13px 1px")}, ${Lg("#cccccc", "13px var(--sbt, 0px)", "1px 1px")},
     ${Lg("#888888", "1px calc(var(--sbt, 0px) + 1px)", "11px 1px")},
@@ -57,7 +58,7 @@
 
   const CSS = `
     .vbar.m3sb { position: relative; overflow: visible; touch-action: none;
-      background: ${Lg("#000", "0 0", "14px var(--sbt, 0px)")}, ${V_ARROWS(ART.upOff, ART.dnOff)}, #eeeeee !important; }
+      background: ${Lg("#000", "0 0", "14px var(--sbt, 0px)")}, ${V_ARROWS(ART.upOff, ART.dnOff, "#888888", "#555555")}, #eeeeee !important; }
     .vbar.m3sb.can { background: ${Lg("#000", "0 0", "14px var(--sbt, 0px)")}, ${V_ARROWS(ART.up, ART.dn)}, ${TRACK} !important; }
     .vbar.m3sb.can.pu { background: ${Lg("#000", "0 0", "14px var(--sbt, 0px)")}, ${Lg("rgba(0,0,0,.25)", "left bottom 15px", "14px 14px")}, ${V_ARROWS(ART.up, ART.dn)}, ${TRACK} !important; }
     .vbar.m3sb.can.pd { background: ${Lg("#000", "0 0", "14px var(--sbt, 0px)")}, ${Lg("rgba(0,0,0,.25)", "left bottom", "14px 14px")}, ${V_ARROWS(ART.up, ART.dn)}, ${TRACK} !important; }
