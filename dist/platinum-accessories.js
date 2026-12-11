@@ -60,6 +60,12 @@
       ["--m3-views-lh", fontReady(views) ? (/Monaco Pixel 10/.test(views) ? "13px" : "12px") : ""],
       ["--m3-small-font", fontReady(small) ? small + rest : ""], ["--m3-small-ls", fontReady(small) ? "0px" : ""],
       ["--m3-doc-font", fontReady(DOC_FONT) ? DOC_FONT + rest : ""], ["--m3-doc-lh", fontReady(DOC_FONT) ? "16px" : ""],
+      // Large System Font (window titles): Charcoal 12, or Chicago 12 if chosen; Geneva style keeps RetroBoot.
+      ["--m3-large-font", (() => { const sp = /Chicago/.test(a.font || "") ? "12px 'Chicago Pixel 12'" : a.font ? "" : "12px 'Charcoal Pixel'";
+        return sp && fontReady(sp) ? sp + ", 'RetroBoot System', Charcoal, Geneva, sans-serif" : ""; })()],
+      // Stickies notes: Geneva 9 with 12px lines, as on Mac OS 9.
+      ["--m3-note-face", fontReady(SMALL_DEFAULT) ? "'Geneva Pixel 9', 'RetroBoot Small', Geneva, Verdana, sans-serif" : ""],
+      ["--m3-note-size", fontReady(SMALL_DEFAULT) ? "9px" : ""], ["--m3-note-lh", fontReady(SMALL_DEFAULT) ? "12px" : ""],
     ];
     for (const [prop, val] of vars) {
       if (val) { if (st.getPropertyValue(prop) !== val) st.setProperty(prop, val); }

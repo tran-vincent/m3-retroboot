@@ -44,7 +44,8 @@
       ${FACE}`;
 
   const TITLE_FONT = `
-      font: 14px/16px var(--m3-titlebar-font, var(--ha-font-family-heading, inherit)) !important;
+      font: var(--m3-large-font, 14px var(--m3-titlebar-font, var(--ha-font-family-heading, inherit))) !important;
+      line-height: 16px !important;
       font-weight: 400 !important;
       font-synthesis: none;
       letter-spacing: normal !important;

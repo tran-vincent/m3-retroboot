@@ -79,7 +79,7 @@
       background: linear-gradient(#fff, #fff) 1px 1px / calc(100% - 3px) 1px no-repeat, linear-gradient(#fff, #fff) 1px 1px / 1px 100% no-repeat,
         linear-gradient(#999, #999) calc(100% - 2px) 2px / 1px 100% no-repeat, #dddddd;
       border: 1px solid #000; border-bottom: 0; border-radius: 5px 5px 0 0; box-shadow: 1px 0 0 #000;
-      font: 14px/16px ${FONT}; color: #000; user-select: none; -webkit-user-select: none; }
+      font: var(--m3-large-font, 14px ${FONT}); line-height: 16px; color: #000; user-select: none; -webkit-user-select: none; }
     .ptab.on { background: ${bar(2)}; }
     .ptab i { flex: none; width: 16px; height: 16px; background: center / 16px 16px no-repeat; }
     .w.shaded > :not(.tb) { display: none; }
@@ -88,7 +88,7 @@
     .tb .ttl {
       position: absolute; top: 0; left: 50%; transform: translateX(-50%); max-width: calc(100% - 104px);
       height: 16px; padding: 0 6px; display: flex; align-items: center; gap: 4px;
-      background: ${FACE}; font: 14px/16px ${FONT}; white-space: nowrap; overflow: hidden;
+      background: ${FACE}; font: var(--m3-large-font, 14px ${FONT}); line-height: 16px; white-space: nowrap; overflow: hidden;
     }
     .w:not(.front) .tb .ttl { background: #dddddd; color: #777; }
     .tb .ttl i { flex: none; width: 16px; height: 16px; background: center / 16px 16px no-repeat; }

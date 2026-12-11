@@ -146,7 +146,7 @@
       position: absolute; top: 0; left: 50%; transform: translateX(-50%);
       max-width: calc(100% - 104px); height: 16px; padding: 0 6px;
       background: ${FACE};
-      font: 14px/16px ${FONT}; font-weight: 400; font-synthesis: none;
+      font: var(--m3-large-font, 14px ${FONT}); line-height: 16px; font-weight: 400; font-synthesis: none;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .tb .hit { position: absolute; top: 1px; width: 15px; height: 15px; cursor: pointer; }

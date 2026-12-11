@@ -61,15 +61,16 @@
          stay under Finder windows (z-index 4), desktop icons (3) and the menu bar. */
       position: relative; z-index: 2;
       --rs-note-w: clamp(170px, 46%, 340px);
-      --rs-font: 'RetroBoot Small', Geneva, Verdana, sans-serif;
+      --rs-font: var(--m3-note-face, 'RetroBoot Small', Geneva, Verdana, sans-serif);
       --rs-title-font: 'RetroBoot System', 'Chicago', Charcoal, Geneva, Verdana, sans-serif;
-      --rs-size: 13px;
+      --rs-size: var(--m3-note-size, 13px);
+      --rs-lh: var(--m3-note-lh, 1.32);
     }
     .desk {
       position: relative;
       height: var(--rs-height, 520px);
       overflow: hidden;
-      font: var(--rs-size)/1.32 var(--rs-font);
+      font: var(--rs-size)/var(--rs-lh) var(--rs-font);
       font-synthesis: none;
       color: #000000;
       user-select: none;

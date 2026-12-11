@@ -85,13 +85,19 @@
     if (artOk !== null) return res(artOk);
     const i = new Image(); i.onload = () => res(artOk = true); i.onerror = () => res(artOk = false); i.src = ART_DIR + "help-center-bg.png?v=1";
   });
+  // Mac OS 9 Help Center: Geneva 10 text, Charcoal 12 links, when the pixel fonts are installed.
+  const macFonts = () => !!getComputedStyle(document.documentElement).getPropertyValue("--m3-views-font").trim() && !!window.__m3Charcoal;
   const homeHtml = (art) => `<!doctype html><html><head><meta charset="utf-8"><style>
+    @font-face { font-family: 'Geneva Pixel 10'; src: url('/local/fonts/Geneva-Pixel-10.ttf'); }
+    @font-face { font-family: 'Charcoal Pixel'; src: url('/local/fonts/Charcoal-Pixel-12.ttf'); }
     @font-face { font-family: 'RetroBoot Small'; src: url('/local/fonts/RetroBoot-Small-10.ttf'); }
     @font-face { font-family: 'RetroBoot System'; src: url('/local/fonts/RetroBoot-System-12.ttf'); }
     html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
     body { position: relative; color: #000; -webkit-font-smoothing: none; font-smooth: never; }
     .bg { position: absolute; left: 0; top: 0; width: 380px; height: 380px; background: url('${ART_DIR}help-center-bg.png?v=1') 0 0 / 380px 380px no-repeat; image-rendering: pixelated; }
     .intro { position: absolute; left: 176px; top: 29px; margin: 0; font: 11px/13px 'RetroBoot Small', Geneva, Verdana, sans-serif; letter-spacing: 0.2px; white-space: nowrap; }
+    ${macFonts() ? `.intro { top: 30px; font: 10px/13px 'Geneva Pixel 10', 'RetroBoot Small', sans-serif; letter-spacing: 0; }
+    .lk span { font: 12px/19px 'Charcoal Pixel', 'RetroBoot System', sans-serif !important; }` : ""}
     .lk { position: absolute; left: 176px; height: 19px; display: flex; align-items: flex-start; cursor: pointer; white-space: nowrap; text-decoration: none; }
     .lk img { width: 16px; height: 16px; margin-top: 4px; image-rendering: pixelated; }
     .lk span { margin-left: 6px; font: 14px/19px 'RetroBoot System', Charcoal, Geneva, sans-serif; color: #0000f5;

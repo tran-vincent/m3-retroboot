@@ -108,7 +108,7 @@
       max-width: calc(100% - 104px); height: 16px; padding: 0 6px;
       display: flex; align-items: center; gap: 5px;
       background: ${FACE};
-      font: 14px/16px ${FONT}; font-weight: 400; font-synthesis: none;
+      font: var(--m3-large-font, 14px ${FONT}); line-height: 16px; font-weight: 400; font-synthesis: none;
       white-space: nowrap; overflow: hidden;
     }
     .tb .ttl i { flex: none; width: 18px; height: 7px; background: ${DRIVE} 0 0 / 18px 7px no-repeat; }
