@@ -701,6 +701,27 @@
     }, from);
   }
 
+  // The SimpleText icon, drawn here as 16x16 pixel art (no image file); used as the app's
+  // icon in the Apple menu, Applications folder, Recent Applications and its window.
+  const SIMPLETEXT_ART = (() => {
+    const rows = [
+      ".......#........", "......#w#.......", ".....#www#...##.", "....#ww#ww#.#pb#",
+      "...#ww#wwww#pbd#", "..#ww#wwww#pbd#.", ".#ww#wwww#pbd#..", "#ww#ww#w#pbd#w#.",
+      ".#www#ww#td#www#", "..#wwwww###www#.", "...#wwwwwwwww#..", "....#wwwwwww#...",
+      ".....#wwwww#....", "......#www#.....", ".......#w#......", "........#.......",
+    ];
+    const pal = { "#": "#000000", w: "#eeeeee", p: "#926896", b: "#9999f8", d: "#333363", t: "#f7cea0" };
+    let r = "";
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length;) {
+        let n = 1; while (x + n < row.length && row[x + n] === row[x]) n++;
+        if (pal[row[x]]) r += `<rect x='${x}' y='${y}' width='${n}' height='1' fill='${pal[row[x]]}'/>`;
+        x += n;
+      }
+    });
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'>${r}</svg>`)}")`;
+  })();
+
   // ---- Register with the Finder -------------------------------------------------------------------------
   function loadReady(fn) {
     const go = () => { if (H()) fn(); else setTimeout(go, 500); };
@@ -717,7 +738,7 @@
     reg("quicktime", "QuickTime Player", quicktime, "mdi:play-circle", "#2d6fd0");
     reg("scrapbook", "Scrapbook", scrapbook, "mdi:image-album", "#d07a2b");
     reg("sherlock", "Sherlock 2", sherlock, "mdi:magnify", "#8a5a2b", 12);
-    reg("simpletext", "SimpleText", (r) => { const d = docs.filter((x) => !x.trash).sort((a, b) => b.mod - a.mod)[0]; if (d && !d.text) openDoc(d, r); else newDoc(r); }, "mdi:file-document-edit", "#333399");
+    reg("simpletext", "SimpleText", (r) => { const d = docs.filter((x) => !x.trash).sort((a, b) => b.mod - a.mod)[0]; if (d && !d.text) openDoc(d, r); else newDoc(r); }, "mdi:file-document-edit", "#333399", SIMPLETEXT_ART);
     reg("profiler", "System Profiler", profiler, "mdi:information-outline", "#2d6fd0");
     // Shared with other files (platinum-accessories.js uses the alert box and beep).
     window.__m3AppsApi = { alertBox, beep, CAUTION, NOTE };

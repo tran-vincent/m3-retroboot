@@ -69,6 +69,10 @@
   // from the user's Mac OS 9 screenshot), when the files are there.
   const OS9_DIR = "/local/os9-icons/";
   let os9ok = false;
+  // An os9 icon is a file name in /config/www/os9-icons, or drawn art given as a CSS url(...).
+  const os9Url = (n) => (String(n).startsWith("url(") ? n : `url("${OS9_DIR}${n}.png?v=1")`);
+  const hasArt = (n) => !!n && (os9ok || String(n).startsWith("url("));
+  const appArt = (id) => { const a = window.__m3Finder && window.__m3Finder.apps && window.__m3Finder.apps[id]; return a && String(a.os9 || "").startsWith("url(") ? a.os9 : undefined; };
   (() => { const p = new Image(); p.onload = () => { os9ok = true; }; p.src = OS9_DIR + "24.png?v=1"; })();
 
   // "Who's Home": open the dashboard's presence popup (an m3-popup-card with a
@@ -336,10 +340,10 @@
       it.textContent = label;
       if (MENU_KEYS[label]) { const k = document.createElement("span"); k.className = "kb"; k.textContent = MENU_KEYS[label]; it.appendChild(k); it.classList.add("haskb");
         requestAnimationFrame(() => { const w = k.getBoundingClientRect().width; if (w) it.style.setProperty("--kbw", Math.ceil(w) + "px"); }); }
-      if (opts.os9 && os9ok) {
+      if (hasArt(opts.os9)) {
         const oi = document.createElement("i");
         oi.className = "os9";
-        oi.style.backgroundImage = `url("${OS9_DIR}${opts.os9}.png?v=1")`;
+        oi.style.backgroundImage = os9Url(opts.os9);
         it.prepend(oi);
       } else if (opts.icon) {
         const ic = document.createElement("ha-icon");
@@ -361,7 +365,7 @@
           const si = document.createElement("div");
           si.className = "item" + (o.off ? " off" : "") + (o.icon || o.os9 ? " ic" : "");
           si.textContent = o.label;
-          if (o.os9 && os9ok) { const oi = document.createElement("i"); oi.className = "os9"; oi.style.backgroundImage = `url("${OS9_DIR}${o.os9}.png?v=1")`; si.prepend(oi); }
+          if (hasArt(o.os9)) { const oi = document.createElement("i"); oi.className = "os9"; oi.style.backgroundImage = os9Url(o.os9); si.prepend(oi); }
           else if (o.icon) { const ic = document.createElement("ha-icon"); ic.setAttribute("icon", o.icon); ic.icon = o.icon; ic.style.color = o.color || "#000"; si.prepend(ic); }
           if (o.go && !o.off) si.addEventListener("click", (e) => { e.stopPropagation(); closeMenus(bar); o.go(); });
           sm.appendChild(si);
@@ -431,7 +435,7 @@
         // Stickies opens (unhides) the Stickies notes card; the rest are look-only.
         if (s.label === "Stickies") add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: showStickies });
         else if (s.label === "Who's Home") add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => openPresence(root) });
-        else if (s.app && window.__m3Finder && window.__m3Finder.apps && window.__m3Finder.apps[s.app]) add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => window.__m3Finder.launch(s.app) });
+        else if (s.app && window.__m3Finder && window.__m3Finder.apps && window.__m3Finder.apps[s.app]) add(s.label, { icon: s.icon, color: s.color, os9: s.os9 || appArt(s.app), go: () => window.__m3Finder.launch(s.app) });
         else if (s.label === "Control Panels" && window.__m3Finder) add(s.label, { icon: s.icon, color: s.color, os9: s.os9, go: () => window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "control-panels" } })) });
         else if (s.label === "Recent Applications" && window.__m3Finder && window.__m3Finder.recent) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No recent applications",
           subItems: () => window.__m3Finder.recent().map((a) => ({ label: a.name, icon: a.icon, color: a.color, os9: a.os9, go: () => window.__m3Finder.launch(a.id) })) });

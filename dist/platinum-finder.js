@@ -20,7 +20,9 @@
   const FACE = "var(--m3-titlebar-face, #cccccc)";
   const LIGHT = "var(--m3-titlebar-stripe-light, #ffffff)";
   const DARK = "var(--m3-titlebar-stripe-dark, #777777)";
-  const OS9 = (n) => `url("/local/os9-icons/${n}.png?v=1")`;
+  // An os9 icon is a file name/number in /config/www/os9-icons, or drawn art given as a CSS url(...).
+  const OS9 = (n) => (String(n).startsWith("url(") ? n : `url("/local/os9-icons/${n}.png?v=1")`);
+  const hasArt = (n) => !!n && (os9ok || String(n).startsWith("url("));
   const hassNow = () => (document.querySelector("home-assistant") || {}).hass;
 
   const bar = (o) => `
@@ -236,7 +238,7 @@
     el.innerHTML = `<div class="tb"><span class="hit close" title="Close"></span><span class="ttl"><i></i><span class="tt"></span></span><span class="hit zoomb" title="Zoom"></span><span class="hit shade" title="Collapse / expand"></span></div>`;
     el.querySelector(".tt").textContent = spec.title;
     const ti = el.querySelector(".ttl i");
-    if (spec.os9 && os9ok) ti.style.backgroundImage = OS9(spec.os9);
+    if (hasArt(spec.os9)) ti.style.backgroundImage = OS9(spec.os9);
     else ti.style.display = "none";
     if (spec.minW) el.style.minWidth = `${spec.minW}px`;
     if (spec.cls) el.classList.add(...spec.cls.split(" "));
@@ -713,7 +715,7 @@
         <div class="show"><b style="font:13px/16px ${FONT};font-weight:400">Show:</b><span class="popup">General Information</span></div><div class="rule"></div>
         <div class="kv base"></div><div class="rule more-rule"></div><div class="kv more"></div>`;
       const ic = f.querySelector(".info-top .ic");
-      if (os9 && os9ok) ic.style.backgroundImage = OS9(os9);
+      if (hasArt(os9)) ic.style.backgroundImage = OS9(os9);
       else if (icon || os9) { const hi = document.createElement("ha-icon"); hi.setAttribute("icon", icon || "mdi:folder"); hi.icon = icon || "mdi:folder"; hi.style.color = color; ic.appendChild(hi); }
       f.querySelector(".info-top .nm").textContent = title;
       let sig = "";
@@ -754,7 +756,7 @@
             el.className = "ii" + (sel && sel.win === win.key && sel.id === it.id ? " sel" : "");
             el.innerHTML = `<div class="ic"></div><div class="nm"></div>`;
             const ic = el.querySelector(".ic");
-            if (it.os9 && os9ok) { ic.style.background = `${OS9(it.os9)} center / 32px 32px no-repeat`; }
+            if (hasArt(it.os9)) { ic.style.background = `${OS9(it.os9)} center / 32px 32px no-repeat`; }
             else { const hi = document.createElement("ha-icon"); hi.setAttribute("icon", it.icon || "mdi:file"); hi.icon = it.icon || "mdi:file"; hi.style.color = it.color || "#333366"; ic.appendChild(hi); }
             el.querySelector(".nm").textContent = it.name;
             el.title = it.name;
