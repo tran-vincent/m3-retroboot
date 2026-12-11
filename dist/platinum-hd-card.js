@@ -142,7 +142,7 @@
       color: #000000;
     }
     /* The user's real Mac OS 9 icons (/config/www/os9-icons) when present: folder 24, disk 1 */
-    .win.os9 .f .ic { background: var(--ic, url("/local/os9-icons/24.png?v=1")) 0 0 / 32px 32px no-repeat; }
+    .win.os9 .f .ic { background: var(--ic, url("/local/os9-icons/24.png?v=1")) 0 0 / 32px 32px no-repeat; image-rendering: pixelated; }
     .win.os9 .tb .ttl i { width: 16px; height: 16px; background: url("/local/os9-icons/1.png?v=1") center / 16px 16px no-repeat; }
     .f.sel .ic { filter: brightness(0.5) saturate(0.7); }
     .f.sel .nm { background: #000000; color: #ffffff; }
@@ -182,7 +182,7 @@
   const defaultFolders = (hass) => [
     { name: "Applications", finder: "applications", os9: 44 },
     { name: "Control Panels", finder: "control-panels", os9: 36 },
-    { name: "Documents", finder: "documents" },
+    { name: "Documents", finder: "documents", os9: "folder-documents" }, // Mac OS 9 Documents folder (falls back to the plain folder)
     ...Object.values((hass && hass.areas) || {}).map((a) => ({ name: a.name, finder: "area", id: a.area_id })),
     { name: "Trash", finder: "trash", os9: window.__m3TrashCount ? 6 : 7 },
   ];
@@ -259,7 +259,12 @@
         el.className = "f";
         el.innerHTML = `<div class="ic"></div><div class="nm"></div>`;
         el.querySelector(".nm").textContent = f.name || "untitled folder";
-        if (f.os9) el.querySelector(".ic").style.setProperty("--ic", `url("/local/os9-icons/${f.os9}.png?v=1")`);
+        if (typeof f.os9 === "number") el.querySelector(".ic").style.setProperty("--ic", `url("/local/os9-icons/${f.os9}.png?v=1")`);
+        else if (f.os9) {
+          // Named icons are optional extras: use one only once it has loaded.
+          const ic = el.querySelector(".ic"), url = `/local/os9-icons/${f.os9}.png?v=1`, img = new Image();
+          img.onload = () => ic.style.setProperty("--ic", `url("${url}")`); img.src = url;
+        }
         el.title = f.name || "";
         let last = 0;
         el.addEventListener("click", (e) => {
