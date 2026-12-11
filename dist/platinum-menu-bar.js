@@ -135,7 +135,7 @@
     }
     .m3mb .t.sys { padding: 0 6px; align-items: flex-start; } /* 6px, 16px icon, 6px */
     /* System menu icon: the theme's m3-menubar-icon image if set, else the striped house */
-    .m3mb .t.sys i {
+    .m3mb .t.sys > i {
       width: 16px; height: 16px; margin-top: 2px;
       background: var(--m3-menubar-icon, ${SYSTEM_ICON}) center / contain no-repeat;
       image-rendering: pixelated;
@@ -176,23 +176,25 @@
       z-index: 20;
     }
     .m3mb .t:not(.open) .menu { display: none; }
-    /* Items measured from Mac OS 9: text items 16px tall, text 20px in, 12px after the
-       longest; icon items 18px tall, icon 18px in, name 40px in; check 3px in;
-       submenu arrow 6x11, 11px from the right */
-    .m3mb .item { position: relative; height: 16px; line-height: 16px; padding: 0 12px 0 20px; }
+    /* Items measured from a Mac OS 9 screenshot (counting from the menu's black border):
+       text items 16px tall, text 21px in, 11px clear after the longest; icon items 18px
+       tall, 16px icon 19px in and 1px down, name 40px in, 21px clear after the longest;
+       check 3px in; submenu arrow 6x11, 3px down, 6px clear of the right border.
+       Submenus open with their border 1px above the item and 5px over the menu's edge. */
+    .m3mb .item { position: relative; height: 16px; line-height: 16px; padding: 0 11px 0 20px; }
     .m3mb .item.off { color: #999999; }
     .m3mb .item:not(.off):not(.plain):hover { background: ${HILITE}; color: #ffffff; }
-    .m3mb .item.ic { height: 18px; line-height: 18px; padding-left: 40px; padding-right: 26px; }
+    .m3mb .item.ic { height: 18px; line-height: 18px; padding-left: 39px; padding-right: 21px; }
     .m3mb .item.ic ha-icon {
       position: absolute; left: 18px; top: 1px; width: 16px; height: 16px;
       display: inline-flex; --mdc-icon-size: 16px;
     }
     .m3mb .item.sub { padding-right: 28px; }
-    .m3mb .menu.subm { left: calc(100% - 3px); }
+    .m3mb .menu.subm { left: calc(100% - 5px); }
     .m3mb .item.hot { background: ${HILITE}; color: #ffffff; }
-    .m3mb .item.ic i.os9 { position: absolute; left: 18px; top: 1px; width: 16px; height: 16px; background: center / 16px 16px no-repeat; }
+    .m3mb .item.ic i.os9 { position: absolute; left: 18px; top: 1px; width: 16px; height: 16px; background: center / 16px 16px no-repeat; image-rendering: pixelated; }
     .m3mb .item.sub::after {
-      content: ""; position: absolute; right: 11px; top: 3px; width: 6px; height: 11px;
+      content: ""; position: absolute; right: 6px; top: 3px; width: 6px; height: 11px;
       background: currentColor; -webkit-mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat; mask: ${SUB_ARROW} 0 0 / 6px 11px no-repeat;
     }
     /* Shortcut column (⌘E, ⌘?), as on Mac OS 9: 14px after the label, 14px from the menu edge */
@@ -356,7 +358,7 @@
         if (!opts.subItems) return;
         const list = opts.subItems();
         const sm = document.createElement("div"); sm.className = "menu subm";
-        sm.style.top = `${it.offsetTop - 2}px`;
+        sm.style.top = `${it.offsetTop - 1}px`;
         const subAdd = (o) => {
           const si = document.createElement("div");
           // Like Mac OS 9, submenu items are text only (no icons).
