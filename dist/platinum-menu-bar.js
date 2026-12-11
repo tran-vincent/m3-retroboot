@@ -209,6 +209,10 @@
     .m3mb .item.dim { color: #999999; }
     .m3mb .item.dim ha-icon { opacity: 0.45; filter: grayscale(1); }
     .m3mb .item.dim:hover ha-icon { opacity: 0.85; }
+    /* With Charcoal Pixel (Mac OS 9's own font, 12px): text sits on the same pixels as the
+       original, capitals 4px down in every item. */
+    .m3mb.cp { font-size: 12px; font-family: 'Charcoal Pixel', ${FONT}; -webkit-font-smoothing: none; }
+    .m3mb.cp .item.ic { line-height: 16px; }
     .m3mb .line { height: 6px; background: linear-gradient(transparent 2px, #888888 2px 3px, #ffffff 3px 4px, transparent 4px); }
   `;
 
@@ -619,6 +623,10 @@
   // Round the widths of the menu titles and the clock up to whole pixels, so the
   // divider and the menus' 1px lines land on whole pixels and stay crisp.
   function snap(bar) {
+    // Use Charcoal Pixel when its (private) font file is installed and Appearance's font is the default.
+    let custom = "";
+    try { custom = (JSON.parse(localStorage.getItem("m3-appearance") || "{}").font || ""); } catch (e) {}
+    bar.classList.toggle("cp", !!window.__m3Charcoal && !custom);
     for (const el of bar.querySelectorAll(":scope > .clock, :scope > .t")) {
       el.style.boxSizing = "border-box";
       el.style.removeProperty("width");
@@ -652,6 +660,13 @@
     snap(bar);
     applyHide();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => built && built.bar === bar && snap(bar));
+    if (document.fonts && document.fonts.load && window.__m3Charcoal === undefined) {
+      window.__m3Charcoal = false;
+      document.fonts.load("12px 'Charcoal Pixel'").then((f) => {
+        window.__m3Charcoal = f.length > 0;
+        if (built) snap(built.bar);
+      }).catch(() => {});
+    }
   }
 
   sheet.replaceSync(STYLE + `

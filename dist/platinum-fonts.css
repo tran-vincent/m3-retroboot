@@ -13,6 +13,17 @@
   font-display: swap;
 }
 
+/* Charcoal, Mac OS 9's system font, for the menu bar: a pixel copy of the user's own
+   Charcoal at 12px (private file /config/www/fonts/Charcoal-Pixel-12.ttf, not in the repo).
+   Without the file the menu bar keeps RetroBoot System. */
+@font-face {
+  font-family: "Charcoal Pixel";
+  src: url("/local/fonts/Charcoal-Pixel-12.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Chicago lookalike for M3 RetroBoot and M3 Platinum headings: /config/www/fonts/ChicagoFLF.ttf */
 @font-face {
   font-family: "Chicago";

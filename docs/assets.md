@@ -25,6 +25,7 @@ The Desktop Pictures card lists the exact filenames it looks for.
 ## Fonts → `/config/www/fonts/`
 `platinum-fonts.css` looks for:
 - `RetroBoot-System-12.ttf` (menu and title font)
+- `Charcoal-Pixel-12.ttf` (optional: a 12px pixel version of Mac OS 9's Charcoal; when present the menu bar and its menus use it, so menu text sits on the same pixels as Mac OS 9)
 - `RetroBoot-Small-10.ttf` (small labels)
 - `ChicagoFLF.ttf`
 - `matrix.ttf` (digital rain)
