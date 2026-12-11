@@ -116,7 +116,7 @@ These load from Resources and apply themselves:
 
 | File | What it adds |
 |---|---|
-| `platinum-menu-bar.js` | Menu bar: Apple (About This Computer, Home Assistant System Profiler, apps and desk accessories such as Chooser, Key Caps and Note Pad, a Control Panels submenu, Favorites, Recent Applications, Stickies), Home Assistant (Quit All, Show Finder Only…), File, Edit, View, Special (Empty Trash…, Eject ⌘E, Erase Disk…, Sleep, Restart, Shut Down), Help (Help Center, Show/Hide Balloons, Documentation ⌘?); click the clock to see the date |
+| `platinum-menu-bar.js` | Menu bar: Apple (About This Computer, Home Assistant System Profiler, Calculator, Chooser, a Control Panels submenu, Favorites, Key Caps, Network Browser, Recent Applications, Recent Documents (SimpleText), Scrapbook, Sherlock 2, Stickies; other apps open from the HD's Applications folder), Home Assistant (Quit All, Show Finder Only…), File, Edit, View, Special (Empty Trash…, Eject ⌘E, Erase Disk…, Sleep, Restart, Shut Down), Help (Help Center, Show/Hide Balloons, Documentation ⌘?); click the clock to see the date |
 | `platinum-control-strip.js` | Control Strip with screen saver, desktop, sound and iPod modules |
 | `platinum-finder.js` | Finder windows, Get Info (⌘I), Trash, Control Panels (Date & Time, Energy Saver, Location Manager, Monitors & Sound; Appearance and Extensions Manager come from `platinum-accessories.js`) |
 | `platinum-apps.js` | SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler, Sherlock 2, Network Browser, QuickTime Player, Puzzle, Control Panels |
@@ -129,7 +129,7 @@ These load from Resources and apply themselves:
 SimpleText documents and Alarm Clock settings are saved to your Home Assistant user profile. Most other settings (favorites, volume, screen saver delay) are saved per browser.
 
 ## Desk accessories and control panels — `platinum-accessories.js`
-No card needed. Adds three items to the Apple menu (and the HD's Applications folder) and two control panels:
+No card needed. Adds Chooser and Key Caps to the Apple menu, three apps to the HD's Applications folder (Chooser, Note Pad, Key Caps) and two control panels:
 - **Chooser:** pick *This Computer* or one of your speakers. The choice is saved for this browser and used by iTunes (which then plays the station on that speaker instead of in the browser), QuickTime Player and the Control Strip's Sound module. Choosing only saves the setting; nothing plays until you press Play.
 - **Note Pad:** 8 pages of notes. Click the folded corner (top half: previous page, bottom half: next page). Pages are saved to your Home Assistant user (`frontend` user data key `m3-notepad`), so they follow you to other devices.
 - **Key Caps:** an on-screen keyboard; keys light up as you type, or click them. Hold Shift (or click it) to see the other characters.

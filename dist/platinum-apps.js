@@ -325,8 +325,18 @@
     const d = { id: Date.now().toString(36), name, text: "", mod: Date.now(), trash: false };
     docs.push(d); saveDocs(true); openDoc(d, from);
   }
+  // Recent Documents (Apple menu): the last 10 SimpleText documents opened, per browser.
+  const RECENT_DOCS = "m3-recent-docs";
+  const recentIds = () => { try { return JSON.parse(localStorage.getItem(RECENT_DOCS)) || []; } catch (e) { return []; } };
+  function noteRecentDoc(d) {
+    const ids = [d.id, ...recentIds().filter((x) => x !== d.id)].slice(0, 10);
+    try { localStorage.setItem(RECENT_DOCS, JSON.stringify(ids)); } catch (e) { /* ignore */ }
+  }
+  const recentDocs = () => recentIds().map((id) => docs.find((x) => x.id === id && !x.trash)).filter(Boolean)
+    .map((d) => ({ name: d.name, open: () => openDoc(d) }));
   function openDoc(d, from) {
     if (d.trash) { alertBox({ title: "Items in the Trash can't be opened.", text: "Put it away first (double-click it in the Trash)." }); return; }
+    noteRecentDoc(d);
     F().window({
       key: `doc:${d.id}`, title: d.name, os9: DOC_ART, w: 460, h: 340,
       onClose: () => saveDocs(true),
@@ -784,7 +794,7 @@
     reg("simpletext", "SimpleText", (r) => { const d = docs.filter((x) => !x.trash).sort((a, b) => b.mod - a.mod)[0]; if (d && !d.text) openDoc(d, r); else newDoc(r); }, "mdi:file-document-edit", "#333399", SIMPLETEXT_ART);
     reg("profiler", "System Profiler", profiler, "mdi:information-outline", "#2d6fd0", "app-profiler");
     // Shared with other files (platinum-accessories.js uses the alert box and beep).
-    window.__m3AppsApi = { alertBox, beep, CAUTION, NOTE };
+    window.__m3AppsApi = { alertBox, beep, CAUTION, NOTE, recentDocs };
     f.folders.documents = documentsFolder;
     f.folders.trash = trashFolder;
     f.menu["Empty Trash…"] = { can: () => trashed().length > 0, go: emptyTrash };

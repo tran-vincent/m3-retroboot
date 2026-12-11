@@ -48,20 +48,16 @@
   const MENU_KEYS = { Open: "⌘O", "Close Window": "⌘W", "Get Info": "⌘I", "Find…": "⌘F", Eject: "⌘E", Documentation: "⌘?" };
   const SYSTEM_ITEMS = [
     { label: "Home Assistant System Profiler", icon: "mdi:information-outline", color: "#2d6fd0", app: "profiler", os9: "menu-system-profiler" },
-    { label: "Alarm Clock", icon: "mdi:alarm", color: "#c0392b", app: "alarm" },
     { label: "Calculator", icon: "mdi:calculator-variant", color: "#555555", app: "calculator", os9: "menu-calculator" },
     { label: "Chooser", icon: "mdi:printer", color: "#5a4fb0", os9: "menu-chooser", app: "chooser" },
     { label: "Control Panels", icon: "mdi:tune-variant", color: "#2d6fd0", sub: true, os9: "menu-control-panels" },
     { label: "Favorites", icon: "mdi:folder-star", color: "#c040b8", sub: true, os9: "menu-favorites" },
     { label: "Key Caps", icon: "mdi:keyboard", color: "#333399", os9: "menu-key-caps", app: "keycaps" },
     { label: "Network Browser", icon: "mdi:lan", color: "#2a8a3a", os9: "menu-network-browser", app: "network" },
-    { label: "Note Pad", icon: "mdi:notebook-outline", color: "#c9a400", app: "notepad" },
-    { label: "Puzzle", icon: "mdi:puzzle", color: "#2a8a3a", app: "puzzle" },
-    { label: "QuickTime Player", icon: "mdi:play-circle", color: "#2d6fd0", app: "quicktime", os9: "menu-quicktime" },
     { label: "Recent Applications", icon: "mdi:history", color: "#3d5fb0", sub: true, os9: "menu-recent-applications" },
+    { label: "Recent Documents", icon: "mdi:file-clock-outline", color: "#3d5fb0", sub: true, os9: "menu-recent-applications" },
     { label: "Scrapbook", icon: "mdi:image-album", color: "#d07a2b", app: "scrapbook", os9: "menu-scrapbook" },
     { label: "Sherlock 2", icon: "mdi:magnify", color: "#8a5a2b", os9: "menu-sherlock", app: "sherlock" },
-    { label: "SimpleText", icon: "mdi:file-document-edit", color: "#333399", app: "simpletext" },
     { label: "Stickies", icon: "mdi:note-text", color: "#d4a300", os9: "menu-stickies" },
   ];
   // The user's real Mac OS 9 icons (/config/www/os9-icons/<n>.png): used for the items
@@ -352,7 +348,7 @@
         it.prepend(ic);
       }
       if (opts.go && !opts.off) it.addEventListener("click", (e) => { e.stopPropagation(); closeMenus(bar); opts.go(); });
-      // Submenus (Control Panels, Favorites, Recent Applications): open to the right while hovered.
+      // Submenus (Control Panels, Favorites, Recent Applications, Recent Documents): open to the right while hovered.
       if (opts.subItems) it.classList.remove("plain");
       it.addEventListener("pointerenter", () => {
         menu.querySelectorAll(":scope > .menu.subm").forEach((m) => m.remove());
@@ -440,6 +436,8 @@
           go: () => window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "control-panels" } })),
           subItems: () => (window.__m3Finder.panels || []).map((p) => ({ label: p.name, icon: p.icon, color: p.color,
             os9: p.art || (window.__m3Finder.panelArt && window.__m3Finder.panelArt(p.id)) || undefined, go: () => p.open() })) });
+        else if (s.label === "Recent Documents" && window.__m3AppsApi && window.__m3AppsApi.recentDocs) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No recent documents",
+          subItems: () => window.__m3AppsApi.recentDocs().map((d) => ({ label: d.name, go: d.open })) });
         else if (s.label === "Recent Applications" && window.__m3Finder && window.__m3Finder.recent) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No recent applications",
           subItems: () => window.__m3Finder.recent().map((a) => ({ label: a.name, icon: a.icon, color: a.color, os9: a.os9, go: () => window.__m3Finder.launch(a.id) })) });
         else if (s.label === "Favorites" && window.__m3Desk) add(s.label, { icon: s.icon, color: s.color, sub: true, os9: s.os9, empty: "No favorites yet",

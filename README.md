@@ -27,7 +27,7 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Desktop extras**: the classic arrow and wristwatch cursors; Mac OS 9 right-click menus on the desktop, cards, windows and icons (the desktop menu has Clean Up for the icons and Reload for a hard refresh); File → Add To Favorites with a working Apple → Favorites submenu; Apple → Recent Applications; ⌘O ⌘W ⌘I ⌘F ⌘? shortcuts.
 - **Pop-up windows**: drag a Finder window's title bar to the bottom of the screen and it becomes a tab you click to slide it open.
 - **Desktop icons** down the right edge like Mac OS 9: Home Assistant HD at the top with Newsstand below it, Trash at the bottom, and aliases to Internet Explorer, Mail, QuickTime Player and Sherlock in between. Click to select, double-click to open, drag to move.
-- **Desk accessories**: Chooser (pick the speaker iTunes, QuickTime Player and the Control Strip's Sound module play to), Note Pad (8 pages, saved to your Home Assistant user) and Key Caps, all in the Apple menu.
+- **Desk accessories**: Chooser (pick the speaker iTunes, QuickTime Player and the Control Strip's Sound module play to), Note Pad (8 pages, saved to your Home Assistant user) and Key Caps, in the Applications folder (Chooser and Key Caps also in the Apple menu, with Recent Documents for SimpleText).
 - **Control panels**: Extensions Manager turns effects on or off for each browser; Appearance sets the highlight color, the system font and the desktop picture.
 - **Notification alerts**: new Home Assistant notifications and available updates pop up as Mac OS 9 alert boxes with a beep.
 - **Menu bar clock**: click it to see the date.
