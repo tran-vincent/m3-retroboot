@@ -606,7 +606,7 @@
     if (!built) return;
     const c = built.bar.querySelector(".clock");
     const d = new Date();
-    const now = dateUntil > Date.now() ? d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const now = dateUntil > Date.now() ? d.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" }) : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (c && c.textContent !== now) { c.textContent = now; snap(built.bar); }
   }
   // Round the widths of the menu titles and the clock up to whole pixels, so the
