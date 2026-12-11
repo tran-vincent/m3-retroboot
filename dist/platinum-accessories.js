@@ -1,6 +1,7 @@
 // Platinum Accessories: Mac OS 9 desk accessories and control panels, as Finder windows.
 //   Apple menu: Chooser (pick the speaker that iTunes, QuickTime Player and the Control
-//   Strip's Sound module play to), Note Pad (8 pages, saved to your Home Assistant user)
+//   Strip's Sound module play to), Note Pad (8 pages, saved to your Home Assistant user; drawn
+//   from Mac OS 9 screenshots)
 //   and Key Caps (an on-screen keyboard that lights up as you type).
 //   Control Panels: Extensions Manager (turn effects on or off for this browser) and
 //   Appearance (highlight color, system font, desktop picture).
@@ -65,17 +66,17 @@
     .chz .foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; border-top: 1px solid #888; box-shadow: 0 1px 0 #fff inset; padding-top: 8px; }
     .chz .foot .acc-note { flex: 1; }
 
-    /* Note Pad */
-    .npad { position: relative; height: 100%; box-sizing: border-box; background: #fffbd0; border: 1px solid #000;
-      background-image: repeating-linear-gradient(transparent 0 17px, #ece2a0 17px 18px); background-position: 0 4px; }
-    .npad textarea { position: absolute; inset: 4px 8px 30px 8px; width: auto; height: auto; resize: none; border: 0; outline: none; background: transparent;
-      font: 13px/18px ${SMALL}; color: #000; padding: 0; scrollbar-width: thin; }
-    .npad .pg { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 12px/14px ${SMALL}; color: #333; pointer-events: none; }
-    .npad .ear { position: absolute; left: -1px; bottom: -1px; width: 26px; height: 26px; }
-    .npad .ear svg { display: block; }
-    .npad .ear .up, .npad .ear .dn { position: absolute; left: 0; width: 26px; height: 13px; cursor: pointer; }
-    .npad .ear .up { top: 0; } .npad .ear .dn { top: 13px; }
-
+    /* Note Pad (drawn from a Mac OS 9 screenshot) */
+    .np9 { display: flex; flex-direction: column; height: 100%; background: #dddddd; padding: 0 0 0 0; box-sizing: border-box; }
+    .np9 > .main { position: relative; flex: 1; min-height: 0; display: flex; border: 1px solid #000; background: #fff; }
+    .np9 > .main > textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: none; background: #fff; color: #000;
+      font: 12px/15px ${SMALL}; padding: 4px 4px 30px 4px; box-sizing: border-box; user-select: text; -webkit-user-select: text; cursor: text; }
+    .np9 .pg { position: absolute; left: 0; right: 15px; bottom: 5px; text-align: center; font: 12px/14px ${SMALL}; color: #000; pointer-events: none; }
+    .np9 .ear { position: absolute; left: 0; bottom: -1px; width: 24px; height: 25px; cursor: pointer; background: var(--np-ear) 0 0 / 24px 25px no-repeat; }
+    /* The edges of the pages underneath, then the bottom line. */
+    .np9 .stack { flex: none; height: 6px; margin-right: 15px;
+      background: linear-gradient(#eeeeee 0 1px, #444444 1px 2px, #eeeeee 2px 3px, #444444 3px 4px, #eeeeee 4px 5px, #000000 5px 6px);
+      border-left: 1px solid #000; border-right: 1px solid #000; }
     /* Key Caps */
     .kc { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; }
     .kc .out { height: 24px; line-height: 24px; padding: 0 6px; background: #fff; border: 1px solid #000; box-shadow: -1px -1px 0 #888, 1px 1px 0 #fff;
@@ -199,19 +200,73 @@
       try { H().callWS({ type: "frontend/set_user_data", key: NP_KEY, value: npData }).catch(() => {}); } catch (e) { /* local copy kept */ }
     }, 700);
   }
-  const EAR = `<svg width="26" height="26" viewBox="0 0 26 26"><path d="M0 0 L26 26 H0 Z" fill="#dddddd"/><path d="M0 0 L26 26" stroke="#000" fill="none"/><path d="M1 1 L25 25 H1 Z" fill="#f4eeb8"/><path d="M0.5 0.5 L25.5 25.5" stroke="#000" fill="none"/><path d="M4 21 L8 17 M4 21 L8 21" stroke="#777" fill="none"/></svg>`;
+  // The folded page corner (24x25): a diagonal fold shaded #444 → #ddd over the page beneath (#eee).
+  const EAR = (() => {
+    const shade = (k) => (k === 0 ? "#444444" : k === 1 ? "#888888" : k === 2 ? "#999999" : k === 3 ? "#aaaaaa" : k <= 6 ? "#bbbbbb" : k <= 9 ? "#cccccc" : "#dddddd");
+    let r = "<rect x='0' y='0' width='24' height='25' fill='#eeeeee'/><rect x='0' y='0' width='24' height='1' fill='#000'/><rect x='23' y='0' width='1' height='24' fill='#000'/>";
+    for (let y = 1; y < 24; y++) for (let x = y - 1; x < 23; x++) r += `<rect x='${x}' y='${y}' width='1' height='1' fill='${shade(x - y + 1)}'/>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='25' shape-rendering='crispEdges'>${r}</svg>`)}")`;
+  })();
+  // Note Pad icon, 32x32 pixel art copied from the Mac OS 9 icon (0-6 = palette, "." = clear).
+  const NOTEPAD_ICON = (() => {
+    const pal = ["000000", "eeeeee", "ffffff", "f7cea0", "ccccfb", "cccccc", "888888"];
+    const rows = [
+      "...000.000.000.000.000.000......",
+      ".00102010201020102010201010000..",
+      ".01110111011101110111011111110..",
+      ".01110101010101010101010111110..",
+      ".01111001100110011001100111110..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".04444434444444444444444444440..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".04444434444444444444444444440..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".04444434444444444444444444440..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".04444434444444444444444444440..",
+      ".01111131111111111111111111110..",
+      ".01111131111111111111111111110..",
+      ".00000031111111111111111111110..",
+      ".00555034444444444444444444440..",
+      ".05055031111111111111111111110..",
+      ".05505031111111111111111111110..",
+      ".05550031111111111111111111110..",
+      ".05555000000000000000000000000..",
+      ".05555555555555555555555555550..",
+      ".00000000000000000000000000000..",
+      ".06666666666666666666666666660..",
+      ".00000000000000000000000000000..",
+    ];
+    let r = "";
+    rows.forEach((row, y) => { for (let x = 0; x < row.length;) { let n = 1; while (x + n < row.length && row[x + n] === row[x]) n++; if (row[x] !== ".") r += `<rect x='${x}' y='${y}' width='${n}' height='1' fill='#${pal[+row[x]]}'/>`; x += n; } });
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'>${r}</svg>`)}")`;
+  })();
   function notePad(from) {
     F().window({
-      key: "app:notepad", title: "Note Pad", w: 300, h: 280, minW: 220,
+      key: "app:notepad", title: "Note Pad", w: 236, h: 303, minW: 160,
       build(c, win) {
-        c.innerHTML = `<div class="face" style="padding:8px"><div class="npad"><textarea spellcheck="false" placeholder=""></textarea><div class="pg"></div><div class="ear">${EAR}<span class="up" title="Previous page"></span><span class="dn" title="Next page"></span></div></div></div>`;
+        c.innerHTML = `<div class="np9"><div class="main"><textarea spellcheck="false"></textarea><div class="vbar"></div><div class="pg"></div><div class="ear" title="Turn the page"></div></div><div class="stack"></div></div>`;
+        c.querySelector(".ear").style.setProperty("--np-ear", EAR);
         const ta = c.querySelector("textarea"), pg = c.querySelector(".pg");
         ta.addEventListener("pointerdown", (e) => e.stopPropagation());
         ta.addEventListener("keydown", (e) => e.stopPropagation());
         const show = () => { ta.value = npData.pages[npData.page]; pg.textContent = String(npData.page + 1); };
         const turn = (d) => { npData.page = (npData.page + d + NP_PAGES) % NP_PAGES; show(); npSave(); };
-        c.querySelector(".ear .up").addEventListener("click", (e) => { e.stopPropagation(); turn(-1); });
-        c.querySelector(".ear .dn").addEventListener("click", (e) => { e.stopPropagation(); turn(1); });
+        // Like Mac OS 9: click the folded corner for the next page, the page beneath it for the previous one.
+        const ear = c.querySelector(".ear");
+        ear.addEventListener("pointerdown", (e) => e.stopPropagation());
+        ear.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const r = ear.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+          turn(x >= y - 1 ? 1 : -1);
+        });
         ta.addEventListener("input", () => { npData.pages[npData.page] = ta.value; npSave(); });
         ta.disabled = true;
         npLoad().then(() => { ta.disabled = false; show(); setTimeout(() => ta.focus(), 200); });
@@ -390,7 +445,7 @@
     const f = F();
     f.addStyle(STYLE);
     f.register({ id: "chooser", name: "Chooser", open: chooser, icon: "mdi:printer", color: "#5a4fb0" });
-    f.register({ id: "notepad", name: "Note Pad", open: notePad, icon: "mdi:notebook-outline", color: "#c9a400" });
+    f.register({ id: "notepad", name: "Note Pad", open: notePad, icon: "mdi:notebook-outline", color: "#c9a400", os9: NOTEPAD_ICON });
     f.register({ id: "keycaps", name: "Key Caps", open: keyCaps, icon: "mdi:keyboard", color: "#333399" });
     if (f.panels) {
       for (const p of [
