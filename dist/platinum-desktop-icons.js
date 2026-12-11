@@ -24,6 +24,9 @@
   const ICONS = [
     { id: "hd", name: "Home Assistant HD", img: "desktop-hd", mdi: "mdi:harddisk", open: openHD,
       balloon: "This is the Home Assistant hard disk. Double-click it to see what's on it." },
+    // Uses the Newsstand app's own drawn icon (platinum-newsstand.js), once that app has loaded.
+    { id: "newsstand", name: "Newsstand", app: "newsstand", mdi: "mdi:newspaper-variant", open: () => launch("newsstand"),
+      balloon: "This is Newsstand. Double-click it to read Google News and your RSS feeds." },
     { id: "internet", name: "Browse the Internet", alias: true, img: "desktop-internet", mdi: "mdi:web", open: () => launch("browser"),
       balloon: "This is an alias of Internet Explorer. Double-click it to browse the Internet." },
     { id: "mail", name: "Mail", alias: true, img: "desktop-mail", mdi: "mdi:email-outline", open: () => { window.location.href = "mailto:"; },
@@ -146,7 +149,8 @@
       el.innerHTML = `<div class="ic"></div><div class="lb"></div>`;
       el.querySelector(".lb").textContent = it.name;
       const ic = el.querySelector(".ic");
-      if (imgOk) ic.style.backgroundImage = `url("${DIR}${it.img}.png?v=1")`;
+      if (it.app) { if (!setAppArt(it, ic)) { const h = document.createElement("ha-icon"); h.setAttribute("icon", it.mdi); h.icon = it.mdi; ic.appendChild(h); } }
+      else if (imgOk) ic.style.backgroundImage = `url("${DIR}${it.img}.png?v=1")`;
       else { const h = document.createElement("ha-icon"); h.setAttribute("icon", it.mdi); h.icon = it.mdi; ic.appendChild(h); }
       // Click selects, double-click opens, drag moves.
       let start = null;
@@ -194,7 +198,15 @@
     if (built.vc) built.vc.classList.remove("m3desk-gutter");
     built = null;
   }
+  // An app's drawn icon (a CSS url) from the Finder's app list; false until the app has loaded.
+  function setAppArt(it, ic) {
+    const a = F() && F().apps && F().apps[it.app], art = a && String(a.os9 || "");
+    if (!art.startsWith("url(")) return false;
+    ic.textContent = ""; ic.style.backgroundImage = art;
+    return true;
+  }
   async function sync() {
+    if (built) for (const it of ICONS) if (it.app) { const ic = built.els[it.id].querySelector(".ic"); if (!ic.style.backgroundImage) setAppArt(it, ic); }
     if (!enabled()) { unmount(); return; }
     const root = built && built.root.isConnected ? built.root : findDeep("hui-root");
     if (!root || !root.shadowRoot) { unmount(); return; }

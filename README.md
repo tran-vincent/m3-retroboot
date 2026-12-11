@@ -26,7 +26,7 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Startup screen**: opening the dashboard plays a Mac OS 9-style startup (happy computer, then an "HA OS 9" box with the Home Assistant logo, "Welcome to HA OS 9" and Starting Up… with a progress bar and extension icons). Click or press a key to skip.
 - **Desktop extras**: the classic arrow and wristwatch cursors; Mac OS 9 right-click menus on the desktop, cards, windows and icons (the desktop menu has Clean Up for the icons and Reload for a hard refresh); File → Add To Favorites with a working Apple → Favorites submenu; Apple → Recent Applications; ⌘O ⌘W ⌘I ⌘F ⌘? shortcuts.
 - **Pop-up windows**: drag a Finder window's title bar to the bottom of the screen and it becomes a tab you click to slide it open.
-- **Desktop icons** down the right edge like Mac OS 9: Home Assistant HD at the top, Trash at the bottom, and aliases to Internet Explorer, Mail, QuickTime Player and Sherlock in between. Click to select, double-click to open, drag to move.
+- **Desktop icons** down the right edge like Mac OS 9: Home Assistant HD at the top with Newsstand below it, Trash at the bottom, and aliases to Internet Explorer, Mail, QuickTime Player and Sherlock in between. Click to select, double-click to open, drag to move.
 - **Desk accessories**: Chooser (pick the speaker iTunes, QuickTime Player and the Control Strip's Sound module play to), Note Pad (8 pages, saved to your Home Assistant user) and Key Caps, all in the Apple menu.
 - **Control panels**: Extensions Manager turns effects on or off for each browser; Appearance sets the highlight color, the system font and the desktop picture.
 - **Notification alerts**: new Home Assistant notifications and available updates pop up as Mac OS 9 alert boxes with a beep.
@@ -100,7 +100,7 @@ More detail: [docs/install.md](docs/install.md).
 | `platinum-scrollbars.js` | Mac OS 9 scroll bars (lavender thumb, shaded track, arrows) for Finder windows and the HD card | — |
 | `platinum-alerts.js` | Home Assistant notifications and available updates as Mac OS 9 alerts | — |
 | `platinum-desktop-extras.js` | Classic cursors, right-click contextual menus (incl. Clean Up and Reload), Favorites, ⌘? / ⌘F shortcuts | — |
-| `platinum-desktop-icons.js` | Desktop icons down the right edge: Home Assistant HD, Browse the Internet, Mail, QuickTime Player, Sherlock 2, Trash | — |
+| `platinum-desktop-icons.js` | Desktop icons down the right edge: Home Assistant HD, Newsstand, Browse the Internet, Mail, QuickTime Player, Sherlock 2, Trash | — |
 
 Card options: [docs/cards.md](docs/cards.md).
 
