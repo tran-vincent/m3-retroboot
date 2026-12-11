@@ -57,6 +57,9 @@
   const STYLE = `
     :host {
       display: block;
+      /* Keep the notes' own stacking order inside the card, so they float over other cards but
+         stay under Finder windows (z-index 4), desktop icons (3) and the menu bar. */
+      position: relative; z-index: 2;
       --rs-note-w: clamp(170px, 46%, 340px);
       --rs-font: 'RetroBoot Small', Geneva, Verdana, sans-serif;
       --rs-title-font: 'RetroBoot System', 'Chicago', Charcoal, Geneva, Verdana, sans-serif;
