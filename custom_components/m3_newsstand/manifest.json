@@ -1,0 +1,14 @@
+{
+  "domain": "m3_newsstand",
+  "name": "M3 Newsstand",
+  "codeowners": ["@tran-vincent"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/tran-vincent/m3-retroboot",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/tran-vincent/m3-retroboot/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.1"
+}

@@ -42,6 +42,7 @@ Don't put them in `/config/www/community/`; that folder belongs to HACS and can 
 | `/local/m3-retroboot/platinum-accessories.js?v=1` | JavaScript module |
 | `/local/m3-retroboot/platinum-alerts.js?v=1` | JavaScript module |
 | `/local/m3-retroboot/platinum-scrollbars.js?v=1` | JavaScript module |
+| `/local/m3-retroboot/platinum-newsstand.js?v=1` | JavaScript module |
 
 The Resources page only shows up with **Advanced mode** on (your profile page).
 
@@ -67,6 +68,7 @@ The Resources page only shows up with **Advanced mode** on (your profile page).
    Cards pointing at entities you don't have show a warning until you fix or remove them.
 
 ## 6. Optional helpers
+- **M3 Newsstand** integration (needed for the Newsstand app): browsers can't read Google News or most RSS feeds directly, so Home Assistant fetches them. Copy `custom_components/m3_newsstand/` to `/config/custom_components/m3_newsstand/`, restart Home Assistant, then add **M3 Newsstand** under **Settings → Devices & services → Add integration**. Only signed-in users can use it, and it only fetches public web addresses (never your local network), with a 15-second timeout, a 3 MB limit and a 5-minute cache.
 - **System Monitor** integration: memory, CPU, disk and network for About This Computer and the HD card.
 - **Local To-do** integration with a list named **Stickies** → `todo.stickies`.
 

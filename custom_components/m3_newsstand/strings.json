@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "M3 Newsstand",
+        "description": "Lets the M3 RetroBoot Newsstand app read Google News and RSS feeds through Home Assistant. Only signed-in users can use it, and it only fetches public web addresses."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "M3 Newsstand is already set up."
+    }
+  }
+}

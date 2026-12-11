@@ -138,6 +138,14 @@ No card needed. Adds three items to the Apple menu (and the HD's Applications fo
 
 Clicking the menu bar clock shows the date for a few seconds, like Mac OS 9.
 
+## Newsstand — `platinum-newsstand.js` + `custom_components/m3_newsstand`
+An app in the HD's Applications folder: a Mac OS 9-style Google News and RSS reader.
+- **Topics:** Today's News, National News and World News list stories directly. Technology, Sports, Interests, Business, Entertainment, Science, Gaming and Health list folders (e.g. Apple, iPhone, Home Assistant, NFL, Space); double-click a folder to open its stories in a window.
+- **Location:** picks the Google News region (United States, United Kingdom, Canada, Australia, India, Ireland, New Zealand, Germany, France, Spain, Mexico, Japan, Vietnam). Saved per browser.
+- **Stories:** double-click one to open it. Google News stories list their coverage (headline — source); other feeds show the story's text when the feed includes it. **Open Full Story** opens it in a new browser tab.
+- **RSS Feeds:** your own feeds, starting with 9to5Mac, AppleInsider, Ars Technica, Cult of Mac, Daring Fireball, Home Assistant Blog, MacRumors, The Verge and Wired. **Add Feed…** checks the address and names the feed from its title; **Remove** deletes the selected one. Saved to your Home Assistant user (`frontend` user data key `m3-newsstand`).
+- Needs the **M3 Newsstand** integration (install guide, step 6); without it the app says so.
+
 ## Scroll bars — `platinum-scrollbars.js`
 No card needed. Finder windows (folders, apps, SimpleText) and the Home Assistant HD card get Mac OS 9 scroll bars: when the contents can scroll, a lavender thumb with grip lines sits on a shaded gray track. Drag the thumb, click the track to move a page, or click and hold the arrows (both at the bottom, like Mac OS 9). Windows whose contents fit show the plain empty track. Everything is drawn in code; no image files.
 
