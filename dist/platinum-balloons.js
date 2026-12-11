@@ -49,7 +49,7 @@
     .m3bln .box { position: relative; box-sizing: border-box; border: 10px solid transparent;
       border-image: ${art(FRAME)} 10 fill / 10px / 0 stretch; image-rendering: pixelated; }
     .m3bln .txt { width: max-content; max-width: 96px; padding: 1px 4px 5px 2px; white-space: normal; overflow-wrap: break-word;
-      font: 11px/12px 'RetroBoot Small', Geneva, Verdana, sans-serif; letter-spacing: 0.2px; color: #000;
+      font: var(--m3-small-font, 11px 'RetroBoot Small', Geneva, Verdana, sans-serif); line-height: 12px; letter-spacing: var(--m3-small-ls, 0.2px); color: #000;
       -webkit-font-smoothing: none; font-smooth: never; }
     .m3bln .tail { position: absolute; width: 19px; height: 20px; background: ${art(TAIL)} 0 0 / 19px 20px no-repeat; image-rendering: pixelated; }
   `;

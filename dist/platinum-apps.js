@@ -95,7 +95,7 @@
     .pz .msg { min-height: 16px; }
     /* SimpleText */
     .st-well { flex: 1; min-height: 0; border: 1px solid #000; display: flex; flex-direction: column; background: #fff; }
-    .st-ta { flex: 1; min-width: 0; border: 0; outline: none; resize: none; padding: 6px 8px; font: 13px/17px ${SMALL}; color: #000; background: #fff;
+    .st-ta { flex: 1; min-width: 0; border: 0; outline: none; resize: none; padding: 6px 8px; font: var(--m3-doc-font, 13px ${SMALL}); line-height: var(--m3-doc-lh, 17px); color: #000; background: #fff;
       scrollbar-width: thin; user-select: text; -webkit-user-select: text; cursor: text; }
     /* Scrapbook */
     .sb { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #dddddd; padding: 6px; gap: 6px; }

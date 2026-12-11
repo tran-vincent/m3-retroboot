@@ -167,6 +167,9 @@
       box-shadow: inset 1px 1px 0 #fff, 1px 1px 0 #000; font: 13px/16px ${FONT}; }
     .popup::after { content: ""; position: absolute; right: 6px; top: 6px; border: 4px solid transparent; border-top: 5px solid #000; }
     .rule { height: 2px; background: linear-gradient(#888 0 1px, #fff 1px 2px); margin: 6px 0 10px; }
+    /* Views Font (Appearance; Geneva 10 when the pixel fonts are installed) */
+    .hdr, .row, .cols div, .ii .nm { font: var(--m3-views-font, 13px 'RetroBoot Small', Geneva, Verdana, sans-serif); letter-spacing: var(--m3-views-ls, normal); }
+    .hdr, .row { line-height: 16px; } .cols div { line-height: 16px; } .ii .nm { line-height: var(--m3-views-lh, 13px); }
   `;
 
   // ---- Layer and windows ------------------------------------------------------------------

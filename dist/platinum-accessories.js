@@ -31,6 +31,18 @@
     ["Chicago", "'Chicago', 'RetroBoot System', Charcoal, Geneva, Verdana, sans-serif"],
     ["Geneva", "'RetroBoot Small', Geneva, Verdana, sans-serif"],
   ];
+  // Mac OS 9 Appearance → Fonts: pixel fonts from /config/www/fonts (only used when installed).
+  const VIEWS = [["Geneva 9", "9px 'Geneva Pixel 9'"], ["Geneva 10", ""], ["Monaco 9", "9px 'Monaco Pixel 9'"],
+    ["Monaco 10", "10px 'Monaco Pixel 10'"], ["New York 9", "9px 'New York Pixel 9'"], ["New York 10", "10px 'New York Pixel 10'"]];
+  const SMALLS = [["Geneva 9", ""], ["Geneva 10", "10px 'Geneva Pixel 10'"]];
+  const VIEWS_DEFAULT = "10px 'Geneva Pixel 10'", SMALL_DEFAULT = "9px 'Geneva Pixel 9'", DOC_FONT = "12px 'Geneva Pixel 12'";
+  const fontOk = {};
+  function fontReady(spec) {
+    if (spec in fontOk) return fontOk[spec];
+    fontOk[spec] = false;
+    if (document.fonts && document.fonts.load) document.fonts.load(spec).then((f) => { fontOk[spec] = f.length > 0; applyAppearance(); }).catch(() => {});
+    return false;
+  }
   const APPEAR = "m3-appearance";
   const appearance = () => { try { return JSON.parse(lsGet(APPEAR, "{}")) || {}; } catch (e) { return {}; } };
   function applyAppearance() {
@@ -38,6 +50,20 @@
     for (const [prop, val] of [["--m3-menubar-highlight", a.hilite], ["--m3-titlebar-font", a.font]]) {
       if (val) { if (st.getPropertyValue(prop) !== val || st.getPropertyPriority(prop) !== "important") st.setProperty(prop, val, "important"); }
       else if (st.getPropertyPriority(prop) === "important") st.removeProperty(prop);
+    }
+    // Views / Small System / document fonts: set only when the pixel font is installed, else the old look stays.
+    const rest = ", 'RetroBoot Small', Geneva, Verdana, sans-serif";
+    const views = a.views || VIEWS_DEFAULT, small = a.small || SMALL_DEFAULT;
+    const vars = [
+      ["--m3-views-font", fontReady(views) ? views + rest : ""], ["--m3-views-ls", fontReady(views) ? "0px" : ""],
+      // Names sit in 13px label boxes with the baseline 10px down, as on Mac OS 9.
+      ["--m3-views-lh", fontReady(views) ? (/Monaco Pixel 10/.test(views) ? "13px" : "12px") : ""],
+      ["--m3-small-font", fontReady(small) ? small + rest : ""], ["--m3-small-ls", fontReady(small) ? "0px" : ""],
+      ["--m3-doc-font", fontReady(DOC_FONT) ? DOC_FONT + rest : ""], ["--m3-doc-lh", fontReady(DOC_FONT) ? "16px" : ""],
+    ];
+    for (const [prop, val] of vars) {
+      if (val) { if (st.getPropertyValue(prop) !== val) st.setProperty(prop, val); }
+      else if (st.getPropertyValue(prop)) st.removeProperty(prop);
     }
   }
   applyAppearance();
@@ -406,22 +432,30 @@
   // ---- Appearance -------------------------------------------------------------------------------------
   function appearancePanel(from) {
     F().window({
-      key: "panel:appearance", title: "Appearance", w: 400, h: 300, minW: 360,
+      key: "panel:appearance", title: "Appearance", w: 400, h: 350, minW: 360,
       build(c) {
         c.innerHTML = `<div class="face ap">
           <div class="grp"><span class="gl">Appearance</span>
             <div class="line"><b>Highlight Color:</b><div class="sw"></div></div>
             <div class="line"><b></b><span><span class="sample">Selected text</span></span></div></div>
           <div class="grp"><span class="gl">Fonts</span>
-            <div class="line"><b>Large System Font:</b><select class="fld fo"></select></div></div>
+            <div class="line"><b>Large System Font:</b><select class="fld fo"></select></div>
+            <div class="line"><b>Small System Font:</b><select class="fld fs"></select></div>
+            <div class="line"><b>Views Font:</b><select class="fld fv"></select></div></div>
           <div class="grp"><span class="gl">Desktop</span>
             <div class="line"><b>Picture:</b><span><span class="btn sm dp">Desktop Pictures…</span></span></div></div>
           <div class="acc-note">Settings are for this browser.</div></div>`;
-        const save = (patch) => { const a = { ...appearance(), ...patch }; for (const k of Object.keys(a)) if (!a[k]) delete a[k]; lsSet(APPEAR, Object.keys(a).length ? JSON.stringify(a) : ""); applyAppearance(); draw(); };
+        const save = (patch) => { const a = { ...appearance(), ...patch }; for (const k of Object.keys(a)) if (!a[k]) delete a[k]; lsSet(APPEAR, Object.keys(a).length ? JSON.stringify(a) : ""); applyAppearance(); window.dispatchEvent(new Event("m3-appearance-changed")); draw(); };
         const sw = c.querySelector(".sw"), fo = c.querySelector(".fo");
         for (const [n, v] of FONTS) { const o = document.createElement("option"); o.textContent = n; o.value = v; fo.appendChild(o); }
         fo.addEventListener("pointerdown", (e) => e.stopPropagation());
         fo.addEventListener("change", () => save({ font: fo.value }));
+        const fs = c.querySelector(".fs"), fv = c.querySelector(".fv");
+        for (const [sel, list, key] of [[fs, SMALLS, "small"], [fv, VIEWS, "views"]]) {
+          for (const [n, v] of list) { const o = document.createElement("option"); o.textContent = n; o.value = v; sel.appendChild(o); }
+          sel.addEventListener("pointerdown", (e) => e.stopPropagation());
+          sel.addEventListener("change", () => save({ [key]: sel.value }));
+        }
         c.querySelector(".dp").addEventListener("click", () => window.dispatchEvent(new CustomEvent("m3-show-card", { detail: { tag: "platinum-desktop-card" } })));
         const draw = () => {
           const a = appearance();
@@ -433,6 +467,7 @@
             sw.appendChild(i);
           }
           fo.value = a.font || "";
+          fs.value = a.small || ""; fv.value = a.views || "";
         };
         draw();
         return null;

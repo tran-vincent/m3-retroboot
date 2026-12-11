@@ -120,7 +120,7 @@
     .hdr {
       height: 20px; box-sizing: border-box;
       display: flex; align-items: center; justify-content: center;
-      font: 13px/18px ${SMALL}; white-space: nowrap; overflow: hidden;
+      font: var(--m3-views-font, 13px 'RetroBoot Small', Geneva, Verdana, sans-serif); line-height: 18px; letter-spacing: var(--m3-views-ls, normal); white-space: nowrap; overflow: hidden;
       background:
         ${L("#fff", "0 0", "calc(100% - 1px) 1px")}, ${L("#fff", "0 0", "1px calc(100% - 1px)")},
         ${L("#aaa", "1px 100%", "calc(100% - 1px) 1px")}, ${L("#aaa", "100% 1px", "1px calc(100% - 1px)")},
@@ -138,7 +138,7 @@
     .f .nm {
       max-width: 122px; box-sizing: border-box;
       padding: 0 2px; height: 13px;
-      font: 13px/13px ${SMALL}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font: var(--m3-views-font, 13px 'RetroBoot Small', Geneva, Verdana, sans-serif); line-height: var(--m3-views-lh, 13px); letter-spacing: var(--m3-views-ls, normal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       color: #000000;
     }
     /* The user's real Mac OS 9 icons (/config/www/os9-icons) when present: folder 24, disk 1 */

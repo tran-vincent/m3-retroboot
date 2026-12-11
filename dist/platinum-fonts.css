@@ -29,6 +29,7 @@
    Use each at its own size (font-size 9px / 10px / 12px) so the pixels stay sharp. */
 @font-face { font-family: "Geneva Pixel 9"; src: url("/local/fonts/Geneva-Pixel-9.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Geneva Pixel 10"; src: url("/local/fonts/Geneva-Pixel-10.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Geneva Pixel 10"; font-style: italic; src: url("/local/fonts/Geneva-Pixel-10-Italic.ttf") format("truetype"); font-display: swap; } /* QuickDraw-style italic for alias names */
 @font-face { font-family: "Geneva Pixel 12"; src: url("/local/fonts/Geneva-Pixel-12.ttf") format("truetype"); font-display: swap; }
 
 /* Chicago, Monaco and New York from the user's Mac OS 9 bitmaps (private files in /config/www/fonts/). */

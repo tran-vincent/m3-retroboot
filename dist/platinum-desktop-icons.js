@@ -64,7 +64,7 @@
     .m3desk .di .ic { width: 32px; height: 32px; background: center / 32px 32px no-repeat; image-rendering: pixelated; --mdc-icon-size: 32px; }
     .m3desk .di .ic ha-icon { width: 32px; height: 32px; color: #fff; filter: drop-shadow(1px 1px 0 #000); }
     .m3desk .di .lb { margin-top: 0; height: 13px; padding: 0 3px; white-space: nowrap; background: #cfcfe1; color: #000;
-      font: 11px/13px 'RetroBoot Small', Geneva, Verdana, sans-serif; letter-spacing: 0.2px; -webkit-font-smoothing: none; font-smooth: never; }
+      font: var(--m3-views-font, 11px 'RetroBoot Small', Geneva, Verdana, sans-serif); line-height: var(--m3-views-lh, 13px); letter-spacing: var(--m3-views-ls, 0.2px); -webkit-font-smoothing: none; font-smooth: never; }
     .m3desk .di.alias .lb { font-style: italic; }
     .m3desk .di.sel .ic { filter: brightness(0.5); }
     .m3desk .di.sel .lb { background: #000; color: #fff; }
