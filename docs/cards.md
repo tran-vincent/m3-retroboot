@@ -119,7 +119,7 @@ These load from Resources and apply themselves:
 | `platinum-menu-bar.js` | Menu bar: Apple (About This Computer, Home Assistant System Profiler, apps and desk accessories such as Chooser, Key Caps and Note Pad, Control Panels, Favorites, Recent Applications, Stickies), Home Assistant (Quit All, Show Finder Only…), File, Edit, View, Special (Empty Trash…, Eject ⌘E, Erase Disk…, Sleep, Restart, Shut Down), Help (Help Center, Show/Hide Balloons, Documentation ⌘?); click the clock to see the date |
 | `platinum-control-strip.js` | Control Strip with screen saver, desktop, sound and iPod modules |
 | `platinum-finder.js` | Finder windows, Get Info (⌘I), Trash, Control Panels (Date & Time, Energy Saver, Location Manager, Monitors & Sound; Appearance and Extensions Manager come from `platinum-accessories.js`) |
-| `platinum-apps.js` | SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler, Sherlock, Network Browser, QuickTime Player, Puzzle, Control Panels |
+| `platinum-apps.js` | SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler, Sherlock 2, Network Browser, QuickTime Player, Puzzle, Control Panels |
 | `platinum-browser.js` | Internet Explorer app |
 | `platinum-help-center.js` | Help Center window (Help → Help Center / Documentation) |
 | `platinum-balloons.js` | Balloon Help (Help → Show Balloons), see below |
@@ -149,7 +149,7 @@ No card needed (M3 RetroBoot theme only).
   - **Reload** is a hard refresh: it re-downloads the dashboard's files under `/local/` and `/hacsfiles/` past the browser cache, then reloads the page (about 1.5 seconds). After editing a card file, still bump its resource's `?v=` number.
   - The open desktop around the Stickies notes counts as the desktop; right-click a note itself for the Stickies window menu.
 - **Favorites:** File → Add To Favorites adds the front window (a room, an app, Control Panels…); Apple → Favorites opens them. Apple → Recent Applications lists the last 10 apps you opened. Both are saved per browser.
-- **Shortcuts:** ⌘/Ctrl-O Open, ⌘W Close Window, ⌘I Get Info, ⌘F Find (Sherlock), ⌘? Documentation.
+- **Shortcuts:** ⌘/Ctrl-O Open, ⌘W Close Window, ⌘I Get Info, ⌘F Find (Sherlock 2), ⌘? Documentation.
 
 ## Pop-up windows — `platinum-finder.js`
 Drag a Finder window by its title bar to the bottom edge of the screen and it turns into a tab there. Click the tab to slide the window up; click anywhere else to slide it back. Drag the tab up to make it a normal window again (or use its right-click menu).

@@ -21,7 +21,7 @@ Fan project, not affiliated with Apple or Microsoft. No Apple artwork is include
 - **Platinum title bars** on every card, with close, zoom and WindowShade collapse boxes.
 - **Finder windows**: draggable, resizable windows for folders, apps and Get Info.
 - **Home Assistant HD**: browse your rooms, devices, Applications, Control Panels, Documents and Trash like a classic Mac hard drive.
-- **Apps**: SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler ("Home Assistant System Profiler" in the Apple menu), Sherlock, Network Browser, QuickTime Player, Puzzle and Internet Explorer.
+- **Apps**: SimpleText, Scrapbook, Calculator, Alarm Clock, System Profiler ("Home Assistant System Profiler" in the Apple menu), Sherlock 2, Network Browser, QuickTime Player, Puzzle and Internet Explorer.
 - **Help Center**: Help → Help Center and Help → Documentation open a Mac OS 9-style help browser window with Back / Forward / Home and Search.
 - **Startup screen**: opening the dashboard plays a Mac OS 9-style startup (happy computer, then an "HA OS 9" box with the Home Assistant logo, "Welcome to HA OS 9" and Starting Up… with a progress bar and extension icons). Click or press a key to skip.
 - **Desktop extras**: the classic arrow and wristwatch cursors; Mac OS 9 right-click menus on the desktop, cards, windows and icons (the desktop menu has Clean Up for the icons and Reload for a hard refresh); File → Add To Favorites with a working Apple → Favorites submenu; Apple → Recent Applications; ⌘O ⌘W ⌘I ⌘F ⌘? shortcuts.

@@ -592,7 +592,7 @@
   ];
   function sherlock(from) {
     F().window({
-      key: "app:sherlock", title: "Sherlock", os9: 12, w: 480, h: 380,
+      key: "app:sherlock", title: "Sherlock 2", os9: 12, w: 480, h: 380,
       build(c, win) {
         c.innerHTML = `<div class="facew"><div class="tabsbar"><span data-t="file" class="on">Find File</span><span data-t="web">Search Internet</span></div>
           <div class="find"><span>Find items whose name contains</span><input class="fld q" placeholder="living room, light.kitchen…"><span class="btn def go">Find</span></div>
@@ -716,7 +716,7 @@
     reg("puzzle", "Puzzle", puzzle, "mdi:puzzle", "#2a8a3a");
     reg("quicktime", "QuickTime Player", quicktime, "mdi:play-circle", "#2d6fd0");
     reg("scrapbook", "Scrapbook", scrapbook, "mdi:image-album", "#d07a2b");
-    reg("sherlock", "Sherlock", sherlock, "mdi:magnify", "#8a5a2b", 12);
+    reg("sherlock", "Sherlock 2", sherlock, "mdi:magnify", "#8a5a2b", 12);
     reg("simpletext", "SimpleText", (r) => { const d = docs.filter((x) => !x.trash).sort((a, b) => b.mod - a.mod)[0]; if (d && !d.text) openDoc(d, r); else newDoc(r); }, "mdi:file-document-edit", "#333399");
     reg("profiler", "System Profiler", profiler, "mdi:information-outline", "#2d6fd0");
     // Shared with other files (platinum-accessories.js uses the alert box and beep).

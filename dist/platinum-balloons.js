@@ -90,7 +90,7 @@
     "Scrapbook": "This is the Scrapbook. Click the arrows to look through its items.",
     "System Profiler": "This window shows details about your Home Assistant system and its devices.",
     "Network Browser": "This window lists services and devices on your network. Double-click one to open it.",
-    "Sherlock": "Type what you are looking for, then click Find.",
+    "Sherlock 2": "Type what you are looking for, then click Find.",
     "QuickTime Player": "This is QuickTime Player. Use it to control what a speaker is playing.",
     "Internet Explorer": "This is Internet Explorer. Type an address and press Return to visit a page.",
     "Help Center": "This is the Help Center. Type some words and click Search, or click a link.",
