@@ -68,7 +68,7 @@ The Resources page only shows up with **Advanced mode** on (your profile page).
    Cards pointing at entities you don't have show a warning until you fix or remove them.
 
 ## 6. Optional helpers
-- **M3 Newsstand** integration (needed for the Newsstand app): browsers can't read Google News or most RSS feeds directly, so Home Assistant fetches them. Copy `custom_components/m3_newsstand/` to `/config/custom_components/m3_newsstand/`, restart Home Assistant, then add **M3 Newsstand** under **Settings → Devices & services → Add integration**. Only signed-in users can use it, and it only fetches public web addresses (never your local network), with a 15-second timeout, a 3 MB limit and a 5-minute cache.
+- **M3 Newsstand** integration (needed for the Newsstand app): browsers can't read Google News or most RSS feeds directly, so Home Assistant fetches them. Copy `custom_components/m3_newsstand/` to `/config/custom_components/m3_newsstand/`, restart Home Assistant, then add **M3 Newsstand** under **Settings → Devices & services → Add integration**. Only signed-in users can use it. It only fetches public web addresses and connects to exactly the addresses it checked (so DNS tricks can't point it at your local network), with a 15-second timeout, a 3 MB limit per feed, at most 30 new fetches per minute per user, and a 5-minute in-memory cache capped at 20 MB.
 - **System Monitor** integration: memory, CPU, disk and network for About This Computer and the HD card.
 - **Local To-do** integration with a list named **Stickies** → `todo.stickies`.
 

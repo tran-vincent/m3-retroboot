@@ -615,7 +615,8 @@
         doc.appendChild(document.createTextNode(google
           ? `Coverage:\n\n${coverage(it.body) || body}`
           : (body || "This feed doesn't include the story's text.")));
-        if (it.link) {
+        // Only ordinary web links (a feed could otherwise slip in a javascript: link).
+        if (/^https?:\/\//i.test(it.link)) {
           const o = document.createElement("div"); o.className = "open";
           const btn = document.createElement("span"); btn.className = "btn sm"; btn.textContent = "Open Full Story";
           btn.addEventListener("click", () => window.open(it.link, "_blank", "noopener"));
