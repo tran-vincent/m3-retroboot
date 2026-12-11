@@ -5,7 +5,7 @@ This repo doesn't include Apple's Mac OS 9 artwork or third-party fonts. Everyth
 ## Mac OS 9 icons → `/config/www/os9-icons/`
 Numbered PNGs (`1.png`, `2.png`, … up to `91.png`), served as `/local/os9-icons/<n>.png`.
 
-Apple menu icons (16×16 PNGs, transparent background), used when present: `menu-system-profiler.png`, `menu-calculator.png`, `menu-quicktime.png`, `menu-chooser.png`, `menu-control-panels.png`, `menu-favorites.png`, `menu-key-caps.png`, `menu-network-browser.png`, `menu-recent-applications.png`, `menu-scrapbook.png`, `menu-sherlock.png`, `menu-stickies.png`. Items without one keep a colored icon.
+Apple menu icons (16×16 PNGs, transparent background), used when present: `menu-system-profiler.png`, `menu-calculator.png`, `menu-quicktime.png`, `menu-recent-documents.png`, `menu-chooser.png`, `menu-control-panels.png`, `menu-favorites.png`, `menu-key-caps.png`, `menu-network-browser.png`, `menu-recent-applications.png`, `menu-scrapbook.png`, `menu-sherlock.png`, `menu-stickies.png`. Items without one keep a colored icon.
 
 Application icons (32×32 PNGs, transparent background), shown in the Applications folder and Recent Applications when present: `app-calculator.png`, `app-chooser.png`, `app-keycaps.png`, `app-network.png`, `app-profiler.png`, `app-quicktime.png`, `app-scrapbook.png`, `app-sherlock.png`. Without them the apps show colored Material icons.
 

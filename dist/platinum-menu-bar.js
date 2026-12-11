@@ -55,7 +55,7 @@
     { label: "Key Caps", icon: "mdi:keyboard", color: "#333399", os9: "menu-key-caps", app: "keycaps" },
     { label: "Network Browser", icon: "mdi:lan", color: "#2a8a3a", os9: "menu-network-browser", app: "network" },
     { label: "Recent Applications", icon: "mdi:history", color: "#3d5fb0", sub: true, os9: "menu-recent-applications" },
-    { label: "Recent Documents", icon: "mdi:file-clock-outline", color: "#3d5fb0", sub: true, os9: "menu-recent-applications" },
+    { label: "Recent Documents", icon: "mdi:file-clock-outline", color: "#3d5fb0", sub: true, os9: "menu-recent-documents" },
     { label: "Scrapbook", icon: "mdi:image-album", color: "#d07a2b", app: "scrapbook", os9: "menu-scrapbook" },
     { label: "Sherlock 2", icon: "mdi:magnify", color: "#8a5a2b", os9: "menu-sherlock", app: "sherlock" },
     { label: "Stickies", icon: "mdi:note-text", color: "#d4a300", os9: "menu-stickies" },
