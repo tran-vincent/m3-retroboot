@@ -135,6 +135,8 @@
     .ii .ic { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 30px; filter: drop-shadow(2px 2px 1px rgba(0,0,0,.35)); }
     .ii .nm { max-width: 92px; padding: 0 2px; height: 13px; font: 13px/13px ${SMALL}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ii.sel .ic { filter: brightness(.5) drop-shadow(2px 2px 1px rgba(0,0,0,.35)); }
+    .ii .ic.art { filter: none; }
+    .ii.sel .ic.art { filter: brightness(.5); }
     .ii.sel .nm { background: #000; color: #fff; }
     /* Panels (Date & Time, ...) and Get Info: window face */
     .face { flex: 1; min-height: 0; overflow: auto; background: #dddddd; padding: 10px 12px 12px; scrollbar-width: none; }
@@ -526,6 +528,236 @@
     { id: "location", name: "Location Manager", icon: "mdi:map-marker-radius", color: "#c0392b", open: locationPanel },
     { id: "sound", name: "Monitors & Sound", icon: "mdi:monitor-speaker", color: "#5a4fb0", open: soundPanel },
   ];
+  // Control panel icons: 32x32 Mac OS 9 pixel art drawn in code (from the user's 6x screenshots).
+  // Each icon is a palette (hex colors) plus 32 rows; a row character is the palette index
+  // (0-9, a-z, A-Z, @, $) and "." is transparent.
+  const PANEL_PX = {
+    appearance: { pal: "000000,ffffff,777777,6666c5,dddddd,eeeeee,333393,aaaaaa,555555,000082,888888,444444,222222,666666,cccccc,999999",
+      px: [
+        "00000000000000000000000000000000",
+        "01111111211113333333111111111140",
+        "01444444214516161666111111155570",
+        "01488444215516616166111111115470",
+        "01427144214519999999111111155570",
+        "01427144217ab000000000000cbda770",
+        "01427144217770111111110777777770",
+        "014271442144401aa77ee10744444470",
+        "014271442144401ee455410744444470",
+        "0142714421444c1aaaa7710744444470",
+        "0142714421444b5eeee4510744444470",
+        "0142714421444a54555515c744444470",
+        "0142714421444744455555be44444470",
+        "0111110421444e54445454a444444470",
+        "0114440721444444444444ee44444470",
+        "01144407214444444444444444444470",
+        "010000072140000000000000cbda7470",
+        "01402777214055555111111141554470",
+        "0142714421405bbb44ffffff7ee45470",
+        "0142714421405beb4eeeeeeee5544470",
+        "0142714421405bbb44fffff7ee444470",
+        "01427144214054444444444445444470",
+        "0142714421405400000ccbda7e444470",
+        "01427144214c54011111155444444470",
+        "01427144214b54011111515544444470",
+        "01427144214a54c15155444444444470",
+        "01427144214754b54555444444444470",
+        "01427144214e45a44454444444444470",
+        "01441444214444754444444444444470",
+        "01444444214444e44444444444444470",
+        "01444444247777777777777777777770",
+        "00000000000000000000000000000000",
+      ] },
+    datetime: { pal: "000000,dddddd,bbbbbb,aaaaaa,cccccc,333333,222222,111111,777777,888888,999999,444444,ffffff,666666,555555,ffffd1,eeeeee,cccc9e,000010,ffffa6,123208,092104,406565,225413,71982c,1a430d,33330a,40651a,406595,719898,7198c7,52972a,99996c,719843,529742,7198f8,000051,123232,406539,a4ca9d,80c94e,5297f7,123293,1232c4,a4ca50,5297c7,80c9fa,9999f8,1232f5,2a64c5,2a64f6,b1fc5c,d6fd5e,80c971,a4cafa,a4cacb,80c93d,4065f6,b1fcfe,4397f7",
+      px: [
+        "00000000000000000000000000000000",
+        "01111111111111111111233333224110",
+        "01111111111111111123567589a32410",
+        "011111111111111112a531113589a240",
+        "011111291111294429b4cc08c3bd9a20",
+        "011114e09444e093a53ccc3ccc35d930",
+        "01100000000000000041cc71ccc8e8a0",
+        "0110ff509fff509ff094gc71ccc35d90",
+        "0110ff90hfff9ihff068gc71cc087d90",
+        "0110fffhfffffhfff053gc371c116e90",
+        "01101150d115031110e3gcc371c35d90",
+        "0110ffff6hff3bhff053gcc13715bd90",
+        "0110111402120d111079gc08c3e7e8a0",
+        "0110ffh63ff1j0hff066da11a5bklb30",
+        "01101105591b0a1110l8b5765bm8nop0",
+        "0110fffffffffffff0qr88n8m8stuuv0",
+        "011000000000000000rwxtxytttuuuz0",
+        "011438ebbb6ABAlpqrC8hDExruuzzzF0",
+        "011143aaaaGGHpvoxIwuEJEvKLKuKzF0",
+        "0111144448MNOpEIPIQzPRvSTKzzFzF0",
+        "011111114HHNOnUPPEPQPvSzKzzFzFF0",
+        "011111113GGMOOxPPEvvESKKzzzFFFV0",
+        "011111118GGHHOCUEWSSvKKzzFFFFVX0",
+        "0bbbbbbbbbbbbbbbbbbbbbbbbebbbbb0",
+        "0ccccccccccccccccccccccccccccc10",
+        "0c111111111111cccb111111111111a0",
+        "0c1eeeeeeeeeeec1176eeeeeeeee11a0",
+        "0c1b3333333333c1178333333333c1a0",
+        "0c11ccccccccccc1173cccccccccc1a0",
+        "0c111111111111b777311111111111a0",
+        "01aaaaaaaaaaaa88888aaaaaaaaaaaa0",
+        "00000000000000000000000000000000",
+      ] },
+    energy: { pal: "000000,dddddd,555555,2e0493,2a6438,eeeeee,888888,ffff61,bb27c5,aaaaaa,ffffff,bbbbbb,444444,111111,222222,777777",
+      px: [
+        "00000000000000000000000000000000",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "01111122222222222222222221111110",
+        "01111123334333333333333335111110",
+        "01111123333333333333333335111110",
+        "01111123333336113333337335111110",
+        "0111112383339a933343333335111110",
+        "011111233339ab333333333335111110",
+        "01111123353a19333333338335111110",
+        "01111123333a19333333333335111110",
+        "01111123333a19333333333335111110",
+        "011111233339a9333333a33335111110",
+        "01111123733395933333333335111110",
+        "01111123333336113333333335111110",
+        "0111112333a333333338333335111110",
+        "0111112333333333a333333335111110",
+        "01111123333333333333333335111110",
+        "01111115555555555555555555111110",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "0cccccccccccccccccccccccccccccc0",
+        "0aaaaaaaaaaaaaaaaaaaaaaaaaaaaa10",
+        "0a111111111111aaac11111111111160",
+        "0a122222222222a11de2222222221160",
+        "0a1c9999999999a11df999999999a160",
+        "0a11aaaaaaaaaaa11d9aaaaaaaaaa160",
+        "0a111111111111cddd61111111111160",
+        "01666666666666fffff6666666666660",
+        "00000000000000000000000000000000",
+      ] },
+    extensions: { pal: "000000,ffffff,dddddd,aaaaaa,222222,ccccfb,9999f8,6666c5,ca2b1d,777777,555555",
+      px: [
+        "00000000000000000000000000000000",
+        "01111111111111111111111111111120",
+        "01222222222222222222222222222230",
+        "01222222222222222222222222222230",
+        "01222222222222222444444444422230",
+        "01224444444444222455555556432230",
+        "01224111111154322456666667432230",
+        "01224155555564322445666667442230",
+        "01224415555564422245666666743230",
+        "01222415555556432245666666743230",
+        "01222415555444444444466666743230",
+        "01222415555411111115476667443230",
+        "01224415555415555556476667433230",
+        "01224155555441855586447777432230",
+        "01224566666641586865644444432230",
+        "01224444444441558655643333332230",
+        "01222333333341586865643222222230",
+        "01222222222441865686443222222230",
+        "01222222222415555556433222222230",
+        "01222222222456666666432222222230",
+        "01222222222444444444432222222230",
+        "01222222222233333333332222222230",
+        "01222222222222222222222222222230",
+        "09999999999999999999999999999990",
+        "01111111111111111111111111111110",
+        "01222222222222111022222222222220",
+        "012a9999999999122009999999992220",
+        "012a3333333333122093333333331220",
+        "01221111111111122031111111112220",
+        "01222222222222000032222222222220",
+        "01222222222222333332222222222220",
+        "00000000000000000000000000000000",
+      ] },
+    location: { pal: "000000,dddddd,ca2b1d,eeeeee,ed7043,8c1a63,111111,bbbbbb,222222,888888,444444,ffffff,555555,aaaaaa,777777",
+      px: [
+        "00000000000000000000000000000000",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "01100000000001111200000000011110",
+        "01103333333000111223333330001110",
+        "01103333322222222242333330100110",
+        "01103333324444444444233330000110",
+        "01103300355555555525063337770110",
+        "01103017033337011550686333370110",
+        "011030790300270115308a0300070110",
+        "01103300333227011033003333370110",
+        "01103333332422222222233333370110",
+        "01103306324444444444203333370110",
+        "01103068635255555555570333370110",
+        "0110308a030557011030790300070110",
+        "01103300333357011033003333370110",
+        "01103333333337011033333333370110",
+        "01100000000000811000000000008110",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "01111111111111111111111111111110",
+        "0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0",
+        "0bbbbbbbbbbbbbbbbbbbbbbbbbbbbb10",
+        "0b111111111111bbba11111111111190",
+        "0b1cccccccccccb1168ccccccccc1190",
+        "0b1addddddddddb116edddddddddb190",
+        "0b11bbbbbbbbbbb116dbbbbbbbbbb190",
+        "0b111111111111a66691111111111190",
+        "01999999999999eeeee9999999999990",
+        "00000000000000000000000000000000",
+      ] },
+    sound: { pal: "000000,ffffff,bbbbbb,555555,aaaaaa,888888,999999,dddddd,222222,444444,666666,777777,333333,eeeeee,cccccc,666695,ccccfb,a4cafa,9999c8,111111,9999f8,926867,333363,66663a,9268c6,7198c7,6666c5,99996c,5f3634",
+      px: [
+        "00000000000000000000000000000000",
+        "01111112111111111111111111111120",
+        "01222223456644466422222222222250",
+        "0125372389933a3bb564444444222250",
+        "01234123caabb5444442222246624450",
+        "012341238b29888899ab542711de2550",
+        "012341238b7346665bfaa333aa5ed4b0",
+        "012341238aebgddgggg7ge2446984250",
+        "0123412383752ggggggggggggd2c5260",
+        "012341238975hggggggggggggg73a260",
+        "012341238c25egggggggggggggga3240",
+        "012341238c66iggghggghggghggf824j",
+        "01234123c8526hghghghghghghg5824j",
+        "01111113ccbefgkgkgkgkgkgkgkic668",
+        "01122293ccaebkgkgkgkgkgkgkgi9l68",
+        "01122293ccaebkkkkkkkkkkkkkkimb4c",
+        "01599993cc3ebi4k4k4k4k4k4k4k3n4a",
+        "01295253c89ebokkkkkkkkkkkkkkfc25",
+        "012341239c9e5pkkkkkkkkkkkkkkf825",
+        "012341239c946qkkkkkkkkkkkkkkf955",
+        "012341239cc66fikkiiiii6i666if8r5",
+        "012341239ccbb339ccsanlblrrrrb676",
+        "012341239ccaaab5664466644422ee72",
+        "01234123999abbb55566664222ee7772",
+        "01234123999b565644424472e22224b8",
+        "01234123ccc3333aababbb6556444260",
+        "0123412399a939jj8c9c3aa222222250",
+        "012341232222bacj88cc3ba422222250",
+        "01251723222jjj888c93a563b5222250",
+        "01222223222888c9933abb5627222250",
+        "025555532555555555555555555555b0",
+        "00000000000000000000000000000000",
+      ] },
+  };
+  const PX_ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@$";
+  const pixArt = ({ pal, px }) => {
+    const colors = pal.split(",");
+    let r = "";
+    px.forEach((row, y) => {
+      for (let x = 0; x < row.length;) {
+        let n = 1; while (x + n < row.length && row[x + n] === row[x]) n++;
+        if (row[x] !== ".") r += `<rect x='${x}' y='${y}' width='${n}' height='1' fill='#${colors[PX_ALPHA.indexOf(row[x])]}'/>`;
+        x += n;
+      }
+    });
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' shape-rendering='crispEdges'>${r}</svg>`)}")`;
+  };
+  const PANEL_ART = {};
+  const panelArt = (id) => (PANEL_PX[id] ? (PANEL_ART[id] = PANEL_ART[id] || pixArt(PANEL_PX[id])) : null);
   function controlPanels(from) {
     const isDbl = dbl();
     openWindow({
@@ -540,7 +772,9 @@
             const it = document.createElement("div");
             it.className = "ii" + (sel && sel.win === win.key && sel.id === p.id ? " sel" : "");
             it.innerHTML = `<div class="ic"><ha-icon></ha-icon></div><div class="nm"></div>`;
-            const ic = it.querySelector("ha-icon"); ic.setAttribute("icon", p.icon); ic.icon = p.icon; ic.style.color = p.color;
+            const art = p.art || panelArt(p.id);
+            if (art) { const box = it.querySelector(".ic"); box.classList.add("art"); box.textContent = ""; box.style.background = `${art} center / 32px 32px no-repeat`; }
+            else { const ic = it.querySelector("ha-icon"); ic.setAttribute("icon", p.icon); ic.icon = p.icon; ic.style.color = p.color; }
             it.querySelector(".nm").textContent = p.name;
             it.addEventListener("click", (e) => {
               e.stopPropagation();
@@ -706,7 +940,7 @@
       rows = () => [[["Kind:", "folder"], ...(s.id === "control-panels" ? [["Size:", `${PANELS.length} items`]] : []), ["Where:", "Home Assistant HD"]], []];
     } else if (s.type === "panel") {
       const p = PANELS.find((x) => x.id === s.id); if (!p) return;
-      title = p.name; icon = p.icon; color = p.color;
+      title = p.name; icon = p.icon; color = p.color; os9 = p.art || panelArt(p.id) || null;
       rows = () => [[["Kind:", "control panel"], ["Where:", "Home Assistant HD: Control Panels"]], []];
     } else if (s.info) {
       title = s.info.title; os9 = s.info.os9 || null; icon = s.info.icon || null; color = s.info.color || color;
