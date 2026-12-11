@@ -101,8 +101,9 @@
     const h = H(), st = h ? h.states : {};
     const lightsOn = Object.keys(st).filter((k) => k.startsWith("light.") && st[k].state === "on").length;
     const w = Object.keys(st).find((k) => k.startsWith("weather."));
-    const weather = w ? `${st[w].state.replace(/-/g, " ")}, ${st[w].attributes.temperature}${st[w].attributes.temperature_unit || "°"}` : "";
-    const people = Object.keys(st).filter((k) => k.startsWith("person.")).map((k) => `${st[k].attributes.friendly_name} is ${st[k].state === "home" ? "home" : "away"}`).join(", ");
+    // Names and states come from integrations, so escape them: this page is shown same-origin.
+    const weather = w ? esc(`${st[w].state.replace(/-/g, " ")}, ${st[w].attributes.temperature}${st[w].attributes.temperature_unit || "°"}`) : "";
+    const people = Object.keys(st).filter((k) => k.startsWith("person.")).map((k) => esc(`${st[k].attributes.friendly_name || k} is ${st[k].state === "home" ? "home" : "away"}`)).join(", ");
     const upd = Object.keys(st).filter((k) => k.startsWith("update.") && st[k].state === "on").length;
     const news = [people, `${lightsOn} light${lightsOn === 1 ? "" : "s"} on`, weather, upd ? `${upd} update${upd === 1 ? "" : "s"} waiting` : "Everything is up to date"].filter(Boolean).join(" &nbsp;•&nbsp; ");
     const link = (t, u) => `<li><a href="${esc(u)}">${esc(t)}</a></li>`;

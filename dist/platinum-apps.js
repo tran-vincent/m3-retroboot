@@ -545,7 +545,8 @@
   // ---- Network Browser --------------------------------------------------------------------------------
   function openUrl(u) {
     if (u.startsWith("homeassistant://")) navigate("/" + u.slice("homeassistant://".length));
-    else window.open(u, "_blank", "noopener");
+    // Only ordinary web links: a device could otherwise supply a javascript: link.
+    else if (/^https?:\/\//i.test(u)) window.open(u, "_blank", "noopener");
   }
   function networkBrowser(from) {
     F().window({

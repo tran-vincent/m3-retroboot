@@ -113,6 +113,12 @@ Most of this is just on-screen fun, but a few things control real devices:
 - When the Chooser is set to a speaker, pressing Play in iTunes plays the station on that speaker (Stop stops it). Picking a speaker in the Chooser by itself changes nothing.
 - **Dismiss** in a notification alert removes that notification from Home Assistant.
 
+## Security notes
+
+- Everything runs in your browser except the optional `m3_newsstand` integration, which only answers signed-in users and only fetches public web addresses (see the install guide).
+- Text from integrations, feeds and stations is shown as plain text, never as HTML, and links from devices and feeds open only if they are ordinary `http`/`https` links.
+- Files in `/config/www/` (served as `/local/`) can be downloaded without signing in, so don't put anything private there.
+
 ## Credits
 
 - Built by [@tran-vincent](https://github.com/tran-vincent), vibe-coded with **Claude** by Anthropic.
