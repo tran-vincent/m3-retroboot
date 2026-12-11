@@ -775,14 +775,14 @@
     f.addStyle(STYLE);
     const reg = (id, name, open, ic, color, os9) => f.register({ id, name, open, icon: ic, color, os9 });
     reg("alarm", "Alarm Clock", alarmClock, "mdi:alarm", "#c0392b");
-    reg("calculator", "Calculator", calculator, "mdi:calculator-variant", "#555555");
-    reg("network", "Network Browser", networkBrowser, "mdi:lan", "#2a8a3a", 81);
+    reg("calculator", "Calculator", calculator, "mdi:calculator-variant", "#555555", "app-calculator");
+    reg("network", "Network Browser", networkBrowser, "mdi:lan", "#2a8a3a", "app-network");
     reg("puzzle", "Puzzle", puzzle, "mdi:puzzle", "#2a8a3a");
-    reg("quicktime", "QuickTime Player", quicktime, "mdi:play-circle", "#2d6fd0");
-    reg("scrapbook", "Scrapbook", scrapbook, "mdi:image-album", "#d07a2b");
-    reg("sherlock", "Sherlock 2", sherlock, "mdi:magnify", "#8a5a2b", 12);
+    reg("quicktime", "QuickTime Player", quicktime, "mdi:play-circle", "#2d6fd0", "app-quicktime");
+    reg("scrapbook", "Scrapbook", scrapbook, "mdi:image-album", "#d07a2b", "app-scrapbook");
+    reg("sherlock", "Sherlock 2", sherlock, "mdi:magnify", "#8a5a2b", "app-sherlock");
     reg("simpletext", "SimpleText", (r) => { const d = docs.filter((x) => !x.trash).sort((a, b) => b.mod - a.mod)[0]; if (d && !d.text) openDoc(d, r); else newDoc(r); }, "mdi:file-document-edit", "#333399", SIMPLETEXT_ART);
-    reg("profiler", "System Profiler", profiler, "mdi:information-outline", "#2d6fd0");
+    reg("profiler", "System Profiler", profiler, "mdi:information-outline", "#2d6fd0", "app-profiler");
     // Shared with other files (platinum-accessories.js uses the alert box and beep).
     window.__m3AppsApi = { alertBox, beep, CAUTION, NOTE };
     f.folders.documents = documentsFolder;

@@ -444,9 +444,9 @@
   function setup() {
     const f = F();
     f.addStyle(STYLE);
-    f.register({ id: "chooser", name: "Chooser", open: chooser, icon: "mdi:printer", color: "#5a4fb0" });
+    f.register({ id: "chooser", name: "Chooser", open: chooser, icon: "mdi:printer", color: "#5a4fb0", os9: "app-chooser" });
     f.register({ id: "notepad", name: "Note Pad", open: notePad, icon: "mdi:notebook-outline", color: "#c9a400", os9: NOTEPAD_ICON });
-    f.register({ id: "keycaps", name: "Key Caps", open: keyCaps, icon: "mdi:keyboard", color: "#333399" });
+    f.register({ id: "keycaps", name: "Key Caps", open: keyCaps, icon: "mdi:keyboard", color: "#333399", os9: "app-keycaps" });
     if (f.panels) {
       for (const p of [
         { id: "appearance", name: "Appearance", icon: "mdi:palette", color: "#c040b8", open: appearancePanel },
