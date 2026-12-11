@@ -4,6 +4,23 @@
 //   auto_open: false   # optional: only open when the button is pressed
 // Needs the Retro Finder and Retro Browser resources (the window itself is theirs).
 // To undo: delete this resource and the view that uses it.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-browser-view-card.js?v=N.
+// Defines card types: custom:platinum-browser-view-card.
+// Depends on: platinum-finder.js and platinum-browser.js.
+// Uses (from other files): window.__m3Finder.
+//
+// Code map (in file order):
+//   RetroBrowserViewCard — The card: opens/closes the browser window as its view is shown/left.
+//
+// Debugging:
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (customElements.get("platinum-browser-view-card")) return;
 
@@ -12,6 +29,7 @@
   const F = () => window.__m3Finder;
   const ready = () => !!(F() && F().apps && F().apps.browser);
 
+  // The card: opens/closes the browser window as its view is shown/left.
   class RetroBrowserViewCard extends HTMLElement {
     setConfig(config) { this._config = config || {}; }
     set hass(hass) { this._hass = hass; }

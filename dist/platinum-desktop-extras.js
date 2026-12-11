@@ -11,6 +11,37 @@
 //    handled by the Finder windows.)
 // Only with the M3 RetroBoot theme (m3-titlebar: "1"). API: window.__m3Desk.
 // To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-desktop-extras.js?v=N.
+// Depends on: Theme switch m3-titlebar. Uses the Finder, Help Center and Balloons when present.
+// Turn off for one browser: Control Panels > Extensions Manager > "Desktop Extras" (id "extras").
+// Provides (window globals): window.__m3Desk.
+// Uses (from other files): window.__m3Balloons, window.__m3DesktopIconsReset,
+//     window.__m3Finder, window.__m3HelpCenter, window.__m3HideCard.
+// Sends events: m3-about-open, m3-finder-open, m3-show-card.
+// Listens for events: m3-finder-open.
+// Saved settings (localStorage / Home Assistant user data): m3-extensions-off, m3-favorites.
+//
+// Code map (in file order):
+//   adoptCursor — Adds the cursor stylesheet to the page and every open shadow root.
+//   cursors — Re-walks shadow roots every few seconds so new cards get the Mac cursor.
+//   busy — Shows the wristwatch cursor for a moment.
+//   describeKey — Turns a Finder window key into a Favorites entry (name + how to open it).
+//   addFavorite — File > Add To Favorites.
+//   openFavorite — Opens a saved favorite.
+//   showCtx — Builds and shows a right-click (contextual) menu at the pointer.
+//   hardReload — Reload: re-downloads /local and /hacsfiles files past the cache, then reloads.
+//   itemsFor — Chooses the contextual-menu items for what was right-clicked.
+//
+// Debugging:
+//   • window.__m3Desk.busy(ms) shows the wristwatch; localStorage m3-favorites holds Favorites.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Desk) return;
   // Extensions Manager (Control Panels) can turn this off for this browser.
@@ -39,6 +70,7 @@
   cursorSheet.replaceSync(`
     *:not(input):not(textarea):not(select):not([contenteditable]), *::before, *::after { cursor: var(--m3-cursor, auto) !important; }`);
   let curOn = false;
+  // Adds the cursor stylesheet to the page and every open shadow root.
   function adoptCursor(node = document, depth = 0) {
     if (depth > 14 || !node) return;
     const sr = node === document ? document : node.shadowRoot;
@@ -47,6 +79,7 @@
     if (!scope) return;
     for (const el of scope.querySelectorAll("*")) if (el.shadowRoot) adoptCursor(el, depth + 1);
   }
+  // Re-walks shadow roots every few seconds so new cards get the Mac cursor.
   function cursors() {
     const on = themeOn();
     const de = document.documentElement;
@@ -55,6 +88,7 @@
     if (on) adoptCursor();
   }
   let busyT = null;
+  // Shows the wristwatch cursor for a moment.
   function busy(ms = 600) {
     if (!curOn) return;
     document.documentElement.style.setProperty("--m3-cursor", CUR_WATCH);
@@ -71,6 +105,7 @@
   const favs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch (e) { return []; } };
   const saveFavs = (l) => { try { localStorage.setItem(FAV_KEY, JSON.stringify(l)); } catch (e) { /* ignore */ } };
   const FOLDERS = { "control-panels": ["Control Panels", 36], applications: ["Applications", 44], documents: ["Documents", 24], trash: ["Trash", 7] };
+  // Turns a Finder window key into a Favorites entry (name + how to open it).
   function describeKey(key, title) {
     if (!key) return null;
     if (key.startsWith("app:")) {
@@ -83,10 +118,12 @@
   }
   const frontFav = () => { const f = F(); return f ? describeKey(f.frontKey(), f.frontTitle && f.frontTitle()) : null; };
   const same = (a, b) => a.kind === b.kind && a.id === b.id;
+  // File > Add To Favorites.
   function addFavorite(item = frontFav()) {
     if (!item) return;
     const l = favs().filter((x) => !same(x, item)); l.push(item); saveFavs(l.slice(-20));
   }
+  // Opens a saved favorite.
   function openFavorite(f) {
     if (f.kind === "app") F() && F().launch(f.id);
     else if (f.kind === "area") window.dispatchEvent(new CustomEvent("m3-finder-open", { detail: { kind: "area", id: f.id } }));
@@ -107,6 +144,7 @@
   `;
   let ctxEl = null;
   const closeCtx = () => { if (ctxEl) { ctxEl.remove(); ctxEl = null; } };
+  // Builds and shows a right-click (contextual) menu at the pointer.
   function showCtx(x, y, items) {
     closeCtx();
     if (!document.getElementById("m3ctx-style")) { const st = document.createElement("style"); st.id = "m3ctx-style"; st.textContent = STYLE; document.head.appendChild(st); }
@@ -140,6 +178,7 @@
   const showCard = (tag) => window.dispatchEvent(new CustomEvent("m3-show-card", { detail: { tag } }));
   const balloonsItem = () => window.__m3Balloons ? [{ label: window.__m3Balloons.on ? "Hide Balloons" : "Show Balloons", go: () => window.__m3Balloons.toggle() }] : [];
 
+  // Chooses the contextual-menu items for what was right-clicked.
   function itemsFor(path) {
     const f = F();
     // The Stickies card's note area spans the empty desktop around its notes; a

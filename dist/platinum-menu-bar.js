@@ -16,6 +16,53 @@
 // card; checked while showing) and Who's Home (opens the presence popup). The Control
 // Strip and menu bar always stay. Window close boxes call window.__m3HideCard(card).
 // To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-menu-bar.js?v=N.
+// Depends on: Theme switch m3-menubar or m3-titlebar. Other files add apps/menus through
+//     __m3Finder.
+// Provides (window globals): window.__m3Charcoal, window.__m3Chicago, window.__m3Hide,
+//     window.__m3HideCard, window.__m3MenuBar.
+// Uses (from other files): window.__m3About, window.__m3AppsApi, window.__m3Balloons,
+//     window.__m3Desk, window.__m3Finder, window.__m3HelpCenter.
+// Sends events: m3-about-open, m3-finder-open, m3-sleep-now.
+// Listens for events: m3-about-open, m3-appearance-changed, m3-show-card.
+// Saved settings (localStorage / Home Assistant user data): m3-appearance.
+//
+// Code map (in file order):
+//   openPresence — Opens the Who's Home popup.
+//   findRoot — Finds Home Assistant's dashboard root (shadow DOM).
+//   closeMenus — Closes any open menu.
+//   views — Lists the dashboard's views (View menu).
+//   navigate — Switches to a dashboard path without reloading.
+//   alertBox — Restart / Shut Down confirmation dialog.
+//   hassOf — Gets the hass object from the page.
+//   systemCall — Calls a Home Assistant service (Restart / Shut Down) after confirmation.
+//   specialActions — Special and Help menu actions.
+//   buildMenu — Builds one dropdown menu (items, icons, submenus, shortcuts).
+//   makeBar — Builds the menu bar: Apple menu, titles, clock, application menu.
+//   viewCells — Lists the card cells on the current view (for Hide/Show).
+//   cardCell — Finds the grid cell holding a given card type.
+//   hideCells — Hides cards (application menu / close boxes).
+//   showStickies — Shows the Stickies card.
+//   showAll — Shows every hidden card.
+//   collect — Collects card cells by type.
+//   setHidden — Hides or shows one card cell.
+//   applyHide — Re-applies hidden state after Home Assistant redraws the view.
+//   tick — Updates the clock (and the date after a click).
+//   snap — Rounds title widths to whole pixels and picks Charcoal/Chicago when installed.
+//   unmount — Removes the menu bar.
+//   sync — Adds or removes the menu bar as the theme / page changes.
+//
+// Debugging:
+//   • window.__m3MenuBar; hidden cards are window.__m3Hide.closed. Charcoal/Chicago use:
+//     window.__m3Charcoal / __m3Chicago.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3MenuBar) return;
   window.__m3MenuBar = true;
@@ -240,15 +287,18 @@
     return null;
   }
 
+  // Closes any open menu.
   function closeMenus(bar) {
     bar.querySelectorAll(".t.open").forEach((t) => t.classList.remove("open"));
   }
 
+  // Lists the dashboard's views (View menu).
   function views(root) {
     const cfg = root.lovelace && root.lovelace.config;
     return (cfg && cfg.views) || [];
   }
 
+  // Switches to a dashboard path without reloading.
   function navigate(path) {
     history.pushState(null, "", path);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
@@ -257,6 +307,7 @@
   // ---- Mac OS 9-style alert box (Cancel + a default button) ---------------------------
   const CAUTION = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M16 2 L31 29 H1 Z' fill='#ffd400' stroke='#000' stroke-width='1.5' stroke-linejoin='round'/><rect x='14.3' y='10' width='3.4' height='11' fill='#000'/><rect x='14.3' y='23' width='3.4' height='3.4' fill='#000'/></svg>`;
   const STOP = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M10 1 H22 L31 10 V22 L22 31 H10 L1 22 V10 Z' fill='#d8261c' stroke='#000' stroke-width='1.5'/><rect x='8' y='14' width='16' height='4' fill='#fff'/></svg>`;
+  // Restart / Shut Down confirmation dialog.
   function alertBox({ icon, title, text, ok, onOk }) {
     const host = document.createElement("div");
     host.style.cssText = "position:fixed;inset:0;z-index:2147483100";
@@ -296,7 +347,9 @@
     document.body.appendChild(host);
     sr.querySelector(".cancel").focus();
   }
+  // Gets the hass object from the page.
   function hassOf(root) { return (root && root.hass) || (document.querySelector("home-assistant") || {}).hass; }
+  // Calls a Home Assistant service (Restart / Shut Down) after confirmation.
   function systemCall(root, service, fallback) {
     const hass = hassOf(root);
     if (!hass) return;
@@ -304,6 +357,7 @@
     if (has("hassio", service)) hass.callService("hassio", service, {});
     else if (fallback && has("homeassistant", fallback)) hass.callService("homeassistant", fallback, {});
   }
+  // Special and Help menu actions.
   function specialActions(root) {
     return {
       // Both open inside the Help Center window (platinum-help-center.js); new tab without it.
@@ -331,6 +385,7 @@
     };
   }
 
+  // Builds one dropdown menu (items, icons, submenus, shortcuts).
   function buildMenu(t, name, root, bar) {
     const menu = document.createElement("div");
     menu.className = "menu";
@@ -491,6 +546,7 @@
     });
   }
 
+  // Builds the menu bar: Apple menu, titles, clock, application menu.
   function makeBar(root) {
     const bar = document.createElement("div");
     bar.className = "m3mb";
@@ -540,6 +596,7 @@
   HIDE.seen = HIDE.seen || new WeakSet();
   // Cards that start hidden (until shown from the Home Assistant menu).
   const DEFAULT_HIDDEN = ["platinum-games-card", "platinum-console-card", "platinum-screensaver-card", "platinum-desktop-card"];
+  // Lists the card cells on the current view (for Hide/Show).
   function viewCells() {
     const root = built && built.root;
     const view = root && root.shadowRoot && root.shadowRoot.querySelector("hui-view");
@@ -547,9 +604,13 @@
     return collect(view, "hui-card", []).map((c) => ({ tag: c.firstElementChild ? c.firstElementChild.localName : "", cell: cellOf(c) }))
       .filter((x) => x.tag !== "m3-popup-card"); // popups are not windows (and Who's Home needs theirs)
   }
+  // Finds the grid cell holding a given card type.
   function cardCell(tag) { const x = viewCells().find((v) => v.tag === tag); return x ? x.cell : null; }
+  // Hides cards (application menu / close boxes).
   function hideCells(cells, on) { cells.forEach((c) => (on ? HIDE.closed.add(c) : HIDE.closed.delete(c))); applyHide(); }
+  // Shows the Stickies card.
   function showStickies() { const c = cardCell("platinum-stickies-card"); if (c) hideCells([c], false); }
+  // Shows every hidden card.
   function showAll() { hideCells(viewCells().map((x) => x.cell), false); }
   // Other resources (Control Strip) can ask for a card to be shown: m3-show-card {tag}.
   window.addEventListener("m3-show-card", (e) => {
@@ -570,6 +631,7 @@
     setHidden(cell, true);
     applyHide();
   };
+  // Collects card cells by type.
   function collect(node, tag, out, depth = 0) {
     if (!node || depth > 12) return out;
     for (const el of node.querySelectorAll("*")) {
@@ -579,6 +641,7 @@
     return out;
   }
   const cellOf = (card) => (card.parentElement && card.parentElement.classList.contains("card") ? card.parentElement : card);
+  // Hides or shows one card cell.
   function setHidden(el, hide) {
     // Remembers the element's own inline display (cards like About and the game
     // console hide their cell themselves) and puts it back when shown again.
@@ -588,6 +651,7 @@
       if (el.__m3prevDisplay) el.style.setProperty("display", el.__m3prevDisplay); else el.style.removeProperty("display");
     }
   }
+  // Re-applies hidden state after Home Assistant redraws the view.
   function applyHide() {
     const root = built && built.root;
     const view = root && root.shadowRoot && root.shadowRoot.querySelector("hui-view");
@@ -613,6 +677,7 @@
   }
 
   let dateUntil = 0;
+  // Updates the clock (and the date after a click).
   function tick() {
     if (!built) return;
     const c = built.bar.querySelector(".clock");
@@ -637,6 +702,7 @@
     }
   }
 
+  // Removes the menu bar.
   function unmount() {
     if (!built) return;
     built.bar.remove();
@@ -645,6 +711,7 @@
     built = null;
   }
 
+  // Adds or removes the menu bar as the theme / page changes.
   function sync() {
     const on = enabled();
     if (!on) { unmount(); return; }

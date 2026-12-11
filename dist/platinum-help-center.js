@@ -8,6 +8,25 @@
 // dashboard, not by the Raspberry Pi; the page is unloaded when the window closes.
 // API: window.__m3HelpCenter.open(url?) — no url opens the Help Center start page.
 // To undo: delete this resource (the Help menu then opens its links in a new tab again).
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-help-center.js?v=N.
+// Depends on: platinum-finder.js. Artwork files in /config/www/os9-icons/ are optional.
+// Provides (window globals): window.__m3HelpCenter.
+// Uses (from other files): window.__m3Charcoal, window.__m3Finder.
+// Listens for events: m3-finder-ready, m3-help-open.
+//
+// Code map (in file order):
+//   open — Opens (or focuses) the Help Center window at a page or the start page.
+//
+// Debugging:
+//   • window.__m3HelpCenter.open(url); pages that refuse framing open in a new tab (BLOCKED).
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3HelpCenter) return;
 
@@ -113,6 +132,7 @@
     ${LINKS.map(([t, u], i) => `<a class="lk" style="top:${70 + 23 * i}px" data-url="${u}">${art ? `<img src="${ART_DIR}help-icon-${i + 1}.png?v=1" alt="">` : `<img alt="" style="visibility:hidden">`}<span>${t}</span></a>`).join("")}
   </body></html>`;
 
+  // Opens (or focuses) the Help Center window at a page or the start page.
   function open(url, from) {
     const f = F();
     if (!f) { window.open(url || LINKS[0][1], "_blank", "noopener"); return; }

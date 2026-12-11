@@ -2,6 +2,29 @@
 // `m3-code-rain: "1"` (used by M3 Digital Rain Live, dark mode).
 // Dashboards only; pauses when the tab is hidden; off for reduced-motion.
 // To undo: delete this dashboard resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/digital-rain.js?v=N.
+// Depends on: Theme switch m3-code-rain.
+// Turn off for one browser: Control Panels > Extensions Manager > "Digital Rain" (id "rain").
+// Provides (window globals): window.__m3CodeRain.
+// Saved settings (localStorage / Home Assistant user data): m3-extensions-off.
+//
+// Code map (in file order):
+//   wanted — Checks whether the theme asks for code rain.
+//   build — Creates the canvas.
+//   resize — Resizes the canvas.
+//   frame — Draws one frame.
+//   start — Starts the animation.
+//   stop — Stops it.
+//
+// Debugging:
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3CodeRain) return;
   // Extensions Manager (Control Panels) can turn this off for this browser.
@@ -19,12 +42,14 @@
   const css = (name) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+  // Checks whether the theme asks for code rain.
   function wanted() {
     return css("--m3-code-rain") === "1" &&
       !NON_DASHBOARD.test(location.pathname) &&
       !reduceMotion.matches && !document.hidden;
   }
 
+  // Creates the canvas.
   function build() {
     canvas = document.createElement("canvas");
     canvas.id = "m3-code-rain";
@@ -39,6 +64,7 @@
     resize();
   }
 
+  // Resizes the canvas.
   function resize() {
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -52,6 +78,7 @@
 
   const pick = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
 
+  // Draws one frame.
   function frame(t) {
     raf = requestAnimationFrame(frame);
     if (t - last < 55) return; // about 18 frames per second
@@ -87,6 +114,7 @@
     ctx.globalAlpha = 1;
   }
 
+  // Starts the animation.
   function start() {
     if (running) return;
     running = true;
@@ -97,6 +125,7 @@
     raf = requestAnimationFrame(frame);
   }
 
+  // Stops it.
   function stop() {
     if (!running) return;
     running = false;

@@ -8,6 +8,44 @@
 // Needs platinum-finder.js (and platinum-apps.js for the shared button styles).
 // The Chooser only stores your choice; it never plays or changes a speaker by itself.
 // Original artwork and code. To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-accessories.js?v=N.
+// Depends on: platinum-finder.js (window API) and platinum-apps.js (__m3AppsApi alert/beep).
+// Provides (window globals): window.__m3Accessories.
+// Uses (from other files): window.__m3Finder.
+// Sends events: m3-appearance-changed, m3-show-card, m3-speaker-changed.
+// Listens for events: m3-finder-ready.
+// Saved settings (localStorage / Home Assistant user data): m3-appearance, m3-cs-speaker,
+//     m3-extensions-off, m3-itunes-speaker, m3-notepad, m3-qt-player.
+//
+// Code map (in file order):
+//   fontReady — Loads a pixel font once and remembers whether it is installed (re-applies
+//     Appearance when it loads).
+//   applyAppearance — Writes the Appearance choices as CSS variables on <html> (highlight,
+//     fonts); runs every 3 s.
+//   chooser — Chooser window: pick This Computer or a speaker; saves m3-itunes-speaker /
+//     m3-qt-player / m3-cs-speaker.
+//   npLoad — Reads Note Pad pages from Home Assistant user data (falls back to localStorage).
+//   npSave — Saves Note Pad pages to Home Assistant user data and localStorage.
+//   notePad — Note Pad window: 8 pages, folded-corner page turning, Mac scroll bar.
+//   keyCaps — Key Caps window: on-screen keyboard that lights up as keys are pressed.
+//   extensionsManager — Extensions Manager control panel: checkboxes write m3-extensions-off;
+//     Restart reloads.
+//   appearancePanel — Appearance control panel: highlight color and the three font settings.
+//   setup — Registers the apps and control panels with the Finder once it is ready.
+//
+// Debugging:
+//   • window.__m3Accessories lists the registered panels/apps; localStorage m3-appearance holds
+//     Appearance choices.
+//   • Font CSS variables (--m3-views-font etc.) are set on <html>; inspect it in DevTools to
+//     see which are active.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Accessories) return;
   window.__m3Accessories = true;
@@ -37,6 +75,8 @@
   const SMALLS = [["Geneva 9", ""], ["Geneva 10", "10px 'Geneva Pixel 10'"]];
   const VIEWS_DEFAULT = "10px 'Geneva Pixel 10'", SMALL_DEFAULT = "9px 'Geneva Pixel 9'", DOC_FONT = "12px 'Geneva Pixel 12'";
   const fontOk = {};
+  // Loads a pixel font once and remembers whether it is installed (re-applies Appearance when it
+  //     loads).
   function fontReady(spec) {
     if (spec in fontOk) return fontOk[spec];
     fontOk[spec] = false;
@@ -45,6 +85,7 @@
   }
   const APPEAR = "m3-appearance";
   const appearance = () => { try { return JSON.parse(lsGet(APPEAR, "{}")) || {}; } catch (e) { return {}; } };
+  // Writes the Appearance choices as CSS variables on <html> (highlight, fonts); runs every 3 s.
   function applyAppearance() {
     const a = appearance(), st = document.documentElement.style;
     for (const [prop, val] of [["--m3-menubar-highlight", a.hilite], ["--m3-titlebar-font", a.font]]) {
@@ -219,6 +260,7 @@
   // ---- Note Pad --------------------------------------------------------------------------------------
   const NP_KEY = "m3-notepad", NP_PAGES = 8;
   let npData = null, npSaveT = 0;
+  // Reads Note Pad pages from Home Assistant user data (falls back to localStorage).
   async function npLoad() {
     if (npData) return npData;
     let v = null;
@@ -228,6 +270,7 @@
     if (v && Number.isInteger(v.page)) npData.page = Math.min(NP_PAGES - 1, Math.max(0, v.page));
     return npData;
   }
+  // Saves Note Pad pages to Home Assistant user data and localStorage.
   function npSave() {
     clearTimeout(npSaveT);
     npSaveT = setTimeout(() => {
@@ -283,6 +326,7 @@
     rows.forEach((row, y) => { for (let x = 0; x < row.length;) { let n = 1; while (x + n < row.length && row[x + n] === row[x]) n++; if (row[x] !== ".") r += `<rect x='${x}' y='${y}' width='${n}' height='1' fill='#${pal[+row[x]]}'/>`; x += n; } });
     return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'>${r}</svg>`)}")`;
   })();
+  // Note Pad window: 8 pages, folded-corner page turning, Mac scroll bar.
   function notePad(from) {
     F().window({
       key: "app:notepad", title: "Note Pad", w: 236, h: 303, minW: 160,
@@ -320,6 +364,7 @@
     [["ShiftLeft", "shift", null, 68], ..."zxcvbnm".split("").map((ch) => [`Key${ch.toUpperCase()}`, ch, ch.toUpperCase()]), ["Comma", ",", "<"], ["Period", ".", ">"], ["Slash", "/", "?"], ["ShiftRight", "shift", null, 74]],
     [["Space", "", null, 220]],
   ];
+  // Key Caps window: on-screen keyboard that lights up as keys are pressed.
   function keyCaps(from) {
     F().window({
       key: "app:keycaps", title: "Key Caps", w: 520, h: 262, minW: 520, noSize: true, os9: "menu-key-caps",
@@ -405,6 +450,7 @@
     ["terminal", "Terminal Text", "platinum-terminal-text.js"],
   ];
   const offList = () => lsGet("m3-extensions-off").split(",").filter(Boolean);
+  // Extensions Manager control panel: checkboxes write m3-extensions-off; Restart reloads.
   function extensionsManager(from) {
     const atLoad = offList().sort().join(",");
     F().window({

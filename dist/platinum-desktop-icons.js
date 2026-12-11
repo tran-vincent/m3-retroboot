@@ -11,6 +11,39 @@
 // Shown with the M3 RetroBoot theme (m3-titlebar: "1", or m3-desktop-icons: "1") on screens
 // at least 700px wide; the dashboard keeps a 112px right margin so cards don't cover them.
 // To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-desktop-icons.js?v=N.
+// Depends on: Theme switch m3-titlebar (or m3-desktop-icons). Uses the Finder and HD card.
+// Turn off for one browser: Control Panels > Extensions Manager > "Desktop Icons" (id "desktopicons").
+// Provides (window globals): window.__m3DesktopIcons, window.__m3DesktopIconsReset.
+// Uses (from other files): window.__m3Finder, window.__m3TrashCount.
+// Sends events: m3-finder-open, m3-show-card.
+// Listens for events: m3-trash-changed.
+// Saved settings (localStorage / Home Assistant user data): m3-desk-pos, m3-extensions-off.
+//
+// Code map (in file order):
+//   launch — Opens a Finder app by id (Browse the Internet, QuickTime, Sherlock 2, Newsstand).
+//   openHD — Shows the Home Assistant HD card, switching to its view if needed.
+//   findDeep — Searches open shadow roots for a selector.
+//   topBar — Measures where the menu bar ends (icons start below it).
+//   layout — Places icons in their default grid or saved positions.
+//   select — Selects/deselects an icon.
+//   setTrash — Shows the empty or full Trash icon.
+//   build — Creates the icon layer and its icons.
+//   unmount — Removes the icon layer.
+//   setAppArt — Uses an app's own drawn icon (e.g. Newsstand) once that app has loaded.
+//   sync — Adds or removes the icons as the theme / page / screen width changes.
+//
+// Debugging:
+//   • window.__m3DesktopIconsReset() puts icons back; positions are in localStorage
+//     m3-desk-pos.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3DesktopIcons) return;
   // Extensions Manager (Control Panels) can turn this off for this browser.
@@ -40,7 +73,9 @@
       balloon: "This is the Trash. Items you throw away go here. Choose Empty Trash from the Special menu to delete them." },
   ];
 
+  // Opens a Finder app by id (Browse the Internet, QuickTime, Sherlock 2, Newsstand).
   function launch(app) { const f = F(); if (f && f.launch) f.launch(app); }
+  // Shows the Home Assistant HD card, switching to its view if needed.
   function openHD() {
     const root = findDeep("hui-root");
     const cfg = root && root.lovelace && root.lovelace.config;
@@ -78,6 +113,7 @@
   const savePos = (p) => { try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ } };
   let pos = loadPos(), built = null, imgOk = null, sel = null;
 
+  // Searches open shadow roots for a selector.
   function findDeep(sel2, node = document, depth = 0) {
     if (depth > 9 || !node) return null;
     const direct = node.querySelector && node.querySelector(sel2);
@@ -105,6 +141,7 @@
     const mb = findDeep(".m3mb");
     return mb ? Math.round(mb.getBoundingClientRect().bottom) : 20;
   }
+  // Places icons in their default grid or saved positions.
   function layout() {
     if (!built) return;
     const vw = window.innerWidth, vh = window.innerHeight, top0 = topBar() + 8;
@@ -122,10 +159,12 @@
       el.style.top = `${Math.round(y)}px`;
     }
   }
+  // Selects/deselects an icon.
   function select(id) {
     sel = id;
     for (const [k, el] of Object.entries(built ? built.els : {})) el.classList.toggle("sel", k === id);
   }
+  // Shows the empty or full Trash icon.
   function setTrash() {
     if (!built || !imgOk) return;
     const it = ICONS.find((i) => i.id === "trash");
@@ -133,6 +172,7 @@
     built.els.trash.querySelector(".ic").style.backgroundImage = `url("${DIR}${full ? it.full : it.img}.png?v=1")`;
   }
 
+  // Creates the icon layer and its icons.
   function build(root) {
     const sr = root.shadowRoot;
     if (!sr.adoptedStyleSheets.includes(sheet)) sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sheet];
@@ -192,6 +232,7 @@
     setTrash();
     if (sel) select(sel);
   }
+  // Removes the icon layer.
   function unmount() {
     if (!built) return;
     built.layer.remove();
@@ -205,6 +246,7 @@
     ic.textContent = ""; ic.style.backgroundImage = art;
     return true;
   }
+  // Adds or removes the icons as the theme / page / screen width changes.
   async function sync() {
     if (built) for (const it of ICONS) if (it.app) { const ic = built.els[it.id].querySelector(".ic"); if (!ic.style.backgroundImage) setAppArt(it, ic); }
     if (!enabled()) { unmount(); return; }

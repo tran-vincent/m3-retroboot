@@ -11,6 +11,27 @@
  *   window.__pocketMedia  -> the shared player (current track, state())
  *   "pocket-media-changed" window event fires when playback changes.
  */
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-ipod-card.js?v=N.
+// Defines card types: custom:platinum-ipod-card.
+// Depends on: Home Assistant media_source (/media) and media players; made in another chat.
+// Saved settings (localStorage / Home Assistant user data): m3-radio-favs.
+//
+// Code map (in file order):
+//   silentWavUrl — A tiny silent audio clip used to unlock browser audio on first tap.
+//   PocketPlayer — Playback engine (this browser or a Home Assistant media player).
+//   PocketMediaCard — The click-wheel iPod card UI.
+//
+// Debugging:
+//   • Card type custom:platinum-ipod-card; its saved settings keep the old pocket-media names
+//     on purpose.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 
 const PMC_VERSION = "1.21.1-classic";
 const ROW_H = 31;          // px per menu row

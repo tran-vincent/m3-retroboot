@@ -10,6 +10,32 @@
 // come from the "M3 title bars" resource, like every M3 card.
 // Card options: title (default "Desktop Pictures"), icon (default mdi:image-multiple).
 // To undo: remove the card from the dashboard and delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-desktop-card.js?v=N.
+// Defines card types: custom:platinum-desktop-card.
+// Depends on: Wallpaper files in /config/www/wallpapers/ (see PICS/TILES/COLORS).
+// Provides (window globals): window.__m3Desktop.
+// Uses (from other files): window.__m3TitleBarsApply.
+// Saved settings (localStorage / Home Assistant user data): m3-desktop-changed.
+//
+// Code map (in file order):
+//   findDeep — Searches open shadow roots for a selector.
+//   clearLayer — Removes the wallpaper layer.
+//   apply — Paints the chosen picture/pattern/color behind the dashboard (cross-fade).
+//   setPicture — Saves and applies a new choice.
+//   inSet — Lists the pictures in the selected set (for automatic changing).
+//   rotateTick — Timer: moves to the next picture when it is due.
+//   RetroDesktopCard — The Desktop Pictures card (category buttons, thumbnails, options).
+//
+// Debugging:
+//   • window.__m3Desktop; localStorage keys m3-wp-* hold the choice and the change timer.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Desktop) return;
   window.__m3Desktop = true;
@@ -111,6 +137,7 @@
   `);
   let root = null, layer = null, shownSlug = "";
 
+  // Searches open shadow roots for a selector.
   function findDeep(sel, node = document, depth = 0) {
     if (depth > 9 || !node) return null;
     const direct = node.querySelector && node.querySelector(sel);
@@ -124,12 +151,14 @@
     return null;
   }
 
+  // Removes the wallpaper layer.
   function clearLayer() {
     if (layer) layer.remove();
     layer = null; shownSlug = "";
     if (root && root.shadowRoot) root.shadowRoot.adoptedStyleSheets = root.shadowRoot.adoptedStyleSheets.filter((s) => s !== sheet);
   }
 
+  // Paints the chosen picture/pattern/color behind the dashboard (cross-fade).
   function apply() {
     const slug = ls(K.pic);
     const pic = PICS.find((p) => p.slug === slug);
@@ -158,6 +187,7 @@
     }
   }
 
+  // Saves and applies a new choice.
   function setPicture(slug) {
     lsSet(K.pic, slug);
     lsSet(K.last, Date.now());
@@ -167,6 +197,7 @@
 
   // "Change picture": move on to the next picture in the chosen set when it's time.
   function inSet(set) { return set && set !== "all" ? PICS.filter((p) => p.set === set) : PICS; }
+  // Timer: moves to the next picture when it is due.
   function rotateTick() {
     const every = parseInt(ls(K.every, "0"), 10) || 0;
     if (!every) return;
@@ -275,6 +306,7 @@
     .opts .note { font: var(--m3-text-font, 12px ${SMALL}); line-height: 16px; color: #333355; }
   `;
 
+  // The Desktop Pictures card (category buttons, thumbnails, options).
   class RetroDesktopCard extends HTMLElement {
     setConfig(config) {
       this._config = { title: "Desktop Pictures", icon: "mdi:image-multiple", ...(config || {}) };

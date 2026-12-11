@@ -14,6 +14,44 @@
 // and the size box are decoration only. Tappable tiles, chips and buttons
 // inside window cards are drawn as Platinum bevel buttons.
 // To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-title-bars.js?v=N.
+// Depends on: Theme switches m3-titlebar and m3-window-cards.
+// Turn off for one browser: Control Panels > Extensions Manager > "Platinum Title Bars" (id "titlebars").
+// Provides (window globals): window.__m3TitleBars, window.__m3TitleBarsApply.
+// Uses (from other files): window.__m3HideCard.
+// Saved settings (localStorage / Home Assistant user data): m3-extensions-off, m3-heading-card,
+//     m3-shade:.
+//
+// Code map (in file order):
+//   windowInfo — Picks a card's window title and icon.
+//   closeCard — Close box: hides the card (via the menu bar's hide list).
+//   addClose — Adds the close-box hit area.
+//   chrome — Builds a card's Platinum frame, title bar, scroll bars and size box.
+//   gridCell — Finds a card's grid cell.
+//   holdsHeading — Checks whether a cell holds an M3 heading card.
+//   fitCell — Sizes a cell around the window chrome.
+//   setWindowShade — Collapses or expands a card (window shade).
+//   toggleShade — Collapse box / title double-click handler.
+//   foldGroup — Folds the cards below a heading.
+//   headingShade — Heading collapse handler.
+//   applyFold — Re-applies folded headings after a redraw.
+//   apply — Dresses one M3 card.
+//   rescan — Re-dresses every card.
+//   patch — Wraps M3 card classes so new cards get dressed.
+//   adoptExisting — Dresses cards already on the page at load.
+//   discover — Finds M3 card classes as they are defined.
+//
+// Debugging:
+//   • Collapsed cards are remembered as localStorage m3-shade:* keys;
+//     window.__m3TitleBarsApply(card) re-dresses a card.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3TitleBars) return;
   // Extensions Manager (Control Panels) can turn this off for this browser.
@@ -300,6 +338,7 @@
     probe.src = OS9_DIR + "24.png?v=1"; // ?v= so a 404 cached before the files existed is skipped
   })();
 
+  // Picks a card's window title and icon.
   function windowInfo(el) {
     const c = el._config || el.config || {};
     const hass = el.hass || el._hass;
@@ -321,6 +360,7 @@
     const cell = gridCell(el);
     if (cell) cell.style.setProperty("display", "none");
   }
+  // Adds the close-box hit area.
   function addClose(box) {
     if (box.querySelector(":scope > .m3w-close")) return;
     const c = document.createElement("div");
@@ -329,6 +369,7 @@
     box.appendChild(c);
   }
 
+  // Builds a card's Platinum frame, title bar, scroll bars and size box.
   function chrome(card) {
     let box = card.querySelector(":scope > .m3w");
     if (box) { addClose(box); return box; }
@@ -382,6 +423,7 @@
     return false;
   }
 
+  // Sizes a cell around the window chrome.
   function fitCell(el, shaded) {
     const cell = gridCell(el);
     if (!cell) return;
@@ -389,11 +431,13 @@
     else { cell.style.removeProperty("height"); cell.style.removeProperty("grid-row"); }
   }
 
+  // Collapses or expands a card (window shade).
   function setWindowShade(el, card, shaded) {
     card.classList.toggle("m3-shaded", shaded);
     fitCell(el, shaded);
   }
 
+  // Collapse box / title double-click handler.
   function toggleShade(box) {
     const card = box.parentNode;
     const el = card.getRootNode().host;
@@ -405,6 +449,7 @@
 
   // Heading cards fold the cards after them, up to the next heading.
   const folded = new Set();
+  // Folds the cards below a heading.
   function foldGroup(el, on) {
     const cell = gridCell(el);
     if (!cell) return;
@@ -413,6 +458,7 @@
       else n.style.removeProperty("display");
     }
   }
+  // Heading collapse handler.
   function headingShade(el, row, on) {
     const key = viewKey() + "|heading|" + ((el._config && el._config.title) || "");
     el.__m3ShadeKey = key;
@@ -449,6 +495,7 @@
     }
     applyFold(el);
   }
+  // Re-applies folded headings after a redraw.
   function applyFold(el) {
     const f = isShaded(el.__m3ShadeKey);
     const row = el.shadowRoot && el.shadowRoot.querySelector(".row");
@@ -457,6 +504,7 @@
     else if (folded.has(el)) { foldGroup(el, false); folded.delete(el); }
   }
 
+  // Dresses one M3 card.
   function apply(el) {
     const root = el.shadowRoot;
     if (!root) return;
@@ -496,6 +544,7 @@
     }
   }
 
+  // Re-dresses every card.
   function rescan() {
     for (const el of live) {
       if (!el.isConnected) { live.delete(el); continue; }
@@ -504,6 +553,7 @@
   }
 
   const patched = new Set();
+  // Wraps M3 card classes so new cards get dressed.
   function patch(tag) {
     if (patched.has(tag)) return;
     patched.add(tag);
@@ -534,6 +584,7 @@
     }
   }
 
+  // Finds M3 card classes as they are defined.
   function discover() {
     patch(HEADING);
     EXTRA.forEach(patch);

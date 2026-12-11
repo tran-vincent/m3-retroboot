@@ -12,6 +12,30 @@
 // Optional card options (entity IDs): temperature, storage, storage_used,
 //   memory, memory_used, network_in, network_out, processor, uptime.
 // To undo: remove the card from the dashboard and delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-about-card.js?v=N.
+// Defines card types: custom:platinum-about-card.
+// Depends on: Home Assistant admin user (System health); System Monitor sensors (see card
+//     options).
+// Provides (window globals): window.__m3About.
+// Listens for events: m3-about-open.
+// Saved settings (localStorage / Home Assistant user data): m3-about-changed.
+//
+// Code map (in file order):
+//   loadDetails — Fetches System health + frontend version once per page (cached) for the info
+//     panel.
+//   RetroAboutCard — The custom card: renders the About window and updates the bars from hass
+//     states.
+//
+// Debugging:
+//   • window.__m3About.open() shows the window; check sensor entity IDs if a bar reads 0.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (customElements.get("platinum-about-card")) return;
 
@@ -259,6 +283,7 @@
 
   // System details, fetched once per page load (admin users).
   let detailsPromise = null;
+  // Fetches System health + frontend version once per page (cached) for the info panel.
   function loadDetails(hass) {
     if (detailsPromise) return detailsPromise;
     const health = new Promise((resolve) => {
@@ -308,6 +333,7 @@
   };
   const rate = (kbs) => (kbs >= 1000 ? `${fmt(kbs / 1000)} MB/s` : `${fmt(kbs)} kB/s`);
 
+  // The custom card: renders the About window and updates the bars from hass states.
   class RetroAboutCard extends HTMLElement {
     setConfig(config) {
       this._config = { ...DEFAULTS, ...(config || {}) };

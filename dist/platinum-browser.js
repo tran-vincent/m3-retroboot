@@ -10,6 +10,30 @@
 // another page open in a new browser tab instead.
 // Saved per browser: m3-ie-favs (your favorites), m3-ie-history (last 40 pages), m3-ie-panel.
 // To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-browser.js?v=N.
+// Depends on: platinum-finder.js (+ platinum-apps.js for button styles).
+// Provides (window globals): window.__m3Browser.
+// Uses (from other files): window.__m3Finder.
+// Listens for events: m3-finder-ready.
+//
+// Code map (in file order):
+//   homeHtml — Builds the built-in Live Home Page (same-origin srcdoc; every dynamic value is
+//     escaped).
+//   browser — The Internet Explorer window: toolbar, address bar, favorites, Explorer bar,
+//     status bar.
+//   setup — Registers the app with the Finder.
+//
+// Debugging:
+//   • window.__m3Browser.open(url). Sites in BLOCKED open in a new tab because they refuse to
+//     be framed.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Browser) return;
   window.__m3Browser = true;
@@ -141,6 +165,7 @@
     </div></body></html>`;
   }
 
+  // The Internet Explorer window: toolbar, address bar, favorites, Explorer bar, status bar.
   function browser(from) {
     const vw = window.innerWidth, vh = window.innerHeight;
     F().window({
@@ -341,6 +366,7 @@
     }, from);
   }
 
+  // Registers the app with the Finder.
   function setup() {
     const f = F();
     f.addStyle(STYLE);

@@ -12,6 +12,27 @@ Safety:
   hop (at most 5). Your local network is never reached.
 - 15-second timeout, 3 MB per feed, at most 30 new fetches per minute per user.
 - Feeds are cached in memory for 5 minutes, 20 MB in total. Nothing is stored on disk.
+
+Developer notes
+How it loads: a custom integration in /config/custom_components/m3_newsstand, added once under
+Settings > Devices & services ("M3 Newsstand", config_flow.py). Changes to this file need a
+Home Assistant restart.
+
+Code map:
+  async_setup_entry / async_unload_entry - register / remove the FeedView HTTP endpoint.
+  FeedError         - an error with a user-facing message and an HTTP status.
+  _is_public        - True only for public internet addresses (not LAN, loopback, link-local...).
+  PublicResolver    - DNS resolver that refuses any non-public address, so the connection can
+                      only go where the check said it could (blocks DNS rebinding).
+  _check_url        - rejects non-http(s) URLs and local host names before any lookup.
+  FeedView.get      - the /api/m3_newsstand/feed endpoint: auth, rate limit, cache, then _fetch.
+  FeedView._fetch   - downloads the feed (manual redirects, size and time limits).
+  _cache_* / _rate_ok - the in-memory cache (OrderedDict, 20 MB) and per-user rate limit.
+
+Debugging:
+  Settings > System > Logs (search "m3_newsstand"). In the browser console on the dashboard:
+  document.querySelector("home-assistant").hass.callApi("GET",
+    "m3_newsstand/feed?url=" + encodeURIComponent("https://www.home-assistant.io/atom.xml"))
 """
 from __future__ import annotations
 

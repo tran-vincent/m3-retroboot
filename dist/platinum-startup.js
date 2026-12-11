@@ -13,6 +13,29 @@
 // screenshots, /config/www/os9-icons/boot-happy.png and boot-extensions.png (not shipped in
 // the repo); without them those two parts are left out.
 // Needs the M3 RetroBoot theme (m3-titlebar: "1"). To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-startup.js?v=N.
+// Depends on: Theme switch m3-titlebar; the mac-os-9 dashboard (DASHBOARDS). Images in
+//     /config/www/os9-icons/ optional.
+// Turn off for one browser: Control Panels > Extensions Manager > "Startup Screen" (id "startup").
+// Provides (window globals): window.__m3Startup, window.__m3StartupPlay.
+// Saved settings (localStorage / Home Assistant user data): m3-extensions-off.
+//
+// Code map (in file order):
+//   bar — Draws the progress bar.
+//   boxArt — Draws the gray startup box pixel for pixel.
+//   fitTitle — Positions the "HA OS 9" title.
+//   play — Runs the three startup stages.
+//
+// Debugging:
+//   • window.__m3StartupPlay() replays the startup for testing.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Startup) return;
   // Extensions Manager (Control Panels) can turn this off for this browser.
@@ -91,6 +114,7 @@
   // (where the original logo text sat). Sized from the font's own metrics once it has loaded.
   const TITLE = "HA OS 9", WELCOME = "Welcome to HA OS 9", STARTING = "Starting Up…", FONT = "'EB Garamond', Garamond, 'Times New Roman', Times, serif";
   let titleFit = null;
+  // Positions the "HA OS 9" title.
   async function fitTitle() {
     if (titleFit) return titleFit;
     if (!document.querySelector("link[data-m3boot-font]")) {
@@ -111,6 +135,7 @@
   }
 
   let playing = null;
+  // Runs the three startup stages.
   async function play() {
     if (playing) return;
     playing = () => {};

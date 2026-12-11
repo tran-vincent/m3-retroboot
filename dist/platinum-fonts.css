@@ -1,3 +1,18 @@
+/* ── DEVELOPER NOTES ──────────────────────────────────────────────────────────────────────────
+   platinum-fonts.css: the font loader for M3 RetroBoot (a CSS dashboard resource at
+   /local/m3-retroboot/platinum-fonts.css?v=N). It only declares fonts; nothing changes until a
+   theme or another resource asks for a family by name.
+   • Google Fonts (top @import): retro display fonts for the other M3 themes.
+   • RetroBoot System / RetroBoot Small: the default menu/title and small-text fonts.
+   • Pixel fonts (optional, private, NOT in the repo): Charcoal, Geneva, Chicago, Monaco and
+     New York made from the user's own Mac OS 9 font suitcases. Each family name includes its
+     size ("Geneva Pixel 10") and must be used at exactly that px size to stay sharp.
+     platinum-accessories.js checks which are installed and sets CSS variables on <html>
+     (--m3-large-font, --m3-text-font, --m3-label-font, --m3-views-font, …) that the other files use.
+   • Missing font files are harmless: the browser falls back to the next font in each stack.
+   Debugging: DevTools > Network (filter "fonts") shows 404s for missing files; in the console,
+   [...document.fonts].map(f => f.family + " " + f.status) lists what loaded.
+   ─────────────────────────────────────────────────────────────────────────────────────────── */
 /* M3 Retro fonts: loaded for the M3 Seventies, Synthwave, Diner, Famicom, Platinum, Digital Rain (v1 + v2) and Vogons themes */
 @import url("https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Exo+2:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=Merriweather+Sans:ital,wght@0,300;0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Orbitron:wght@500;700&family=Pacifico&family=Press+Start+2P&family=Share+Tech+Mono&family=Shrikhand&family=Pixelify+Sans:wght@400;500;600&family=VT323&display=swap");
 

@@ -7,6 +7,44 @@
 // (custom_components/m3_newsstand), because browsers block dashboards from reading them.
 // Needs platinum-finder.js and platinum-apps.js. Pixel art copied from Newsstand screenshots.
 // To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-newsstand.js?v=N.
+// Depends on: platinum-finder.js, platinum-apps.js, and the m3_newsstand custom integration
+//     (feed fetcher).
+// Provides (window globals): window.__m3Newsstand.
+// Uses (from other files): window.__m3AppsApi, window.__m3Finder.
+// Listens for events: m3-finder-ready.
+// Saved settings (localStorage / Home Assistant user data): m3-news-location, m3-newsstand.
+//
+// Code map (in file order):
+//   loadFeeds — Reads your RSS feed list from Home Assistant user data.
+//   saveFeeds — Saves your RSS feed list.
+//   fetchFeed — Fetches a feed through the m3_newsstand integration.
+//   parseFeed — Parses RSS/Atom into plain-text items (never HTML).
+//   coverage — Formats Google News coverage lines as "headline — source".
+//   plainText — Strips markup from feed text.
+//   itemRow — One story row.
+//   folderRow — One folder row.
+//   showItems — Fills the right pane with stories or folders.
+//   openFeed — Opens a feed's stories in their own window.
+//   openArticle — Opens one story (Open Full Story = http(s) links only).
+//   newsstand — The main Newsstand window (header, Location, topics).
+//   addFeed — Add Feed…: asks for an address and checks it is a feed.
+//   removeFeed — Removes the selected feed.
+//   setup — Registers the app with the Finder.
+//
+// Debugging:
+//   • Feeds come from /api/m3_newsstand/feed; a 401/404 means the integration isn't installed
+//     or loaded.
+//   • Your feed list is frontend user data key m3-newsstand; Location is localStorage
+//     m3-news-location.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Newsstand) return;
   window.__m3Newsstand = true;
@@ -444,6 +482,7 @@
     { name: "Wired", url: "https://www.wired.com/feed/rss" },
   ];
   let feeds = null;
+  // Reads your RSS feed list from Home Assistant user data.
   async function loadFeeds() {
     if (feeds) return feeds;
     let v = null;
@@ -452,6 +491,7 @@
     feeds = (v && Array.isArray(v.feeds)) ? v.feeds : DEFAULT_FEEDS.slice();
     return feeds;
   }
+  // Saves your RSS feed list.
   function saveFeeds() {
     const value = { feeds };
     lsSet(KEY, JSON.stringify(value));
@@ -471,6 +511,7 @@
     return parseFeed(r.text, r.url || url);
   }
   const txt = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent.trim() : ""; };
+  // Parses RSS/Atom into plain-text items (never HTML).
   function parseFeed(xml, base) {
     const doc = new DOMParser().parseFromString(xml, "text/xml");
     if (doc.querySelector("parsererror")) throw new Error("This address isn't an RSS or Atom feed.");
@@ -553,6 +594,7 @@
   const when = (s) => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
   const pane = (cls) => `<div class="main ${cls}"><div class="pane"></div><div class="vbar"></div></div>`;
 
+  // One story row.
   function itemRow(it, onOpen, isSel, select) {
     const r = document.createElement("div"); r.className = "it" + (isSel ? " sel" : "");
     r.append(artBox("doc"));
@@ -562,6 +604,7 @@
     r.addEventListener("dblclick", (e) => { e.stopPropagation(); onOpen(); });
     return r;
   }
+  // One folder row.
   function folderRow(name, onOpen, isSel, select) {
     const r = document.createElement("div"); r.className = "it fo" + (isSel ? " sel" : "");
     r.append(artBox("folder"));
@@ -600,6 +643,7 @@
     }, from);
   }
   let artN = 0;
+  // Opens one story (Open Full Story = http(s) links only).
   function openArticle(it, from) {
     F().window({
       key: `ns:art:${++artN}`, title: it.title.length > 60 ? it.title.slice(0, 58) + "…" : it.title, w: 450, h: 380, minW: 280, os9: art("doc"),
@@ -628,6 +672,7 @@
     }, from);
   }
 
+  // The main Newsstand window (header, Location, topics).
   function newsstand(from) {
     F().window({
       key: "app:newsstand", title: "Newsstand", w: 720, h: 470, minW: 520, os9: art("app"),
@@ -700,6 +745,7 @@
       } }],
     });
   }
+  // Removes the selected feed.
   function removeFeed(f, done) {
     const A = window.__m3AppsApi;
     const go = () => { feeds = feeds.filter((x) => x !== f); saveFeeds(); done(); };

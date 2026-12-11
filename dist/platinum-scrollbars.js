@@ -6,6 +6,26 @@
 // Works with platinum-finder.js, platinum-apps.js and platinum-hd-card.js, which call
 // window.__m3Scrollbars.attach(root) when they build a window.
 // To undo: delete this resource (or turn off "Scroll Bars" in Extensions Manager).
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-scrollbars.js?v=N.
+// Depends on: Called by platinum-finder.js, platinum-apps.js and platinum-hd-card.js.
+// Turn off for one browser: Control Panels > Extensions Manager > "Scroll Bars" (id "scrollbars").
+// Provides (window globals): window.__m3Scrollbars.
+// Sends events: m3-scrollbars-ready.
+// Saved settings (localStorage / Home Assistant user data): m3-extensions-off.
+//
+// Code map (in file order):
+//   attachOne — Turns one .vbar into a working Mac scroll bar for its scrolling sibling.
+//
+// Debugging:
+//   • window.__m3Scrollbars.attach(root) wires up every .main > .pane + .vbar inside root.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Scrollbars) return;
   try { if ((localStorage.getItem("m3-extensions-off") || "").split(",").includes("scrollbars")) return; } catch (e) { /* ignore */ }
@@ -91,6 +111,7 @@
   const done = new WeakSet();
   const MIN_THUMB = 16, ARROWS = 30, STEP = 16;
 
+  // Turns one .vbar into a working Mac scroll bar for its scrolling sibling.
   function attachOne(vbar) {
     if (done.has(vbar)) return;
     const sc = vbar.previousElementSibling;

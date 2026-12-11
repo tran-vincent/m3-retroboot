@@ -7,6 +7,35 @@
 // time; anything that arrives elsewhere waits until you come back. "Seen" is per browser.
 // Needs platinum-finder.js and platinum-apps.js. Original artwork, code and beep.
 // To undo: delete this resource (or turn off "Notification Alerts" in Extensions Manager).
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-alerts.js?v=N.
+// Depends on: platinum-finder.js and platinum-apps.js (alert window + beep); the M3 RetroBoot
+//     menu bar must be on screen.
+// Turn off for one browser: Control Panels > Extensions Manager > "Notification Alerts" (id "alerts").
+// Provides (window globals): window.__m3Alerts, window.__m3AlertsApi.
+// Uses (from other files): window.__m3AppsApi, window.__m3Finder.
+// Saved settings (localStorage / Home Assistant user data): m3-alert, m3-alerts-seen,
+//     m3-extensions-off.
+//
+// Code map (in file order):
+//   findDeep — Searches open shadow roots for a selector (the menu bar lives inside Home
+//     Assistant's shadow DOM).
+//   show — Opens one alert window for a queued notification or update.
+//   pump — Shows the next queued alert when none is open.
+//   subscribe — Subscribes to persistent notifications over Home Assistant's websocket.
+//   scanUpdates — Queues an alert for each update.* entity that is on with a version not seen
+//     before.
+//
+// Debugging:
+//   • window.__m3AlertsApi exists once running; clear localStorage m3-alerts-seen to see old
+//     notifications again.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Alerts) return;
   window.__m3Alerts = true;
@@ -28,6 +57,7 @@
   const queued = new Set();
   const enqueue = (item) => { if (seen.has(item.id) || queued.has(item.id)) return; queued.add(item.id); queue.push(item); };
 
+  // Searches open shadow roots for a selector (the menu bar lives inside Home Assistant's shadow DOM).
   function findDeep(sel, node = document, depth = 0) {
     if (depth > 9 || !node) return null;
     const d = node.querySelector && node.querySelector(sel); if (d) return d;
@@ -44,6 +74,7 @@
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/[*_`#>]+/g, "").replace(/\s+\n/g, "\n").trim().slice(0, 320);
 
+  // Opens one alert window for a queued notification or update.
   function show(item) {
     const api = A();
     seen.add(item.id); queued.delete(item.id); saveSeen();
@@ -65,6 +96,7 @@
       },
     });
   }
+  // Shows the next queued alert when none is open.
   function pump() {
     if (!queue.length || !ready() || F().isOpen(KEY)) return;
     show(queue.shift());
@@ -72,6 +104,7 @@
 
   // ---- Persistent notifications ----------------------------------------------------------------------
   let subscribed = null;
+  // Subscribes to persistent notifications over Home Assistant's websocket.
   function subscribe() {
     const h = H();
     if (!h || !h.connection || subscribed === h.connection) return;
@@ -106,6 +139,7 @@
 
   // ---- Updates --------------------------------------------------------------------------------------
   let updatesPrimed = false;
+  // Queues an alert for each update.* entity that is on with a version not seen before.
   function scanUpdates() {
     const h = H(); if (!h) return;
     for (const [id, s] of Object.entries(h.states)) {

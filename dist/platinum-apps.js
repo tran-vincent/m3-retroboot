@@ -7,6 +7,57 @@
 // (frontend user data keys m3-simpletext and m3-alarm), so they follow you to every
 // device. Deleted documents go to the Trash until Special > Empty Trash.
 // Original artwork and code; no Apple logos. To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-apps.js?v=N.
+// Depends on: platinum-finder.js (window, register, launch). Documents/alarm use Home Assistant
+//     frontend user data.
+// Provides (window globals): window.__m3Apps, window.__m3AppsApi, window.__m3TrashCount.
+// Uses (from other files): window.__m3Finder.
+// Sends events: m3-trash-changed.
+// Listens for events: m3-finder-ready.
+// Saved settings (localStorage / Home Assistant user data): m3-alarm, m3-qt-player,
+//     m3-recent-docs, m3-scrapbook-item, m3-simpletext.
+//
+// Code map (in file order):
+//   loadData — Reads a frontend user-data key from Home Assistant (per user, on the server).
+//   saveData — Writes a frontend user-data key to Home Assistant.
+//   beep — Plays a short classic alert beep (Web Audio).
+//   alertBox — Opens a Mac OS 9 alert window (caution/note icon, message, buttons); returns a
+//     promise.
+//   calculator — Calculator window (keyboard works while it is the front window).
+//   alarmClock — Alarm Clock window and the alarm checker.
+//   puzzle — 15-tile sliding Puzzle window.
+//   newDoc — Creates a new untitled SimpleText document.
+//   noteRecentDoc — Adds a document to Recent Documents (localStorage m3-recent-docs).
+//   openDoc — Opens a SimpleText document window (saves as you type).
+//   trashDoc — Moves a document to the Trash.
+//   putAway — Moves a document from the Trash back to Documents.
+//   documentsFolder — Documents folder window (icon view of SimpleText documents).
+//   trashFolder — Trash folder window.
+//   emptyTrash — Special > Empty Trash: asks, then deletes trashed documents for good.
+//   scrapItems — Builds the Scrapbook item list (album art, documents, desktop pictures).
+//   scrapbook — Scrapbook window.
+//   health — Fetches System health for System Profiler.
+//   profiler — Home Assistant System Profiler window.
+//   listInto — Fills a list-view element with rows (used by Network Browser and Sherlock).
+//   openUrl — Opens a device/config link (http(s) only) — Home Assistant pages in place, others
+//     in a new tab.
+//   networkBrowser — Network Browser window.
+//   sherlock — Sherlock 2 window (find entities/rooms, search the web).
+//   quicktime — QuickTime Player window (now-playing remote for a media player).
+//   loadReady — Waits for Home Assistant user data before opening document windows.
+//   setup — Registers every app with the Finder once it is ready.
+//
+// Debugging:
+//   • window.__m3Apps / window.__m3AppsApi; SimpleText docs are in frontend user data key
+//     m3-simpletext.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Apps) return;
   window.__m3Apps = true;
@@ -26,11 +77,13 @@
     try { const v = JSON.parse(localStorage.getItem(key)); if (v != null) return v; } catch (e) { /* ignore */ }
     return def;
   }
+  // Writes a frontend user-data key to Home Assistant.
   function saveData(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
     try { H().callWS({ type: "frontend/set_user_data", key, value }).catch(() => {}); } catch (e) { /* ignore */ }
   }
 
+  // Plays a short classic alert beep (Web Audio).
   function beep(n = 1) {
     try {
       const ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -148,6 +201,7 @@
   const CAUTION = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M16 2 L31 29 H1 Z' fill='#ffd400' stroke='#000' stroke-width='1.5' stroke-linejoin='round'/><rect x='14.3' y='10' width='3.4' height='11' fill='#000'/><rect x='14.3' y='23' width='3.4' height='3.4' fill='#000'/></svg>`;
   const NOTE = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M4 3 H22 L28 9 V29 H4 Z' fill='#ccccff' stroke='#000'/><path d='M22 3 V9 H28' fill='#fff' stroke='#000'/><rect x='14' y='11' width='4' height='10' fill='#000'/><rect x='14' y='23' width='4' height='4' fill='#000'/></svg>`;
   let alertN = 0;
+  // Opens a Mac OS 9 alert window (caution/note icon, message, buttons); returns a promise.
   function alertBox({ title, text, ic = CAUTION, buttons = [{ label: "OK", def: true }], field }) {
     const key = `alert:${++alertN}`;
     F().window({
@@ -230,6 +284,7 @@
       if (window.__m3Finder) alertBox({ title: "Alarm Clock", text: `It's ${n.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Your alarm went off.`, ic: NOTE });
     }
   }, 5000);
+  // Alarm Clock window and the alarm checker.
   function alarmClock(from) {
     F().window({
       key: "app:alarm", title: "Alarm Clock", w: 250, h: 64, minW: 230, noSize: true,
@@ -318,6 +373,7 @@
     title: d.name, os9: DOC_ART, icon: "mdi:file-document-outline",
     rows: () => [["Kind:", "SimpleText document"], ["Size:", `${(d.text || "").length} characters`], ["Where:", d.trash ? "Trash" : "Home Assistant HD: Documents"], ["Modified:", new Date(d.mod).toLocaleString()]],
   });
+  // Creates a new untitled SimpleText document.
   function newDoc(from) {
     const used = new Set(docs.map((d) => d.name));
     let name = "untitled", n = 2;
@@ -328,12 +384,14 @@
   // Recent Documents (Apple menu): the last 10 SimpleText documents opened, per browser.
   const RECENT_DOCS = "m3-recent-docs";
   const recentIds = () => { try { return JSON.parse(localStorage.getItem(RECENT_DOCS)) || []; } catch (e) { return []; } };
+  // Adds a document to Recent Documents (localStorage m3-recent-docs).
   function noteRecentDoc(d) {
     const ids = [d.id, ...recentIds().filter((x) => x !== d.id)].slice(0, 10);
     try { localStorage.setItem(RECENT_DOCS, JSON.stringify(ids)); } catch (e) { /* ignore */ }
   }
   const recentDocs = () => recentIds().map((id) => docs.find((x) => x.id === id && !x.trash)).filter(Boolean)
     .map((d) => ({ name: d.name, open: () => openDoc(d) }));
+  // Opens a SimpleText document window (saves as you type).
   function openDoc(d, from) {
     if (d.trash) { alertBox({ title: "Items in the Trash can't be opened.", text: "Put it away first (double-click it in the Trash)." }); return; }
     noteRecentDoc(d);
@@ -360,8 +418,11 @@
       },
     }, from);
   }
+  // Moves a document to the Trash.
   function trashDoc(d) { d.trash = true; d.mod = Date.now(); F().close(`doc:${d.id}`); saveDocs(true); trashEvent(); }
+  // Moves a document from the Trash back to Documents.
   function putAway(d) { d.trash = false; saveDocs(true); trashEvent(); }
+  // Documents folder window (icon view of SimpleText documents).
   function documentsFolder(from) {
     F().iconWindow({
       key: "documents", title: "Documents", os9: 24,
@@ -369,6 +430,7 @@
       note: () => (docsLoaded && !docs.some((d) => !d.trash) ? " — open SimpleText to write one" : ""),
     }, from);
   }
+  // Trash folder window.
   function trashFolder(from) {
     F().iconWindow({
       key: "trash", title: "Trash", os9: 7,
@@ -376,6 +438,7 @@
       note: () => (trashed().length ? " — double-click an item to put it away" : ""),
     }, from);
   }
+  // Special > Empty Trash: asks, then deletes trashed documents for good.
   function emptyTrash() {
     const n = trashed().length;
     alertBox({
@@ -394,6 +457,7 @@
     ["ensemble-strawberry-baby", "Strawberry Baby"], ["ensemble-strawberry-parabola", "Strawberry Parabola"], ["ensemble-tangerine-fusion", "Tangerine Fusion"],
     ["ensemble-tangerine-melt", "Tangerine Melt"], ["photo-bottles", "Bottles"], ["photo-golden-poppy", "Golden Poppy"], ["photo-mac-os-background", "Mac OS Background"], ["photo-shutters", "Shutters"],
   ];
+  // Builds the Scrapbook item list (album art, documents, desktop pictures).
   function scrapItems() {
     const h = H(), out = [];
     for (const [k, st] of Object.entries(h.states)) {
@@ -404,6 +468,7 @@
     for (const [slug, name] of PICS) out.push({ src: `/local/wallpapers/${slug}.jpg`, name, type: "PICT" });
     return out;
   }
+  // Scrapbook window.
   function scrapbook(from) {
     F().window({
       key: "app:scrapbook", title: "Scrapbook", w: 420, h: 360,
@@ -450,6 +515,7 @@
 
   // ---- System Profiler ------------------------------------------------------------------------------
   let healthP = null;
+  // Fetches System health for System Profiler.
   function health() {
     if (healthP) return healthP;
     healthP = new Promise((resolve) => {
@@ -470,6 +536,7 @@
   const disc = (d) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'>${d}</svg>`)}")`;
   const DISC_D = disc("<path d='M0 2h9v1H0zM1 3h7v1H1zM2 4h5v1H2zM3 5h3v1H3zM4 6h1v1H4z'/>");
   const DISC_R = disc("<path d='M2 0h1v9H2zM3 1h1v7H3zM4 2h1v5H4zM5 3h1v3H5zM6 4h1v1H6z'/>");
+  // Home Assistant System Profiler window.
   function profiler(from) {
     F().window({
       key: "app:profiler", title: "System Profiler", w: 480, h: 440,
@@ -522,6 +589,7 @@
 
   // ---- List helper (Network Browser, Sherlock) -------------------------------------------------------
   const COLS = "minmax(150px,1.6fr) minmax(90px,1fr)";
+  // Fills a list-view element with rows (used by Network Browser and Sherlock).
   function listInto(pane, groups, st) {
     // groups: [{ name, rows: [{ id, name, sub, icon, color, open(), select() }] }]; st: { closed:Set, sel, isDbl, redraw }
     pane.textContent = "";
@@ -558,6 +626,7 @@
     // Only ordinary web links: a device could otherwise supply a javascript: link.
     else if (/^https?:\/\//i.test(u)) window.open(u, "_blank", "noopener");
   }
+  // Network Browser window.
   function networkBrowser(from) {
     F().window({
       key: "app:network", title: "Network Browser", os9: 81, w: 470, h: 360,
@@ -601,6 +670,7 @@
     ["Home Assistant Community", (q) => `https://community.home-assistant.io/search?q=${encodeURIComponent(q)}`],
     ["Wikipedia", (q) => `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(q)}`],
   ];
+  // Sherlock 2 window (find entities/rooms, search the web).
   function sherlock(from) {
     F().window({
       key: "app:sherlock", title: "Sherlock 2", os9: 12, w: 480, h: 380,
@@ -780,6 +850,7 @@
     const go = () => { if (H()) fn(); else setTimeout(go, 500); };
     if (window.__m3Finder) go(); else window.addEventListener("m3-finder-ready", go, { once: true });
   }
+  // Registers every app with the Finder once it is ready.
   function setup() {
     const f = F();
     f.addStyle(STYLE);

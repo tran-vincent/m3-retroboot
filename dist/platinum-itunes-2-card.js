@@ -9,6 +9,38 @@
 // window (no Platinum frame): rounded corners, gumdrop window buttons and a centered
 // title; the green button switches to a compact player. Card options: title (default "Radio").
 // To undo: remove the card from the dashboard and delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-itunes-2-card.js?v=N.
+// Defines card types: custom:platinum-itunes-2-card.
+// Depends on: Nothing required. Chooser (accessories) can send playback to a speaker.
+// Provides (window globals): window.__m3Radio, window.__m3RadioLoaded.
+// Uses (from other files): window.__m3Finder, window.__m3HideCard.
+// Saved settings (localStorage / Home Assistant user data): m3-itunes-speaker,
+//     m3-radio-changed, m3-radio-eq, m3-radio-favs, m3-radio-last, m3-radio-mini,
+//     m3-radio-muted, m3-radio-tab, m3-radio-viz, m3-radio-volume.
+//
+// Code map (in file order):
+//   toggleFav — Stars/unstars a station (localStorage m3-radio-favs).
+//   setState — Updates the shared player state and tells every iTunes card.
+//   play — Plays a station in this browser, or on the Chooser's speaker
+//     (media_player.play_media).
+//   stop — Stops playback.
+//   search — Searches the free Radio Browser directory.
+//   metal — Draws the brushed-metal background texture.
+//   sigStep — Advances the simulated audio signal for the visualizers.
+//   sigWave — Reads the simulated waveform for the visualizers.
+//   RetroRadioCard — The iTunes window card.
+//
+// Debugging:
+//   • window.__m3Radio is the shared player; station lists are GROUPS. Keys m3-radio-* in
+//     localStorage.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3RadioLoaded) return;
   window.__m3RadioLoaded = true;
@@ -59,6 +91,7 @@
   const favs = () => { try { return JSON.parse(lsGet("m3-radio-favs", "[]")) || []; } catch (e) { return []; } };
   const saveFavs = (list) => lsSet("m3-radio-favs", JSON.stringify(list));
   const isFav = (id) => favs().some((s) => s.id === id);
+  // Stars/unstars a station (localStorage m3-radio-favs).
   function toggleFav(st) {
     const list = favs();
     const i = list.findIndex((s) => s.id === st.id);
@@ -74,6 +107,7 @@
   P.audio.muted = lsGet("m3-radio-muted", "0") === "1";
   const emit = () => window.dispatchEvent(new Event(CHANGED));
   let tryIndex = 0;
+  // Updates the shared player state and tells every iTunes card.
   function setState(s) { P.state = s; if (s === "playing") P.started = P.started || Date.now(); emit(); }
   P.audio.addEventListener("playing", () => setState("playing"));
   P.audio.addEventListener("waiting", () => { if (P.state === "playing") setState("buffering"); });
@@ -85,6 +119,7 @@
   });
   // The Chooser (platinum-accessories.js) can send iTunes to a speaker instead of this browser.
   const hassNow = () => (window.__m3Finder && window.__m3Finder.hass && window.__m3Finder.hass()) || (document.querySelector("home-assistant") || {}).hass;
+  // Plays a station in this browser, or on the Chooser's speaker (media_player.play_media).
   function play(st) {
     P.station = st; tryIndex = 0; P.started = 0;
     lsSet("m3-radio-last", JSON.stringify(st));
@@ -110,6 +145,7 @@
       } catch (e) { /* ignore */ }
     }
   }
+  // Stops playback.
   function stop() {
     if (P.remote) { const h = hassNow(); if (h) h.callService("media_player", "media_stop", { entity_id: P.remote }).catch(() => {}); P.remote = null; }
     P.audio.pause(); P.audio.removeAttribute("src"); P.audio.load();
@@ -136,6 +172,7 @@
   const UI = "'Lucida Grande', 'Geneva', 'Verdana', sans-serif";
   // Brushed metal: per-row brightness streaks smeared sideways, drawn once into a tile.
   let metalURL = "";
+  // Draws the brushed-metal background texture.
   function metal() {
     if (metalURL) return metalURL;
     const c = document.createElement("canvas");
@@ -331,6 +368,7 @@
   // Browsers can't read the sound of streams from other sites, so the visualizers
   // follow a simulated signal: lively while a station plays, silent when stopped.
   const SIG = { bands: new Float32Array(32), peaks: new Float32Array(32), lv: [0, 0], t: 0, kick: 0 };
+  // Advances the simulated audio signal for the visualizers.
   function sigStep(dt, live) {
     SIG.t += dt;
     const t = SIG.t, period = 32, ph = (t % period) / period;
@@ -353,6 +391,7 @@
       SIG.lv[c] += (target - SIG.lv[c]) * Math.min(1, 0.3 * dt);
     }
   }
+  // Reads the simulated waveform for the visualizers.
   function sigWave(x) {
     let y = 0;
     for (let i = 1; i < 32; i += 3) y += SIG.bands[i] * Math.sin(x * (i * 0.9 + 1) + SIG.t * (0.2 + i * 0.03)) / (1 + i * 0.15);
@@ -500,6 +539,7 @@
     } },
   ];
 
+  // The iTunes window card.
   class RetroRadioCard extends HTMLElement {
     setConfig(config) {
       this._config = { title: "Radio", icon: "mdi:radio", ...(config || {}) };

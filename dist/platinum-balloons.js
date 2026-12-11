@@ -7,6 +7,31 @@
 // whose tip sits at the mouse, Geneva-style text (RetroBoot Small) wrapped at 96px.
 // Mouse only (touch screens have no hover). Saved per browser: m3-balloons.
 // API: window.__m3Balloons = { on, toggle(), set(bool) }. To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-balloons.js?v=N.
+// Depends on: Help menu item in platinum-menu-bar.js; reads card configs and Finder window
+//     titles.
+// Turn off for one browser: Control Panels > Extensions Manager > "Balloon Help" (id "balloons").
+// Provides (window globals): window.__m3Balloons.
+// Saved settings (localStorage / Home Assistant user data): m3-balloons, m3-extensions-off.
+//
+// Code map (in file order):
+//   builtIn — Describes Home Assistant's built-in cards (by type or entity domain).
+//   describe — Works out the balloon text for whatever is under the pointer.
+//   mount — Adds the balloon element and its stylesheet to the page.
+//   hide — Hides the balloon.
+//   show — Positions and shows the balloon next to the pointer (flips near screen edges).
+//   onMove — Pointer-move handler, throttled to one check per animation frame.
+//
+// Debugging:
+//   • window.__m3Balloons.on / .toggle(); localStorage m3-balloons = "1" while on.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Balloons) return;
   // Extensions Manager (Control Panels) can turn this off for this browser.
@@ -126,6 +151,7 @@
     "iframe-card": "This window shows a web page.",
     "energy-distribution-card": "This window shows where your energy comes from and goes.",
   };
+  // Describes Home Assistant's built-in cards (by type or entity domain).
   function builtIn(key, cfg) {
     const ents = (cfg.entities || []).map((e) => (typeof e === "string" ? e : e && e.entity)).filter(Boolean);
     const what = cfg.title || cfg.heading || (ents.length ? ents.slice(0, 2).map(nameOf).join(" and ") + (ents.length > 2 ? " and more" : "") : "several devices");
@@ -139,6 +165,7 @@
     return null;
   }
 
+  // Works out the balloon text for whatever is under the pointer.
   function describe(path) {
     for (const el of path) {
       if (!(el instanceof Element)) continue;
@@ -179,6 +206,7 @@
 
   // ---- Balloon --------------------------------------------------------------------------------
   let on = load(), el = null, txt = null, tail = null, cur = null, raf = 0, last = null;
+  // Adds the balloon element and its stylesheet to the page.
   function mount() {
     if (el) return;
     const st = document.createElement("style"); st.textContent = STYLE; document.head.appendChild(st);
@@ -187,7 +215,9 @@
     txt = el.querySelector(".txt"); tail = el.querySelector(".tail");
     document.body.appendChild(el);
   }
+  // Hides the balloon.
   function hide() { cur = null; if (el) el.classList.remove("on"); }
+  // Positions and shows the balloon next to the pointer (flips near screen edges).
   function show(msg, x, y) {
     mount();
     txt.textContent = msg;
@@ -203,6 +233,7 @@
       transform: `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})`,
     });
   }
+  // Pointer-move handler, throttled to one check per animation frame.
   function onMove(e) {
     if (!on || e.pointerType === "touch") return;
     // composedPath() only works while the event is being dispatched, so keep it now.

@@ -14,6 +14,25 @@
 // (localStorage m3-stickies-hidden).
 // A note's first line is the to-do item's name; the rest is its description,
 // after a small "[sticky ...]" line holding its color, position and style.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-stickies-card.js?v=N.
+// Defines card types: custom:platinum-stickies-card.
+// Depends on: A Local To-do list (todo.stickies) holding one item per note.
+// Saved settings (localStorage / Home Assistant user data): m3-stickies-hidden.
+//
+// Code map (in file order):
+//   RetroStickiesCard — The Stickies card: draws notes from the to-do list, editing, dragging,
+//     New Note.
+//
+// Debugging:
+//   • Note color/position live in the to-do item's description ([sticky …] line).
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (customElements.get("platinum-stickies-card")) return;
 
@@ -161,6 +180,7 @@
     }
   `;
 
+  // The Stickies card: draws notes from the to-do list, editing, dragging, New Note.
   class RetroStickiesCard extends HTMLElement {
     setConfig(config) {
       if (!config || !config.entity) throw new Error("Set entity: to a to-do list, e.g. todo.stickies");

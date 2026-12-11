@@ -12,6 +12,54 @@
 // Cmd-W closes the front one. Uses the real Mac OS 9 icons in /config/www/os9-icons when
 // they are there. API: window.__m3Finder (open, select, getInfo, closeFront, can).
 // To undo: delete this resource (the HD card then only shows its opening animation).
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-finder.js?v=N.
+// Depends on: Nothing; the other apps build on it. Its window layer lives in the dashboard
+//     header.
+// Provides (window globals): window.__m3Finder.
+// Uses (from other files): window.__m3Scrollbars.
+// Sends events: m3-finder-open-selection, m3-finder-ready, m3-finder-selection,
+//     m3-idle-changed, m3-recent-changed.
+// Listens for events: m3-finder-close, m3-finder-open, m3-finder-open-selection, m3-get-info.
+// Saved settings (localStorage / Home Assistant user data): m3-idle-minutes, m3-recent-apps.
+//
+// Code map (in file order):
+//   findHeader — Finds the dashboard header element that holds the window layer.
+//   front — Brings a window to the front (title bar active).
+//   zoom — Zoom-rectangle animation when a folder opens.
+//   openWindow — Creates a Platinum window (frame, title bar, boxes, drag, resize, collapse,
+//     zoom, scroll bars).
+//   closeWindow — Closes a window and tells listeners (m3-finder-close).
+//   findStrip — Finds the Control Strip (pop-up tabs sit above it).
+//   placeTab — Positions a pop-up window's tab on the bottom edge.
+//   popOpen — Slides a pop-up window up or down.
+//   makePopup — Turns a window into a pop-up window (tab at the bottom).
+//   unPopup — Turns a pop-up window back into a normal window.
+//   noteRecent — Records an opened app in Recent Applications (localStorage m3-recent-apps).
+//   setSel — Sets the selection used by File > Open / Get Info.
+//   areaEntities — Lists a room's entities, grouped by kind.
+//   areaWindow — Room folder window (list view; double-click toggles/activates).
+//   controlPanels — Control Panels folder window.
+//   faceWindow — Shared layout for a control panel window.
+//   dateTimePanel — Date & Time panel.
+//   energyPanel — Energy Saver panel (screen saver idle time, m3-idle-minutes).
+//   locationPanel — Location Manager panel (people and zones).
+//   soundPanel — Monitors & Sound panel (speaker volume — controls real devices).
+//   getInfo — Get Info window for an entity or folder.
+//   iconWindow — Generic icon-view window (used by apps and folders).
+//   open — Opens a folder or panel by kind (control-panels, area, applications, documents,
+//     trash, app).
+//
+// Debugging:
+//   • window.__m3Finder is the API (open, window, register, launch, closeAll…). Events:
+//     m3-finder-ready when loaded.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3Finder) return;
 
@@ -202,12 +250,14 @@
   let zTop = 10;
   let cascade = 0;
 
+  // Brings a window to the front (title bar active).
   function front(w) {
     for (const o of wins.values()) o.el.classList.remove("front");
     w.el.classList.add("front");
     w.el.style.zIndex = String(++zTop);
   }
 
+  // Zoom-rectangle animation when a folder opens.
   function zoom(from, to, done) {
     if (!from) { done(); return; }
     const steps = 8;
@@ -311,6 +361,7 @@
     return win;
   }
 
+  // Closes a window and tells listeners (m3-finder-close).
   function closeWindow(win) {
     if (!win) return;
     if (win.pop) win.pop.tab.remove();
@@ -331,6 +382,7 @@
     for (const e of node.querySelectorAll ? node.querySelectorAll("*") : []) if (e.shadowRoot) { const x = findStrip(e.shadowRoot, depth + 1); if (x) return x; }
     return null;
   }
+  // Positions a pop-up window's tab on the bottom edge.
   function placeTab(win) {
     const tab = win.pop.tab, vw = window.innerWidth;
     const left = Math.max(0, Math.min(vw - tab.offsetWidth - 2, parseInt(win.el.style.left, 10) + 24));
@@ -340,6 +392,7 @@
     const over = r && r.width && left < r.right && left + tab.offsetWidth > r.left;
     tab.style.bottom = over ? `${Math.round(window.innerHeight - r.top)}px` : "0px";
   }
+  // Slides a pop-up window up or down.
   function popOpen(win, open) {
     const el = win.el, tab = win.pop.tab;
     el.classList.remove("shaded");
@@ -352,6 +405,7 @@
       el.classList.remove("popopen"); tab.classList.remove("on");
     }
   }
+  // Turns a window into a pop-up window (tab at the bottom).
   function makePopup(win) {
     if (win.pop) return;
     const el = win.el;
@@ -374,6 +428,7 @@
       popOpen(win, !el.classList.contains("popopen"));
     });
   }
+  // Turns a pop-up window back into a normal window.
   function unPopup(win, x, y) {
     if (!win.pop) return;
     const el = win.el;
@@ -395,6 +450,7 @@
   // ---- Recent applications (Apple menu > Recent Applications) -----------------------------------
   const RECENT_KEY = "m3-recent-apps";
   const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; } };
+  // Records an opened app in Recent Applications (localStorage m3-recent-apps).
   function noteRecent(id) {
     const list = [id, ...recent().filter((x) => x !== id)].slice(0, 10);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
@@ -403,6 +459,7 @@
 
   // ---- Selection (shared with the HD card) ------------------------------------------------------
   let sel = null; // { type: 'entity'|'area'|'panel'|'folder', id, win }
+  // Sets the selection used by File > Open / Get Info.
   function setSel(s) {
     sel = s;
     window.dispatchEvent(new CustomEvent("m3-finder-selection", { detail: s }));
@@ -438,6 +495,7 @@
     const u = st.attributes.unit_of_measurement;
     return u ? `${st.state} ${u}` : st.state;
   };
+  // Lists a room's entities, grouped by kind.
   function areaEntities(hass, areaId) {
     const out = [];
     for (const e of Object.values(hass.entities || {})) {
@@ -761,6 +819,7 @@
   };
   const PANEL_ART = {};
   const panelArt = (id) => (PANEL_PX[id] ? (PANEL_ART[id] = PANEL_ART[id] || pixArt(PANEL_PX[id])) : null);
+  // Control Panels folder window.
   function controlPanels(from) {
     const isDbl = dbl();
     openWindow({
@@ -794,6 +853,7 @@
     }, from);
   }
 
+  // Shared layout for a control panel window.
   function faceWindow(key, title, w, h, from, fill) {
     openWindow({
       key, title, w, h,
@@ -804,6 +864,7 @@
     }, from);
   }
 
+  // Date & Time panel.
   function dateTimePanel(from) {
     faceWindow("panel:datetime", "Date & Time", 340, 300, from, (f) => {
       f.innerHTML = `<div class="grp"><span class="gl">Current Date</span><span class="field big d"></span></div>
@@ -824,6 +885,7 @@
 
   // Energy Saver: sleep time for the Matrix idle screen saver (Screen Saver resource reads it).
   const IDLE_STEPS = [1, 2, 5, 10, 15, 20, 30, 45, 60, 0]; // minutes; 0 = Never
+  // Energy Saver panel (screen saver idle time, m3-idle-minutes).
   function energyPanel(from) {
     faceWindow("panel:energy", "Energy Saver", 380, 220, from, (f) => {
       f.innerHTML = `<div class="grp"><span class="gl">Sleep Setup</span>
@@ -857,6 +919,7 @@
     });
   }
 
+  // Location Manager panel (people and zones).
   function locationPanel(from) {
     faceWindow("panel:location", "Location Manager", 360, 280, from, (f) => {
       f.innerHTML = `<div class="grp"><span class="gl">People</span><div class="kv p"></div></div><div class="grp"><span class="gl">Zones</span><div class="kv z"></div></div>`;
@@ -877,6 +940,7 @@
     });
   }
 
+  // Monitors & Sound panel (speaker volume — controls real devices).
   function soundPanel(from) {
     faceWindow("panel:sound", "Monitors & Sound", 440, 340, from, (f) => {
       f.innerHTML = `<div class="grp"><span class="gl">Sound — Volume</span><div class="list"></div></div>`;
@@ -1022,6 +1086,7 @@
   }));
   folders.applications = (from) => iconWindow({ key: "applications", title: "Applications", os9: 44, items: appItems }, from);
 
+  // Opens a folder or panel by kind (control-panels, area, applications, documents, trash, app).
   function open(detail) {
     const from = detail.from || null;
     if (detail.kind === "control-panels") controlPanels(from);

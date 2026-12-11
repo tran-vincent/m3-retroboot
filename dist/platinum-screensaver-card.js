@@ -11,6 +11,71 @@
 // from the "M3 title bars" resource, the same as every M3 card.
 // Card options: title (default "Screen Saver"), icon (default mdi:monitor).
 // To undo: remove the card from the dashboard and delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-screensaver-card.js?v=N.
+// Defines card types: custom:platinum-screensaver-card.
+// Depends on: Nothing. Effects run on every dashboard view once switched on in the card.
+// Provides (window globals): window.__m3ScreenSaver.
+// Uses (from other files): window.__m3TitleBarsApply.
+// Listens for events: m3-idle-changed, m3-sleep-now.
+// Saved settings (localStorage / Home Assistant user data): m3-fx-, m3-idle-minutes,
+//     m3-screensaver-changed, m3-screensaver-tab.
+//
+// Code map (in file order):
+//   startSnow — Starts the Snow effect.
+//   sizeSnow — Resizes the snow canvas.
+//   stopSnow — Stops Snow.
+//   startLights — Starts the Christmas Lights garland.
+//   fillLights — Lays bulbs along the wire.
+//   stopLights — Stops the lights.
+//   sprite — Turns pixel art into an image.
+//   newFlyer — Creates one flying sprite.
+//   flyCount — How many flyers an effect uses.
+//   drawFlyers — Animates flyers.
+//   sizeFly — Resizes the flyer layer.
+//   stopFly — Stops flyers.
+//   syncFly — Starts/stops flyers to match the effects on.
+//   cylinder — 3D Pipes drawing helper.
+//   ball — 3D Pipes joint drawing helper.
+//   bounce — Mystify bounce helper.
+//   marqueeText — Text for the Marquee effect (time, weather).
+//   cvSize — Resizes a canvas effect.
+//   cvLoop — Animation loop for canvas effects.
+//   cvStart — Starts a canvas effect.
+//   cvStop — Stops a canvas effect.
+//   cvStopAll — Stops every canvas effect.
+//   cvSync — Starts/stops canvas effects to match the switches.
+//   rainSize — Resizes the Matrix screen saver.
+//   rainStep — Advances the code rain.
+//   rainFrame — Draws one code-rain frame.
+//   rainStart — Starts the Matrix screen saver.
+//   rainStop — Stops it.
+//   blankArm — Arms the idle timer.
+//   blankShow — Shows the screen saver after the idle time.
+//   blankHide — Hides it on any input.
+//   blankActivity — Input handler that resets the idle timer.
+//   blankEnable — Turns the idle screen saver on/off.
+//   spriteURL — Pixel art as a data URL.
+//   fillGarland — Lays sprites along a garland wire.
+//   syncGarlands — Stacks the garlands that are on.
+//   stopGarlands — Removes garlands.
+//   findDeep — Searches open shadow roots.
+//   placeFx — Positions the effect layers.
+//   teardown — Removes every effect layer.
+//   apply — Applies all saved effect switches.
+//   setEffect — Turns one effect on or off.
+//   iconURL — Draws a Launcher icon.
+//   RetroScreenSaverCard — The Screen Saver launcher card.
+//
+// Debugging:
+//   • window.__m3ScreenSaver; effects are localStorage m3-fx-<key>; idle time m3-idle-minutes.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3ScreenSaver) return;
   window.__m3ScreenSaver = true;
@@ -713,6 +778,7 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let fx = { snow: null, lights: null, raf: 0, flakes: [], last: 0 };
 
+  // Starts the Snow effect.
   function startSnow(host) {
     if (fx.snow) return;
     const c = document.createElement("canvas");
@@ -748,6 +814,7 @@
     }
   }
 
+  // Resizes the snow canvas.
   function sizeSnow() {
     const c = fx.snow;
     if (!c) return;
@@ -768,6 +835,7 @@
     fx.flakes.length = n;
   }
 
+  // Stops Snow.
   function stopSnow() {
     cancelAnimationFrame(fx.raf);
     fx.raf = 0; fx.last = 0;
@@ -775,6 +843,7 @@
     fx.snow = null;
   }
 
+  // Starts the Christmas Lights garland.
   function startLights(host) {
     if (fx.lights) return;
     const d = document.createElement("div");
@@ -784,6 +853,7 @@
     fillLights();
   }
 
+  // Lays bulbs along the wire.
   function fillLights() {
     const d = fx.lights;
     if (!d) return;
@@ -799,6 +869,7 @@
     }
   }
 
+  // Stops the lights.
   function stopLights() {
     if (fx.lights) fx.lights.remove();
     fx.lights = null;
@@ -806,6 +877,7 @@
 
   // ---- Flyers (paper airplanes, desk icons, gift boxes) ----------------------
   const spriteCache = new Map();
+  // Turns pixel art into an image.
   function sprite(name, pal, P = 3) {
     const key = name + JSON.stringify(pal) + P;
     if (spriteCache.has(key)) return spriteCache.get(key);
@@ -827,6 +899,7 @@
   const rnd = (r) => r[0] + Math.random() * (r[1] - r[0]);
   const fly = { canvas: null, raf: 0, last: 0, items: [] };
 
+  // Creates one flying sprite.
   function newFlyer(kind, anywhere) {
     const k = FLY_KINDS[kind];
     const [name, pal] = k.look();
@@ -842,10 +915,12 @@
       lr: 0, loop: false };
   }
 
+  // How many flyers an effect uses.
   function flyCount(kind) {
     return Math.max(3, Math.round(FLY_KINDS[kind].n * Math.min(1, innerWidth / 1400)));
   }
 
+  // Animates flyers.
   function drawFlyers(dt) {
     const c = fly.canvas;
     const ctx = c.getContext("2d");
@@ -884,6 +959,7 @@
     }
   }
 
+  // Resizes the flyer layer.
   function sizeFly() {
     const c = fly.canvas;
     if (!c) return;
@@ -895,6 +971,7 @@
     if (reduceMotion.matches) drawFlyers(0);
   }
 
+  // Stops flyers.
   function stopFly() {
     cancelAnimationFrame(fly.raf);
     fly.raf = 0; fly.last = 0; fly.items = [];
@@ -902,6 +979,7 @@
     fly.canvas = null;
   }
 
+  // Starts/stops flyers to match the effects on.
   function syncFly(host, kinds) {
     if (!kinds.length) { stopFly(); return; }
     if (fly.canvas && !fly.canvas.isConnected) stopFly();
@@ -938,6 +1016,7 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const cv = { items: {}, raf: 0, last: 0 };
 
+  // 3D Pipes drawing helper.
   function cylinder(ctx, x1, y1, x2, y2, r, h) {
     const horiz = y1 === y2;
     const g = horiz ? ctx.createLinearGradient(0, y1 - r, 0, y1 + r) : ctx.createLinearGradient(x1 - r, 0, x1 + r, 0);
@@ -949,6 +1028,7 @@
     if (horiz) ctx.fillRect(Math.min(x1, x2), y1 - r, Math.abs(x2 - x1), 2 * r);
     else ctx.fillRect(x1 - r, Math.min(y1, y2), 2 * r, Math.abs(y2 - y1));
   }
+  // 3D Pipes joint drawing helper.
   function ball(ctx, x, y, r, h) {
     const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, 1, x, y, r);
     g.addColorStop(0, `hsl(${h},90%,85%)`);
@@ -959,11 +1039,13 @@
   }
   // Moving points that bounce off the screen edges (Mystify, Curves and Colors).
   const bouncer = (W, H, sp) => ({ x: rand(0, W), y: rand(0, H), vx: rand(sp / 2, sp) * (Math.random() < 0.5 ? -1 : 1), vy: rand(sp / 2, sp) * (Math.random() < 0.5 ? -1 : 1) });
+  // Mystify bounce helper.
   function bounce(p, W, H, dt) {
     p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.x < 0 || p.x > W) { p.vx = -p.vx; p.x = Math.max(0, Math.min(W, p.x)); }
     if (p.y < 0 || p.y > H) { p.vy = -p.vy; p.y = Math.max(0, Math.min(H, p.y)); }
   }
+  // Text for the Marquee effect (time, weather).
   function marqueeText() {
     const ha = document.querySelector("home-assistant");
     const hass = ha && ha.hass;
@@ -1945,6 +2027,7 @@
     },
   };
 
+  // Resizes a canvas effect.
   function cvSize(it) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const r = it.canvas.getBoundingClientRect();
@@ -1955,6 +2038,7 @@
     it.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (it.st.ready) { it.st = { ready: true }; it.fx.init(it); }
   }
+  // Animation loop for canvas effects.
   function cvLoop(t) {
     cv.raf = requestAnimationFrame(cvLoop);
     if (document.hidden || t - cv.last < 33) return;
@@ -1962,6 +2046,7 @@
     cv.last = t;
     for (const it of Object.values(cv.items)) it.fx.frame(it, dt);
   }
+  // Starts a canvas effect.
   function cvStart(key, host, top) {
     const fx = CANVAS_FX[key];
     const c = document.createElement("canvas");
@@ -1979,6 +2064,7 @@
     if (reduceMotion.matches) { for (let i = 0; i < 90; i++) fx.frame(it, 1); return; } // a still picture
     if (!cv.raf) cv.raf = requestAnimationFrame(cvLoop);
   }
+  // Stops a canvas effect.
   function cvStop(key) {
     const it = cv.items[key];
     if (!it) return;
@@ -1986,7 +2072,9 @@
     delete cv.items[key];
     if (!Object.keys(cv.items).length) { cancelAnimationFrame(cv.raf); cv.raf = 0; cv.last = 0; }
   }
+  // Stops every canvas effect.
   function cvStopAll() { Object.keys(cv.items).forEach(cvStop); }
+  // Starts/stops canvas effects to match the switches.
   function cvSync(host, top, keys) {
     for (const key of Object.keys(CANVAS_FX)) {
       const it = cv.items[key];
@@ -2006,6 +2094,7 @@
     "0123456789" + "Z:・.\"=*+-<>¦|╌çｸﾘ日";
   const rain = { canvas: null, ctx: null, drops: [], size: 18, raf: 0, last: 0 };
   const glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+  // Resizes the Matrix screen saver.
   function rainSize() {
     const c = rain.canvas;
     if (!c) return;
@@ -2016,6 +2105,7 @@
     const cols = Math.ceil(innerWidth / rain.size);
     rain.drops = Array.from({ length: cols }, (_, i) => rain.drops[i] ?? -Math.random() * 60);
   }
+  // Advances the code rain.
   function rainStep() {
     const { ctx, size, drops } = rain;
     // Fade what is already drawn (the black backdrop shows through the trails).
@@ -2041,12 +2131,14 @@
     }
     ctx.globalAlpha = 1;
   }
+  // Draws one code-rain frame.
   function rainFrame(t) {
     rain.raf = requestAnimationFrame(rainFrame);
     if (document.hidden || t - rain.last < 55) return; // about 18 frames per second
     rain.last = t;
     rainStep();
   }
+  // Starts the Matrix screen saver.
   function rainStart() {
     rainSize();
     rain.ctx.clearRect(0, 0, innerWidth, innerHeight);
@@ -2055,12 +2147,15 @@
     rain.last = 0;
     rain.raf = requestAnimationFrame(rainFrame);
   }
+  // Stops it.
   function rainStop() { cancelAnimationFrame(rain.raf); rain.raf = 0; }
   window.addEventListener("resize", () => { if (blank.shown) rainSize(); });
   const blank = { on: false, el: null, timer: 0, shown: false };
   const blankEvents = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"];
+  // Arms the idle timer.
   function blankArm() { clearTimeout(blank.timer); const m = idleMinutes(); if (m > 0) blank.timer = setTimeout(blankShow, m * 60 * 1000); }
   window.addEventListener("m3-idle-changed", () => blankArm());
+  // Shows the screen saver after the idle time.
   function blankShow() {
     if (!blank.on) return;
     if (!blank.el) {
@@ -2079,10 +2174,12 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { if (blank.el) blank.el.style.opacity = "1"; }));
     blank.shown = true;
   }
+  // Hides it on any input.
   function blankHide() {
     if (blank.el) { blank.el.style.opacity = "0"; const el = blank.el; setTimeout(() => { if (!blank.shown) { el.remove(); rainStop(); } }, 300); }
     blank.shown = false;
   }
+  // Input handler that resets the idle timer.
   function blankActivity() {
     if (blank.shown && Date.now() < (blank.graceUntil || 0)) return; // just put to sleep
     if (blank.shown) { blankHide(); }
@@ -2107,6 +2204,7 @@
       blankEvents.forEach((e) => window.addEventListener(e, sleepWake, { capture: true, passive: true }));
     }, 900);
   });
+  // Turns the idle screen saver on/off.
   function blankEnable(on) {
     if (on === blank.on) return;
     blank.on = on;
@@ -2138,11 +2236,13 @@
   };
   const garlands = {};
   const urlCache = new Map();
+  // Pixel art as a data URL.
   function spriteURL(name, pal) {
     const key = name + JSON.stringify(pal);
     if (!urlCache.has(key)) urlCache.set(key, sprite(name, pal, 2).toDataURL());
     return urlCache.get(key);
   }
+  // Lays sprites along a garland wire.
   function fillGarland(key) {
     const d = garlands[key], g = GARLANDS[key];
     const count = Math.ceil(innerWidth / 44) + 1;
@@ -2159,6 +2259,7 @@
       d.appendChild(b);
     }
   }
+  // Stacks the garlands that are on.
   function syncGarlands(top, keys) {
     for (const key of Object.keys(GARLANDS)) {
       const on = keys.includes(key);
@@ -2175,10 +2276,12 @@
       }
     }
   }
+  // Removes garlands.
   function stopGarlands() { for (const key of Object.keys(garlands)) { garlands[key].remove(); delete garlands[key]; } }
 
   let root = null; // the dashboard (hui-root) the effects are attached to
 
+  // Searches open shadow roots.
   function findDeep(sel, node = document, depth = 0) {
     if (depth > 9 || !node) return null;
     const direct = node.querySelector && node.querySelector(sel);
@@ -2192,6 +2295,7 @@
     return null;
   }
 
+  // Positions the effect layers.
   function placeFx() {
     if (!root) return;
     const header = root.shadowRoot && root.shadowRoot.querySelector(".header");
@@ -2212,12 +2316,14 @@
     }
   }
 
+  // Removes every effect layer.
   function teardown() {
     stopSnow(); stopLights(); stopFly(); cvStopAll(); stopGarlands();
     if (root && root.shadowRoot) root.shadowRoot.adoptedStyleSheets = root.shadowRoot.adoptedStyleSheets.filter((s) => s !== fxSheet);
     root = null;
   }
 
+  // Applies all saved effect switches.
   function apply() {
     const keys = retroDash() ? EFFECTS.map((e) => e.key).filter(fxOn) : []; // nothing on other dashboards
     blankEnable(keys.includes("matrix"));
@@ -2244,6 +2350,7 @@
   }
 
   const CHANGED = "m3-screensaver-changed";
+  // Turns one effect on or off.
   function setEffect(key, on) {
     fxSave(key, on);
     apply();
@@ -2366,6 +2473,7 @@
     icons: { bg: "Z", art: SPRITES.floppy },
   };
   const iconCache = {};
+  // Draws a Launcher icon.
   function iconURL(key) {
     if (iconCache[key]) return iconCache[key];
     const { bg, art } = ICON_ART[key];
@@ -2451,6 +2559,7 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
 
+  // The Screen Saver launcher card.
   class RetroScreenSaverCard extends HTMLElement {
     setConfig(config) {
       this._config = { title: "Screen Saver", icon: "mdi:monitor", ...(config || {}) };

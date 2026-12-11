@@ -11,6 +11,27 @@
 // that view when the person arrives home or leaves (set auto_open: false to stop
 // that). Changes from or to unavailable/unknown are ignored.
 // To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-popup-dialog.js?v=N.
+// Depends on: Theme switch m3-window-cards. Styles M3 Cards popups.
+// Provides (window globals): window.__m3PopupDialog.
+//
+// Code map (in file order):
+//   collect — Finds M3 popup cards on the page.
+//   dress — Applies the Mac OS 9 dialog look to one popup.
+//   personMessage — Builds the Who's Home message for the popup's person.
+//   cards — Lists the popup's inner cards.
+//   watch — Watches for popups opening.
+//   sync — Re-applies when the theme / page changes.
+//
+// Debugging:
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3PopupDialog) return;
   window.__m3PopupDialog = true;
@@ -125,6 +146,7 @@
 
   const enabled = () => getComputedStyle(document.documentElement).getPropertyValue("--m3-window-cards").trim() === "1";
 
+  // Finds M3 popup cards on the page.
   function collect(node, out, depth = 0) {
     if (!node || depth > 14) return out;
     for (const el of node.querySelectorAll("*")) {
@@ -134,6 +156,7 @@
     return out;
   }
 
+  // Applies the Mac OS 9 dialog look to one popup.
   function dress(ps, on) {
     const sr = ps.shadowRoot;
     if (!sr) return;
@@ -165,6 +188,7 @@
   // ---- Presence -------------------------------------------------------------------
   const hassNow = () => (document.querySelector("home-assistant") || {}).hass;
   const BAD = ["unavailable", "unknown", ""];
+  // Builds the Who's Home message for the popup's person.
   function personMessage(cfg) {
     if (!cfg.person) return null;
     const hass = hassNow();
@@ -180,6 +204,7 @@
     const more = (home ? "Arrived " : "Left ") + (same ? "today at " + t : when.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" }) + " at " + t) + ".";
     return { main: tpl.split("{name}").join(name), more };
   }
+  // Lists the popup's inner cards.
   function cards(node, out, depth = 0) {
     if (!node || depth > 14) return out;
     for (const el of node.querySelectorAll("*")) {
@@ -189,6 +214,7 @@
     return out;
   }
   const last = {}; // person -> last good state seen in this browser
+  // Watches for popups opening.
   function watch() {
     const hass = hassNow();
     if (!hass) return;
@@ -211,6 +237,7 @@
   }
   setInterval(watch, 1000);
 
+  // Re-applies when the theme / page changes.
   function sync() {
     const on = enabled();
     for (const ps of collect(document, [])) if (ps.hasAttribute("open") || ps.shadowRoot?.querySelector("dialog[open]")) dress(ps, on);

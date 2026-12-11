@@ -8,6 +8,29 @@
 // (tap to jump the cacti). Best scores are kept per browser (localStorage
 // m3-game-best-<id>). The window frames come from the "M3 title bars" resource.
 // To undo: remove both cards from the dashboard and delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-games-card.js?v=N.
+// Defines card types: custom:platinum-games-card, custom:platinum-console-card.
+// Depends on: Nothing (title bars resource adds the window chrome).
+// Provides (window globals): window.__m3Game, window.__m3RetroGames.
+// Uses (from other files): window.__m3TitleBarsApply.
+// Saved settings (localStorage / Home Assistant user data): m3-game-best-, m3-game-changed.
+//
+// Code map (in file order):
+//   sprite — Turns a pixel-art string into an image for the game canvas.
+//   iconURL — Draws a Launcher icon as a data URL.
+//   RetroGamesCard — The Games launcher card.
+//   RetroConsoleCard — The retro computer card that runs the chosen game.
+//
+// Debugging:
+//   • window.__m3Game holds the running game; best scores are localStorage m3-game-best-*.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3RetroGames) return;
   window.__m3RetroGames = true;
@@ -126,6 +149,7 @@
     ],
   };
   const spriteCache = {};
+  // Turns a pixel-art string into an image for the game canvas.
   function sprite(name, P = 1) {
     const key = name + P;
     if (spriteCache[key]) return spriteCache[key];
@@ -314,6 +338,7 @@
     .item.on .lbl { background: #000000; color: #ffffff; }
     .best { font: var(--m3-label-font, 11px ${SMALL}); line-height: 13px; color: #3d5a3a; }
   `;
+  // The Games launcher card.
   class RetroGamesCard extends HTMLElement {
     setConfig(config) {
       this._config = { title: "Games", icon: "mdi:gamepad-variant", ...(config || {}) };
@@ -404,6 +429,7 @@
     .btn { height: 22px; padding: 0 14px; ${BEVEL} }
     .btn:active { ${PRESSED} }
   `;
+  // The retro computer card that runs the chosen game.
   class RetroConsoleCard extends HTMLElement {
     setConfig(config) {
       this._config = { title: "Game", icon: "mdi:desktop-classic", ...(config || {}) };

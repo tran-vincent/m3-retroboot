@@ -13,6 +13,42 @@
 // Shown when the active theme sets `m3-control-strip: "1"`, or (if not set)
 // when it sets `m3-titlebar: "1"`. Optional theme setting
 // m3-control-strip-scale (e.g. "1.5") enlarges it. To undo: delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-control-strip.js?v=N.
+// Depends on: Theme switch m3-control-strip: "1" (or m3-titlebar). Optional: Finder for Control
+//     Panels.
+// Turn off for one browser: Control Panels > Extensions Manager > "Control Strip" (id "controlstrip").
+// Provides (window globals): window.__m3ControlStrip.
+// Uses (from other files): window.__m3Finder.
+// Sends events: m3-finder-open, m3-idle-changed, m3-show-card, m3-sleep-now.
+// Saved settings (localStorage / Home Assistant user data): m3-control-strip-collapsed,
+//     m3-cs-speaker, m3-extensions-off, m3-idle-minutes.
+//
+// Code map (in file order):
+//   closePop — Closes an open module pop-up menu.
+//   openPop — Opens a module's Mac-style pop-up menu above the strip.
+//   findDeep — Searches open shadow roots for a selector.
+//   sidebarItems — Reads Home Assistant's sidebar items (for page module addresses/icons).
+//   cloneIcon — Copies a sidebar icon into a module button.
+//   resolvePages — Builds the page-module list from PAGES + the sidebar.
+//   viewList — Lists the current dashboard's views.
+//   navigate — Switches to a dashboard path without reloading.
+//   markActive — Shows the current view's module as pressed.
+//   makeStrip — Builds the strip: box button, arrows, modules, end tab.
+//   place — Positions the strip at the bottom-left of the screen.
+//   unmount — Removes the strip.
+//   sync — Adds or removes the strip as the theme / page changes.
+//
+// Debugging:
+//   • window.__m3ControlStrip; localStorage m3-control-strip-collapsed remembers the collapsed
+//     state.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (window.__m3ControlStrip) return;
   // Extensions Manager (Control Panels) can turn this off for this browser.
@@ -91,7 +127,9 @@
     } },
   ];
   let pop = null;
+  // Closes an open module pop-up menu.
   function closePop() { if (pop) { pop.el.remove(); pop.mod.classList.remove("active"); pop = null; } }
+  // Opens a module's Mac-style pop-up menu above the strip.
   function openPop(strip, m, mod, root) {
     const same = pop && pop.mod === m;
     closePop();
@@ -330,6 +368,7 @@
     return cs.getPropertyValue("--m3-titlebar").trim() === "1";
   };
 
+  // Searches open shadow roots for a selector.
   function findDeep(sel, node = document, depth = 0) {
     if (depth > 9 || !node) return null;
     const direct = node.querySelector && node.querySelector(sel);
@@ -345,6 +384,7 @@
 
   // Read the sidebar: label -> { href, iconEl }.
   let sidebarEl = null;
+  // Reads Home Assistant's sidebar items (for page module addresses/icons).
   function sidebarItems() {
     if (!sidebarEl || !sidebarEl.isConnected) sidebarEl = findDeep("ha-sidebar");
     const bar = sidebarEl;
@@ -362,6 +402,7 @@
     return map;
   }
 
+  // Copies a sidebar icon into a module button.
   function cloneIcon(src, fallback) {
     if (src && src.localName === "ha-icon" && src.getAttribute("icon")) {
       const ic = document.createElement("ha-icon");
@@ -384,6 +425,7 @@
     return ic;
   }
 
+  // Builds the page-module list from PAGES + the sidebar.
   function resolvePages() {
     const side = sidebarItems();
     const out = [];
@@ -397,6 +439,7 @@
     return { pages: out, sig: out.map((x) => x.href).join("|") };
   }
 
+  // Lists the current dashboard's views.
   function viewList(root) {
     const cfg = root.lovelace && root.lovelace.config;
     return ((cfg && cfg.views) || []).map((v, i) => ({
@@ -406,11 +449,13 @@
     }));
   }
 
+  // Switches to a dashboard path without reloading.
   function navigate(path) {
     history.pushState(null, "", path);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
 
+  // Shows the current view's module as pressed.
   function markActive() {
     if (!built) return;
     const parts = location.pathname.split("/").filter(Boolean);
@@ -423,6 +468,7 @@
   const loadCollapsed = () => { try { return localStorage.getItem(STORE) === "1"; } catch (e) { return false; } };
   const saveCollapsed = (v) => { try { localStorage.setItem(STORE, v ? "1" : "0"); } catch (e) { /* ignore */ } };
 
+  // Builds the strip: box button, arrows, modules, end tab.
   function makeStrip(root, pages) {
     const strip = document.createElement("div");
     strip.className = "m3cs" + (loadCollapsed() ? " collapsed" : "");
@@ -488,6 +534,7 @@
     return strip;
   }
 
+  // Positions the strip at the bottom-left of the screen.
   function place() {
     if (!built) return;
     // Start at the dashboard's left edge (right of the sidebar), and stay on screen.
@@ -497,6 +544,7 @@
     built.strip.style.setProperty("--m3cs-max", Math.max(120, (window.innerWidth - left) / scale - 40) + "px");
   }
 
+  // Removes the strip.
   function unmount() {
     if (!built) return;
     built.strip.remove();
@@ -505,6 +553,7 @@
     built = null;
   }
 
+  // Adds or removes the strip as the theme / page changes.
   function sync() {
     if (!enabled()) { unmount(); return; }
     const root = built && built.root.isConnected ? built.root : findDeep("hui-root");

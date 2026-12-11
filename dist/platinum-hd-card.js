@@ -12,6 +12,28 @@
 // Card options: title, folders: [{ name, open }], free (GiB sensor), storage (percent
 // sensor), storage_used (GiB sensor).
 // To undo: remove the card from the dashboard and delete this resource.
+//
+// ── DEVELOPER NOTES ─────────────────────────────────────────────────────────────────────────
+//
+// How it loads: a dashboard resource (JavaScript module) at /local/m3-retroboot/platinum-hd-card.js?v=N.
+// Defines card types: custom:platinum-hd-card.
+// Depends on: platinum-finder.js (opening folders), platinum-scrollbars.js (optional).
+// Uses (from other files): window.__m3Finder, window.__m3HideCard, window.__m3Scrollbars,
+//     window.__m3TrashCount.
+// Sends events: m3-finder-open, m3-folder-open, m3-hd-refresh.
+// Listens for events: m3-hd-refresh, m3-scrollbars-ready, m3-trash-changed.
+//
+// Code map (in file order):
+//   RetroHdCard — The Home Assistant HD card: header, folder grid, selection and double-click
+//     to open.
+//
+// Debugging:
+//   • Dispatch window event m3-hd-refresh to redraw the folders; os9 icon files are optional.
+//   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
+//     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
+// ──────────────────────────────────────────────────────────────────────────────────────────────
+
 (() => {
   if (customElements.get("platinum-hd-card")) return;
 
@@ -188,6 +210,7 @@
   ];
   window.addEventListener("m3-trash-changed", () => document.dispatchEvent(new Event("m3-hd-refresh")));
 
+  // The Home Assistant HD card: header, folder grid, selection and double-click to open.
   class RetroHdCard extends HTMLElement {
     setConfig(config) {
       this._config = {
