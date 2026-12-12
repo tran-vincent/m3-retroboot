@@ -71,6 +71,9 @@
 //   listWindow / holdFavsWindow — Name / Address list windows (Favorites, Page Holder Favorites);
 //     resizable from the size box in their corner (the window's own Finder size box).
 //   setCollapsed — collapsed view (◀||| / |||▶ in the tab strip; Back/Forward/Stop/Refresh there).
+//   dndBind / dndStart / dndOver / dndTarget / dndOk / dndMove (takeOut, putIn) — drag & drop in the
+//     Favorites and Scrapbook lists (rows carry ._dnd; pages anywhere in the same list incl.
+//     Toolbar Favorites, folders/dividers at the top level; spring-loaded folders after 0.6 s).
 //   setPanelW — Explorer panel width (drag handle .ie-rsz; 60px … window − 142).
 //   togglePanel / tapped — double-tap the tab strip's empty space or the drag edge: close the
 //     panel all the way left, or reopen the last tab at the default 246px.
@@ -386,6 +389,12 @@
     .ie-pl { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
     .ie-pl.white { background: #f8f8f8; }
     .ie-row { height: 19px; box-sizing: border-box; border-bottom: 1px solid #f8f8f8; display: flex; align-items: flex-start; position: relative; cursor: pointer; white-space: nowrap; }
+    .ie-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .ie-row.dnd-src { opacity: 0.45; }
+    .ie-row.dnd-b::before, .ie-row.dnd-a::after { content: ""; position: absolute; left: 18px; right: 4px; height: 2px; background: #000; z-index: 1; pointer-events: none; }
+    .ie-row.dnd-b::before { top: -1px; } .ie-row.dnd-a::after { bottom: -2px; }
+    .ie-row.dnd-in { background: var(--m3-menubar-highlight, #333399); } .ie-row.dnd-in .t { color: #fff; }
+    .ie-dnd { position: absolute; z-index: 30; pointer-events: none; font: 9px/11px ${G9}; color: #000; background: rgba(255, 255, 255, 0.85); border: 1px dotted #000; padding: 1px 4px; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
     .ie-row .dc { position: absolute; top: 6px; }
     .ie-row .dc.o { left: 28px; width: 12px; height: 7px; background: ${art("ie-disc-open")} 0 0 / 12px 7px no-repeat; }
     .ie-row .dc.c { left: 32px; top: 2px; width: 7px; height: 12px; background: ${art("ie-disc-closed")} 0 0 / 7px 12px no-repeat; }
@@ -844,7 +853,8 @@ ${BAR_CSS}
           else r.innerHTML = `<span class="at" style="left:${x}px"></span><span class="t" style="left:${x + 20}px"></span>`;
           if (!o.divider) r.querySelector(".t").textContent = o.title;
           if (o.url) help(r, `Link: ${full(o.url)}`);
-          r.addEventListener("click", () => o.click && o.click());
+          r.addEventListener("click", () => { if (Date.now() - dndEnded < 300) return; if (o.click) o.click(); });
+          if (o.dnd) { r._dnd = o.dnd; if (o.dnd.drag) dndBind(r, o.dnd); }
           return r;
         };
         // Asks for a line of text in a Mac OS 9 alert (Retro Apps), then calls back with it.
@@ -864,20 +874,134 @@ ${BAR_CSS}
         const isOpen = (id) => load("m3-ie-tree", ["toolbar"]).includes(id);
         const toggleOpen = (id) => { const o = load("m3-ie-tree", ["toolbar"]); store("m3-ie-tree", o.includes(id) ? o.filter((k) => k !== id) : [...o, id]); };
         // Draws a tree (user items) into list l: folders open/close, pages open in the window.
-        const drawTree = (l, arr, x0) => {
+        // zone ("tree" = your Favorites folders, "scrap" = Scrapbook) makes the rows draggable.
+        const drawTree = (l, arr, x0, zone) => {
+          l._dndZone = zone;
+          const dd = (it, parent = null) => ({ zone, id: it.id, type: it.type || "page", title: it.title, url: it.url, parent, drag: true });
           for (const it of arr) {
-            if (it.type === "divider") l.appendChild(row({ divider: true, x: x0 - 20, key: it.id, click: () => { selected = it.id; drawPanel(); } }));
+            if (it.type === "divider") l.appendChild(row({ divider: true, x: x0 - 20, key: it.id, dnd: dd(it), click: () => { selected = it.id; drawPanel(); } }));
             else if (it.type === "folder") {
               const op = isOpen(it.id);
-              l.appendChild(row({ folder: true, open: op, x: x0 - 1, title: it.title, key: it.id, click: () => { selected = it.id; toggleOpen(it.id); drawPanel(); } }));
-              if (op) for (const p of it.items || []) l.appendChild(row({ x: x0 + 20, title: p.title, url: p.url, key: p.id, click: () => { selected = p.id; go(p.url); drawPanel(); } }));
-            } else l.appendChild(row({ x: x0, title: it.title, url: it.url, key: it.id, click: () => { selected = it.id; go(it.url); drawPanel(); } }));
+              l.appendChild(row({ folder: true, open: op, x: x0 - 1, title: it.title, key: it.id, dnd: { ...dd(it), folder: true, open: op }, click: () => { selected = it.id; toggleOpen(it.id); drawPanel(); } }));
+              if (op) for (const p of it.items || []) l.appendChild(row({ x: x0 + 20, title: p.title, url: p.url, key: p.id, dnd: dd(p, it.id), click: () => { selected = p.id; go(p.url); drawPanel(); } }));
+            } else l.appendChild(row({ x: x0, title: it.title, url: it.url, key: it.id, dnd: dd(it), click: () => { selected = it.id; go(it.url); drawPanel(); } }));
           }
         };
         // Loads a list, giving old entries an id once (saved, so selections stay stable).
         const loadTree = (k) => { const raw = load(k, []); const n = norm(raw); if (n.some((x, i) => x !== raw[i])) store(k, n); return n; };
         const favTree = () => loadTree("m3-ie-favtree");
         const tbFavs = () => loadTree("m3-ie-favs");
+
+        // ---- Drag & drop in the Favorites and Scrapbook lists ----
+        // Rows carry r._dnd {zone: tree | tb | scrap, id, type, folder, open, parent, builtin, drag}.
+        // Mouse: press and move 4px. Touch: hold 0.38 s, then drag. Pages can go anywhere in the
+        // same list (into folders, Toolbar Favorites); folders and dividers move at the top level.
+        const ZKEY = { tree: "m3-ie-favtree", tb: "m3-ie-favs", scrap: "m3-ie-scrap" };
+        let dnd = null, dndEnded = 0;
+        // Removes item id from a list (or a folder in it); returns [new list, the item].
+        const takeOut = (arr, id) => {
+          let got = null;
+          const walk = (a) => a.filter((x) => { if (x.id === id) { got = x; return false; } return true; }).map((x) => (x.type === "folder" ? { ...x, items: walk(x.items || []) } : x));
+          return [walk(arr), got];
+        };
+        // Inserts item into a list at drop target t (first / end / into folder / before / after a row).
+        const putIn = (arr, item, t) => {
+          if (t.kind === "end") return [...arr, item];
+          if (t.kind === "first") return [item, ...arr];
+          if (t.kind === "into") return arr.map((x) => (x.id === t.id ? { ...x, items: [...(x.items || []), item] } : x));
+          const ins = (a) => { const i = a.findIndex((x) => x.id === t.id); if (i < 0) return [...a, item]; const b = a.slice(); b.splice(t.kind === "after" ? i + 1 : i, 0, item); return b; };
+          return t.parent ? arr.map((x) => (x.id === t.parent ? { ...x, items: ins(x.items || []) } : x)) : ins(arr);
+        };
+        // True when src may be dropped at t.
+        const dndOk = (src, t) => {
+          if (!t || t.id === src.id) return false;
+          if ((src.zone === "scrap") !== (t.zone === "scrap")) return false;
+          if (src.type !== "page") return t.zone !== "tb" && t.kind !== "into" && !t.parent;
+          return true;
+        };
+        // Moves src to t, saves the lists (synced ones are pushed by store) and redraws.
+        const dndMove = (src, t) => {
+          const lists = {}; const get = (z) => lists[z] || (lists[z] = loadTree(ZKEY[z]));
+          const [rest, item] = takeOut(get(src.zone), src.id); if (!item) return;
+          lists[src.zone] = rest;
+          lists[t.zone] = putIn(get(t.zone), t.zone === "tb" ? { id: item.id, type: "page", url: item.url, title: item.title } : item, t);
+          for (const z of Object.keys(lists)) store(ZKEY[z], lists[z]);
+          selected = item.id; if (lists.tb) drawFavBar(); dndRedraw();
+        };
+        // Redraws the panel, keeping the list's scroll position.
+        const dndRedraw = () => { const l = pbox.querySelector(".ie-pl"), st = l ? l.scrollTop : 0; drawPanel(); const n = pbox.querySelector(".ie-pl"); if (n) n.scrollTop = st; };
+        // The drop target under the pointer, or null.
+        const dndTarget = (x, y, src) => {
+          const el = ie.getRootNode().elementFromPoint(x, y);
+          if (!el || !el.closest || !pbox.contains(el)) return null;
+          const r = el.closest(".ie-row"), l = el.closest(".ie-pl");
+          if (r && r._dnd) {
+            const d = r._dnd, b = r.getBoundingClientRect(), dy = y - b.top, top = dy < b.height / 2;
+            if (d.builtin) { const tr = [...l.querySelectorAll(".ie-row")].find((x) => x._dnd && x._dnd.id === "toolbar"); return { zone: "tb", kind: "first", row: tr, cls: "dnd-in" }; }
+            if (d.folder && d.id === "toolbar") return { zone: "tb", kind: "end", row: r, cls: "dnd-in", closed: !d.open, fid: "toolbar" };
+            if (d.folder && src.type === "page" && dy >= 6) return { zone: d.zone, kind: "into", id: d.id, row: r, cls: "dnd-in", closed: !d.open, fid: d.id };
+            return { zone: d.zone, kind: top ? "before" : "after", id: d.id, parent: d.parent || null, row: r, cls: top ? "dnd-b" : "dnd-a" };
+          }
+          if (!r && l && l._dndZone) { const rows = [...l.querySelectorAll(".ie-row")]; return { zone: l._dndZone, kind: "end", row: rows[rows.length - 1], cls: "dnd-a" }; }
+          return null;
+        };
+        // Follows the pointer: ghost, auto-scroll, drop marker, spring-loaded folders.
+        const dndOver = (x, y) => {
+          if (!dnd) return;
+          dnd.x = x; dnd.y = y;
+          const ir = ie.getBoundingClientRect();
+          dnd.g.style.left = `${Math.round(x - ir.left + 12)}px`; dnd.g.style.top = `${Math.round(y - ir.top + 6)}px`;
+          const l = pbox.querySelector(".ie-pl");
+          if (l) { const lr = l.getBoundingClientRect(); if (y < lr.top + 18) l.scrollTop -= 8; else if (y > lr.bottom - 18) l.scrollTop += 8; }
+          let t = dndTarget(x, y, dnd.src); if (!dndOk(dnd.src, t)) t = null;
+          pbox.querySelectorAll(".dnd-b, .dnd-a, .dnd-in").forEach((e) => e.classList.remove("dnd-b", "dnd-a", "dnd-in"));
+          if (t && t.row) t.row.classList.add(t.cls);
+          dnd.t = t;
+          const fid = t && t.closed ? t.fid : null;
+          if (fid !== dnd.springId) {
+            clearTimeout(dnd.spring); dnd.springId = fid;
+            if (fid) dnd.spring = setTimeout(() => { if (!dnd || dnd.springId !== fid) return; toggleOpen(fid); dndRedraw(); markSrc(); dnd.springId = null; dndOver(dnd.x, dnd.y); }, 600);
+          }
+        };
+        // Dims the dragged row (again after a redraw).
+        const markSrc = () => { if (dnd) pbox.querySelectorAll(".ie-row").forEach((r) => { if (r._dnd && r._dnd.id === dnd.src.id && r._dnd.zone === dnd.src.zone) r.classList.add("dnd-src"); }); };
+        // Starts dragging src (pointer e); the panel box captures the pointer until it's let go.
+        const dndStart = (src, e) => {
+          const pid = e.pointerId;
+          try { pbox.setPointerCapture(pid); } catch (er) { /* pointer already gone */ }
+          const g = document.createElement("div"); g.className = "ie-dnd"; g.textContent = src.type === "divider" ? "Divider" : src.title || src.url || ""; ie.appendChild(g);
+          dnd = { src, g, t: null, spring: null, springId: null, x: e.clientX, y: e.clientY };
+          win.el.classList.add("dragging"); closeMenu(); markSrc();
+          if (e.pointerType !== "mouse" && navigator.vibrate) try { navigator.vibrate(10); } catch (er) { /* ignore */ }
+          const mv = (ev) => { if (ev.pointerId === pid) { ev.preventDefault(); dndOver(ev.clientX, ev.clientY); } };
+          const tm = (ev) => ev.preventDefault(); // no scrolling while dragging on touch screens
+          const end = (ev) => {
+            if (ev.pointerId !== pid) return;
+            pbox.removeEventListener("pointermove", mv); pbox.removeEventListener("pointerup", end); pbox.removeEventListener("pointercancel", end); pbox.removeEventListener("touchmove", tm);
+            const t = dnd.t; clearTimeout(dnd.spring); g.remove(); dnd = null; dndEnded = Date.now(); win.el.classList.remove("dragging");
+            if (ev.type === "pointerup" && t) dndMove(src, t); else dndRedraw();
+          };
+          pbox.addEventListener("pointermove", mv); pbox.addEventListener("pointerup", end); pbox.addEventListener("pointercancel", end);
+          pbox.addEventListener("touchmove", tm, { passive: false });
+          dndOver(e.clientX, e.clientY);
+        };
+        // Makes row r draggable as src (mouse: move 4px; touch / pen: hold 0.38 s).
+        const dndBind = (r, src) => {
+          r.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 || dnd) return;
+            const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== "mouse";
+            if (!touch) e.preventDefault(); // no text selection
+            let timer = null, last = e;
+            const stop = () => { clearTimeout(timer); window.removeEventListener("pointermove", mv, true); window.removeEventListener("pointerup", stop, true); window.removeEventListener("pointercancel", stop, true); };
+            const mv = (ev) => {
+              if (ev.pointerId !== e.pointerId) return; last = ev;
+              const far = Math.hypot(ev.clientX - x0, ev.clientY - y0);
+              if (touch) { if (far > 8) stop(); } else if (far > 4) { stop(); dndStart(src, ev); }
+            };
+            if (touch) timer = setTimeout(() => { stop(); dndStart(src, last); }, 380);
+            window.addEventListener("pointermove", mv, true); window.addEventListener("pointerup", stop, true); window.addEventListener("pointercancel", stop, true);
+          });
+        };
         // Adds a page to Favorites: into the selected folder, otherwise to Toolbar Favorites.
         const addFavPage = (url, title) => {
           const page = { id: uid(), type: "page", url, title };
@@ -999,14 +1123,17 @@ ${BAR_CSS}
             ]), { arrow: true })));
             const l = listBox(); pbox.appendChild(l);
             // Built-in folders first (Toolbar Favorites = the favorites bar), then yours.
+            // Toolbar Favorites takes dropped pages; your own pages in it can be dragged out.
             const builtIn = (id, title, items) => {
-              const op = isOpen(id);
-              l.appendChild(row({ folder: true, open: op, x: 48, title, click: () => { selected = null; toggleOpen(id); drawPanel(); } }));
-              if (op) for (const it of items) l.appendChild(row({ x: 69, title: it.title, url: it.url, key: it.id, click: () => { selected = it.id || null; go(it.url); drawPanel(); } }));
+              const op = isOpen(id), tb0 = id === "toolbar";
+              l.appendChild(row({ folder: true, open: op, x: 48, title, dnd: tb0 ? { zone: "tb", id: "toolbar", folder: true, open: op } : null, click: () => { selected = null; toggleOpen(id); drawPanel(); } }));
+              if (op) for (const it of items) l.appendChild(row({ x: 69, title: it.title, url: it.url, key: it.id,
+                dnd: !tb0 ? null : it.id ? { zone: "tb", id: it.id, type: "page", title: it.title, url: it.url, parent: null, drag: true } : { zone: "tb", builtin: true },
+                click: () => { selected = it.id || null; go(it.url); drawPanel(); } }));
             };
             builtIn("toolbar", "Toolbar Favorites", [...FAVS.map(([title, url]) => ({ title, url })), ...tb]);
             builtIn("ha", "Home Assistant", HA_PAGES.map(([title, url]) => ({ title, url })));
-            drawTree(l, t, 49);
+            drawTree(l, t, 49, "tree");
           } else if (panelTab === "hist") {
             // This window's pages first, then earlier windows' pages in a folder per day (as in IE).
             // Clear empties History (greyed when empty); History ▸ chooses whether pages are remembered.
@@ -1053,7 +1180,7 @@ ${BAR_CSS}
               ["New Divider", () => { store("m3-ie-scrap", [...loadTree("m3-ie-scrap"), { id: uid(), type: "divider" }]); drawPanel(); }],
             ]), { arrow: true })));
             const l = listBox(); pbox.appendChild(l);
-            drawTree(l, items, 29);
+            drawTree(l, items, 29, "scrap");
           } else if (panelTab === "holder") {
             const hold = (u) => { holder = u; heldPage = u; holderLinks = false; drawPanel(); };
             if (!holder) holderLinks = false;
