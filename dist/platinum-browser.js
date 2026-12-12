@@ -62,7 +62,7 @@
 //   listWindow / holdFavsWindow — Name / Address list windows (Favorites, Page Holder Favorites);
 //     resizable from the size box in their corner (the window's own Finder size box).
 //   setCollapsed — collapsed view (◀||| / |||▶ in the tab strip; Back/Forward/Stop/Refresh there).
-//   setPanelW — Explorer panel width (drag handle .ie-rsz).
+//   setPanelW — Explorer panel width (drag handle .ie-rsz; 60px … window − 142, let go under 60 = close).
 //   isPhone / defaultSize — window size: 420 × 720 on phones, 960 × 640 (3:2) on computers; on phones
 //     the window then opens almost maximized (zoomed, 4px margin; the zoom box restores 420 × 720).
 //   store / push / pull — localStorage, plus syncing the favorites lists to your HA user.
@@ -355,7 +355,7 @@
     .ie-favs .fv .t { margin-left: 4px; padding-top: 7px; line-height: 11px; }
     /* Main area: Explorer panel + tab strip + page */
     .ie-main { flex: 1; min-height: 0; display: flex; position: relative; }
-    .ie-panel { flex: none; width: 246px; display: none; position: relative; box-sizing: border-box; background:
+    .ie-panel { flex: none; width: 246px; display: none; position: relative; box-sizing: border-box; overflow: hidden; background:
       ${LN("#888888", "0 0", "100% 1px")}, ${LN("#888888", "0 100%", "100% 1px")}, ${LN("#888888", "100% 0", "1px 100%")}, ${LN("#f8f8f8", "0 1px", "100% 1px")}, #e8e8e8; }
     .ie.panel .ie-panel { display: block; }
     .ie.tab-holder .ie-panel { background: ${LN("#888888", "0 0", "100% 1px")}, ${LN("#888888", "0 100%", "100% 1px")}, ${LN("#f8f8f8", "0 1px", "100% 1px")}, #e8e8e8; }
@@ -1089,16 +1089,22 @@ ${BAR_CSS}
         c.querySelector(".ie-tabs .tg").addEventListener("click", () => setCollapsed(true));
         c.querySelector(".ie-tabs .ex").addEventListener("click", () => setCollapsed(false));
         c.querySelectorAll(".ie-tabs .hit.nav").forEach((h) => h.addEventListener("click", () => { const b = btn(h.dataset.n); if (b) b.click(); }));
-        // Drag the panel's right edge to resize it (remembered per browser, m3-ie-panelw).
+        // Drag the panel's right edge to resize it (remembered per browser, m3-ie-panelw). It can be
+        // dragged all the way to the left: let go below 60px and the panel closes (its last good width
+        // is kept for when you open a tab again).
         const panelEl = c.querySelector(".ie-panel");
-        const setPanelW = (w) => { const avail = main.clientWidth, max = avail > 320 ? avail - 22 - 120 : 2000; w = Math.round(Math.max(180, Math.min(max, w))); panelEl.style.width = `${w}px`; return w; };
+        const setPanelW = (w, min = 60) => { const avail = main.clientWidth, max = avail > 320 ? avail - 22 - 120 : 2000; w = Math.round(Math.max(min, Math.min(max, w))); panelEl.style.width = `${w}px`; return w; };
         setPanelW(load("m3-ie-panelw", 246));
         const rsz = c.querySelector(".ie-rsz");
         rsz.addEventListener("pointerdown", (e) => {
           e.preventDefault(); e.stopPropagation(); rsz.setPointerCapture(e.pointerId); win.el.classList.add("dragging");
           const x0 = e.clientX, w0 = panelEl.offsetWidth;
-          const mv = (ev) => setPanelW(w0 + ev.clientX - x0);
-          const up = () => { rsz.removeEventListener("pointermove", mv); rsz.removeEventListener("pointerup", up); rsz.removeEventListener("pointercancel", up); win.el.classList.remove("dragging"); store("m3-ie-panelw", panelEl.offsetWidth); };
+          const mv = (ev) => setPanelW(w0 + ev.clientX - x0, 10);
+          const up = () => {
+            rsz.removeEventListener("pointermove", mv); rsz.removeEventListener("pointerup", up); rsz.removeEventListener("pointercancel", up); win.el.classList.remove("dragging");
+            if (panelEl.offsetWidth < 60) { store("m3-ie-panelw", setPanelW(w0 >= 60 ? w0 : 180)); if (panelTab) openPanel(panelTab); } // closes the panel
+            else store("m3-ie-panelw", panelEl.offsetWidth);
+          };
           rsz.addEventListener("pointermove", mv); rsz.addEventListener("pointerup", up); rsz.addEventListener("pointercancel", up);
         });
         drawPanel();
