@@ -49,6 +49,9 @@
 //
 // Code map (in file order):
 //   ART / art() — private image names and their URLs.
+//   addBars / glyph / px — IE5 scroll bars (teal thumb + grip, gray track, arrows) drawn in code.
+//   nativeBarWidth — width of the browser's own scroll bars (hidden for other sites' pages).
+//   defaultSize — window size: 420 × 720 on phones, 960 × 640 (3:2) on computers.
 //   store / push / pull — localStorage, plus syncing the favorites lists to your HA user.
 //   STYLE — all CSS for the window.
 //   homeHtml — Builds the built-in Live Home Page (same-origin srcdoc; every dynamic value is escaped).
@@ -63,6 +66,9 @@
 //     set from the main area's height (--ie-sp) by a ResizeObserver in browser().
 //   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
 //     refresh (Shift+Reload, or right-click the desktop > Reload).
+//   • Scroll bars: live for pages this window can read (Live Home Page, Home Assistant pages) and
+//     for the Explorer-bar lists; another site's page can't be read, so its vertical bar shows
+//     inactive (no thumb, gray arrows) and the page scrolls with the wheel / trackpad / touch.
 //   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
 // ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -154,6 +160,121 @@
   const BAR = [LN("#a8a8a8", "0 100%", "100% 1px"), LN("#a8a8a8", "100% 0", "1px 100%"), LN("#f8f8f8", "0 0", "1px 100%"),
     LN("#e8e8e8", "1px 0", "1px 100%"), LN("#f8f8f8", "0 0", "100% 1px"), `${STRIPES} 0 1px / 100% 3px repeat-y`].join(", ");
 
+  // ── IE5-style scroll bars (teal thumb with grip, gray track, arrows at the end) ─────────────
+  // Measured from the user's screenshot: 15px bars (1px black edge + 14px), 14×14 arrow buttons
+  // split by 1px black lines, thumb #52adc5 with #64d5ec / #4596ad edges and a 4-line grip.
+  const px = (w, h, rects) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' shape-rendering='crispEdges'>${rects.map(([x, y, rw, rh, c]) => `<rect x='${x}' y='${y}' width='${rw}' height='${rh}' fill='${c}'/>`).join("")}</svg>`)}")`;
+  // Arrow glyphs (black, or gray when the bar is inactive), as rows/columns of pixels.
+  const glyph = (dir, c) => {
+    const r = [];
+    if (dir === "up") [[6, 2], [5, 4], [4, 6], [3, 8]].forEach(([x, w], i) => r.push([x, 5 + i, w, 1, c]));
+    if (dir === "dn") [[3, 8], [4, 6], [5, 4], [6, 2]].forEach(([x, w], i) => r.push([x, 5 + i, w, 1, c]));
+    if (dir === "lf") [[8, 1], [7, 2], [6, 3], [5, 4], [5, 4], [6, 3], [7, 2], [8, 1]].forEach(([x, w], i) => r.push([x, 3 + i, w, 1, c]));
+    if (dir === "rt") [[5, 1], [5, 2], [5, 3], [5, 4], [5, 4], [5, 3], [5, 2], [5, 1]].forEach(([x, w], i) => r.push([x, 3 + i, w, 1, c]));
+    return px(14, 14, r);
+  };
+  const GRIP_V = px(8, 8, [0, 2, 4, 6].flatMap((y) => [[0, y, 1, 1, "#75f5f6"], [1, y, 6, 1, "#64d5ec"], [1, y + 1, 7, 1, "#2e6676"]]));
+  const GRIP_H = px(8, 8, [0, 2, 4, 6].flatMap((x) => [[x, 0, 1, 1, "#75f5f6"], [x, 1, 1, 6, "#64d5ec"], [x + 1, 1, 1, 7, "#2e6676"]]));
+  const THUMB = [LN("#75f5f6", "0 0", "1px 1px"), LN("#4596ad", "1px 100%", "calc(100% - 1px) 1px"), LN("#4596ad", "100% 1px", "1px calc(100% - 1px)"),
+    LN("#64d5ec", "0 0", "calc(100% - 1px) 1px"), LN("#64d5ec", "0 0", "1px calc(100% - 1px)"), "#52adc5"].join(", ");
+  const BTN = (edge) => [LN("#d8d8d8", "100% 0", "1px 1px"), LN("#d8d8d8", "0 100%", "1px 1px"), LN(edge, "1px 100%", "calc(100% - 1px) 1px"), LN(edge, "100% 1px", "1px calc(100% - 1px)"),
+    LN("#f8f8f8", "0 0", "calc(100% - 1px) 1px"), LN("#f8f8f8", "0 0", "1px calc(100% - 1px)"), "#d8d8d8"].join(", ");
+  const BAR_CSS = `
+    .ie-sb { position: absolute; display: none; box-sizing: border-box; z-index: 2; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .sv > .ie-sb.v, .sh > .ie-sb.h { display: flex; }
+    .ie-sb.v { right: 0; top: 0; bottom: 0; width: 15px; border-left: 1px solid #000; flex-direction: column; }
+    .sh > .ie-sb.v { bottom: 15px; }
+    .ie-sb.h { left: 0; right: 0; bottom: 0; height: 15px; border-top: 1px solid #000; flex-direction: row; }
+    .ie-sb .tr { flex: 1; position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+    .ie-sb.v .tr { background: ${LN("#707070", "0 0", "calc(100% - 1px) 1px")}, ${LN("#c8c8c8", "100% 0", "1px 100%")}, ${LN("#707070", "0 0", "1px 100%")},
+      ${LN("#888888", "1px 1px", "calc(100% - 3px) 1px")}, ${LN("#888888", "1px 1px", "1px 100%")}, ${LN("#b8b8b8", "calc(100% - 1px) 1px", "1px 100%")}, #a8a8a8; }
+    .ie-sb.h .tr { background: ${LN("#c8c8c8", "0 100%", "100% 1px")}, ${LN("#707070", "0 0", "100% 1px")}, ${LN("#707070", "0 0", "1px calc(100% - 1px)")},
+      ${LN("#b8b8b8", "1px calc(100% - 1px)", "100% 1px")}, ${LN("#888888", "1px 1px", "100% 1px")}, ${LN("#888888", "1px 1px", "1px calc(100% - 3px)")}, #a8a8a8; }
+    .ie-sb .th { position: absolute; background: ${THUMB}; }
+    .ie-sb.v .th { left: 0; right: 0; box-shadow: 0 1px 0 #000, 0 -1px 0 #000; }
+    .ie-sb.h .th { top: 0; bottom: 0; box-shadow: 1px 0 0 #000, -1px 0 0 #000; }
+    .ie-sb .th::before { content: ""; position: absolute; width: 8px; height: 8px; }
+    .ie-sb.v .th::before { left: 3px; top: calc(50% - 4px); background: ${GRIP_V}; }
+    .ie-sb.h .th::before { top: 3px; left: calc(50% - 4px); background: ${GRIP_H}; }
+    .ie-sb .th.small::before { display: none; }
+    /* the recessed track's shading starts again just past the thumb */
+    .ie-sb .th::after { content: ""; position: absolute; }
+    .ie-sb.v .th::after { left: 0; right: 0; top: calc(100% + 1px); height: 2px; background: ${LN("#707070", "0 0", "calc(100% - 1px) 1px")}, ${LN("#888888", "1px 1px", "calc(100% - 3px) 1px")}, ${LN("#888888", "1px 1px", "1px 1px")}; }
+    .ie-sb.h .th::after { top: 0; bottom: 0; left: calc(100% + 1px); width: 2px; background: ${LN("#707070", "0 0", "1px 100%")}, ${LN("#888888", "1px 1px", "1px calc(100% - 3px)")}; }
+    .ie-sb .ar, .ie-sb .cn { flex: none; width: 14px; height: 14px; background: ${BTN("#b8b8b8")}; }
+    .ie-sb.v .ar { border-top: 1px solid #000; } .ie-sb.h .ar, .ie-sb.h .cn { border-left: 1px solid #000; }
+    .ie-sb .cn { display: none; background: ${BTN("#a8a8a8")}; } .sv > .ie-sb.h .cn { display: block; }
+    .ie-sb .ar::after { content: ""; display: block; width: 14px; height: 14px; }
+    .ie-sb .ar.up::after { background: ${glyph("up", "#000")}; } .ie-sb .ar.dn::after { background: ${glyph("dn", "#000")}; }
+    .ie-sb .ar.lf::after { background: ${glyph("lf", "#000")}; } .ie-sb .ar.rt::after { background: ${glyph("rt", "#000")}; }
+    .ie-sb.off .ar.up::after { background: ${glyph("up", "#888")}; } .ie-sb.off .ar.dn::after { background: ${glyph("dn", "#888")}; }
+    .ie-sb .ar:active { filter: brightness(0.8); } .ie-sb.off .ar:active { filter: none; }
+    .ie-sb.off .th { display: none; }
+  `;
+  // Adds IE scroll bars to host (position: relative). m() returns {sh, ch, st, sw, cw, sl}
+  // (scroll sizes/positions) or null when the page can't be read (another site: the vertical
+  // bar is then shown inactive); set({top, left}) scrolls. Returns {update, destroy}.
+  function addBars(host, m, set) {
+    const mk = (cls, inner) => { const d = document.createElement("div"); d.className = `ie-sb ${cls}`; d.innerHTML = inner; host.appendChild(d); return d; };
+    const vb = mk("v", `<div class="tr"><div class="th"></div></div><div class="ar up"></div><div class="ar dn"></div>`);
+    const hb = mk("h", `<div class="tr"><div class="th"></div></div><div class="ar lf"></div><div class="ar rt"></div><div class="cn"></div>`);
+    let cur = null, timers = [];
+    // Sizes and places both thumbs from the current scroll position.
+    const update = () => {
+      cur = m();
+      const needV = cur ? cur.sh > cur.ch + 1 : true, needH = cur ? cur.sw > cur.cw + 1 : false;
+      host.classList.toggle("sv", needV); host.classList.toggle("sh", needH);
+      vb.classList.toggle("off", !cur); hb.classList.toggle("off", !cur);
+      if (!cur) return;
+      const place = (bar, total, view, pos, vert) => {
+        const tr = bar.querySelector(".tr"), th = bar.querySelector(".th");
+        const len = vert ? tr.clientHeight : tr.clientWidth;
+        if (total <= view || len <= 0) return;
+        const size = Math.max(16, Math.round(len * view / total)), at = Math.round((len - size) * pos / (total - view));
+        th.classList.toggle("small", size < 18);
+        if (vert) { th.style.height = `${size - 1}px`; th.style.top = `${at}px`; } else { th.style.width = `${size - 1}px`; th.style.left = `${at}px`; }
+        th._len = len; th._size = size;
+      };
+      if (needV) place(vb, cur.sh, cur.ch, cur.st, true);
+      if (needH) place(hb, cur.sw, cur.cw, cur.sl, false);
+    };
+    // Thumb drag, track paging and arrow buttons (hold to repeat) for one bar.
+    const wire = (bar, vert) => {
+      const th = bar.querySelector(".th"), tr = bar.querySelector(".tr");
+      const key = vert ? "top" : "left", posK = vert ? "st" : "sl", totK = vert ? "sh" : "sw", viewK = vert ? "ch" : "cw";
+      const by = (d) => { if (!cur) return; set({ [key]: cur[posK] + d }); };
+      th.addEventListener("pointerdown", (e) => {
+        if (!cur) return; e.preventDefault(); e.stopPropagation(); th.setPointerCapture(e.pointerId);
+        const start = vert ? e.clientY : e.clientX, from = cur[posK], range = (th._len - th._size) || 1, span = cur[totK] - cur[viewK];
+        const mv = (ev) => set({ [key]: from + ((vert ? ev.clientY : ev.clientX) - start) * span / range });
+        const up = () => { th.removeEventListener("pointermove", mv); th.removeEventListener("pointerup", up); th.removeEventListener("pointercancel", up); };
+        th.addEventListener("pointermove", mv); th.addEventListener("pointerup", up); th.addEventListener("pointercancel", up);
+      });
+      const hold = (el, fn) => el.addEventListener("pointerdown", (e) => {
+        if (!cur) return; e.preventDefault(); e.stopPropagation(); fn(e);
+        const t1 = setTimeout(() => { const t2 = setInterval(() => fn(e), 50); timers.push(t2); }, 300); timers.push(t1);
+        const stop = () => { timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); timers = []; window.removeEventListener("pointerup", stop, true); };
+        window.addEventListener("pointerup", stop, true);
+      });
+      hold(tr, (e) => { if (e.target === th || th.contains(e.target)) return; const r = th.getBoundingClientRect(); const before = vert ? e.clientY < r.top : e.clientX < r.left; by((before ? -1 : 1) * Math.max(16, cur[viewK] - 16)); });
+      bar.querySelectorAll(".ar").forEach((a) => hold(a, () => by(a.classList.contains("up") || a.classList.contains("lf") ? -16 : 16)));
+      bar.addEventListener("wheel", (e) => { if (!cur) return; e.preventDefault(); set({ top: cur.st + e.deltaY, left: cur.sl + e.deltaX }); }, { passive: false });
+    };
+    wire(vb, true); wire(hb, false);
+    return { update, destroy: () => { timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); vb.remove(); hb.remove(); host.classList.remove("sv", "sh"); } };
+  }
+  // Width of the browser's own scroll bars (0 for overlay scroll bars on Macs and phones).
+  const nativeBarWidth = () => { const d = document.createElement("div"); d.style.cssText = "position:absolute;top:-999px;width:100px;height:100px;overflow:scroll"; document.body.appendChild(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; };
+  // Default window size: 420 × 720 on phones / narrow screens, 960 × 640 (3:2) on computers,
+  // scaled down with the same shape when the screen is smaller.
+  const defaultSize = () => {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const phone = vw < 700 || (window.matchMedia && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 768);
+    const [bw, bh] = phone ? [420, 720] : [960, 640];
+    const k = Math.min(1, (vw - 16) / bw, (vh - 110) / bh);
+    return { w: Math.round(bw * k), h: Math.round(bh * k) };
+  };
+
   const STYLE = `
     .ie { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; background: #e8e8e8; border: 1px solid #000;
       font: 9px ${G9}; line-height: 11px; color: #101010; -webkit-font-smoothing: none; font-smooth: never; }
@@ -194,7 +315,7 @@
     .ie-addr input { position: absolute; left: 20px; right: 4px; top: 2px; height: 14px; border: 0; outline: none; padding: 0; margin: 0; background: transparent;
       font: 9px ${G9}; line-height: 14px; color: #000; user-select: text; -webkit-user-select: text; }
     /* Favorites bar */
-    .ie-favs { flex: none; height: 24px; box-sizing: border-box; display: flex; padding-left: 21px; overflow: hidden; white-space: nowrap; background: ${BAR}; }
+    .ie-favs { flex: none; height: 24px; box-sizing: border-box; display: flex; position: relative; padding-left: 21px; overflow: hidden; white-space: nowrap; background: ${BAR}; }
     .ie-favs .fv { flex: none; height: 23px; display: flex; margin-right: 12px; cursor: pointer; position: relative; }
     .ie-favs .fv .at { width: 14px; height: 14px; margin-top: 5px; background: ${art("ie-at-bar")} 0 0 / 14px 14px no-repeat; }
     .ie-favs .fv .t { margin-left: 4px; padding-top: 7px; line-height: 11px; }
@@ -248,7 +369,20 @@
     .ie-tabs .hit { position: absolute; left: 0; right: 0; cursor: pointer; }
     .ie-tabs .txt { display: none; }
     .ie-view { flex: 1; min-width: 0; position: relative; background: #fff; border-top: 1px solid #000; border-bottom: 1px solid #000; }
-    .ie-view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+    /* The page sits in a clip box; another site's own scroll bars (width --xs) are pushed outside it
+       so only the IE bars show. --vr / --hb make room for the IE bars when they are shown. */
+    .ie-pg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+    .sv > .ie-pg, .sv > .ie-pl { right: 15px; } .sh > .ie-pg, .sh > .ie-pl { bottom: 15px; }
+    .ie-pg iframe { position: absolute; left: 0; top: 0; width: calc(100% + var(--xs, 0px)); height: calc(100% + var(--xs, 0px)); border: 0; background: #fff; }
+    .ie-plw { flex: 1; min-height: 0; position: relative; }
+    .ie-plw > .ie-pl { position: absolute; left: 0; top: 0; right: 0; bottom: 0; scrollbar-width: none; }
+    .ie-plw > .ie-pl::-webkit-scrollbar { display: none; }
+    .ie-favs .chev { position: absolute; right: 10px; top: 7px; width: 13px; height: 9px; background: ${art("ie-chevron")} 0 0 / 13px 9px no-repeat; cursor: pointer; display: none; }
+    .ie-favs .chev::before { content: ""; position: absolute; inset: -5px -4px; }
+    .ie-favs.more .chev { display: block; }
+    .ie.noart .ie-favs .chev { background: none; font: bold 11px ${G9}; line-height: 9px; } .ie.noart .ie-favs .chev::after { content: "»"; }
+    .ie.narrow .ie-throb { display: none; }
+${BAR_CSS}
     .w.dragging .ie-view iframe, .w.dragging .ie-hold iframe { pointer-events: none; }
     /* Status bar: 13 striped rows + #a8 row; the stripes carry on from the tab strip (--ie-sp) */
     .ie-status { flex: none; height: 14px; box-sizing: border-box; margin-right: 14px; position: relative; border-right: 1px solid #000; white-space: nowrap; overflow: hidden;
@@ -341,9 +475,9 @@
 
   // The Internet Explorer window: toolbar, address bar, favorites bar, Explorer bar, status bar.
   function browser(from) {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const sz = defaultSize();
     F().window({
-      key: KEY, title: "Internet Explorer", os9: 15, w: Math.min(851, vw - 16), h: Math.min(660, vh - 150), minW: 360,
+      key: KEY, title: "Internet Explorer", os9: 15, w: sz.w, h: sz.h, minW: 300,
       build(c, win) {
         c.innerHTML = `<div class="ie${hasArt ? "" : " noart"}">
           <div class="ie-tool">${BUTTONS.map((b) => b ? `<span class="ie-b ${b[0]}" data-help="${esc(b[2])}" data-i="${b[3]}"><span class="ic"></span><span class="mn"></span><span class="lb">${b[1]}</span></span>` : `<span class="ie-sep"></span>`).join("")}
@@ -367,11 +501,41 @@
         const frame = document.createElement("iframe");
         frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
         frame.setAttribute("allow", "fullscreen");
-        view.appendChild(frame);
+        const pg = document.createElement("div"); pg.className = "ie-pg"; pg.appendChild(frame); view.appendChild(pg);
+        // IE scroll bars for the page: live for pages this window can read (Live Home Page, Home
+        // Assistant pages); inactive for other sites, which still scroll with the wheel, trackpad or touch.
+        const SBW = nativeBarWidth();
+        let fdoc = null; // the page's document when readable
+        const pageBars = addBars(view, () => {
+          if (!fdoc) return null;
+          const se = fdoc.scrollingElement || fdoc.documentElement; if (!se) return null;
+          return { sh: se.scrollHeight, ch: se.clientHeight, st: se.scrollTop, sw: se.scrollWidth, cw: se.clientWidth, sl: se.scrollLeft };
+        }, ({ top, left }) => { try { const se = fdoc.scrollingElement || fdoc.documentElement; frame.contentWindow.scrollTo(left == null ? se.scrollLeft : left, top == null ? se.scrollTop : top); } catch (e) { /* page gone */ } });
+        let fro = null;
+        // Hooks the bars up to a newly loaded page (or marks them inactive for another site).
+        const hookBars = () => {
+          if (fro) { fro.disconnect(); fro = null; }
+          fdoc = null;
+          try { const d = frame.contentDocument; if (d && d.documentElement) fdoc = d; } catch (e) { fdoc = null; }
+          view.style.setProperty("--xs", fdoc ? "0px" : `${SBW}px`);
+          if (fdoc) {
+            const st = fdoc.createElement("style");
+            st.textContent = "html { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }";
+            (fdoc.head || fdoc.documentElement).appendChild(st);
+            frame.contentWindow.addEventListener("scroll", pageBars.update, { passive: true });
+            frame.contentWindow.addEventListener("resize", pageBars.update);
+            fro = new ResizeObserver(pageBars.update); fro.observe(fdoc.documentElement); if (fdoc.body) fro.observe(fdoc.body);
+          }
+          pageBars.update();
+        };
+        new ResizeObserver(pageBars.update).observe(view);
 
         // Keeps the status bar's stripes in step with the tab strip above it.
         const ro = new ResizeObserver(() => { const h = Math.round(main.getBoundingClientRect().height); ie.style.setProperty("--ie-sp", `${-((h - 1) % 3)}px`); });
         ro.observe(main);
+        // Narrow windows (phones) drop the globe so it doesn't cover the toolbar buttons.
+        const nro = new ResizeObserver(() => { ie.classList.toggle("narrow", ie.clientWidth < 560); if (typeof fitFavs === "function") fitFavs(); });
+        nro.observe(ie);
 
         let hist = [], idx = -1, loading = false, timer = null, zone = "Internet zone", hover = false;
         const cur = () => hist[idx] || HOME;
@@ -444,7 +608,7 @@
         };
         frame.addEventListener("load", () => {
           if (!frame.getAttribute("src") && !frame.getAttribute("srcdoc")) return;
-          setLoading(false);
+          setLoading(false); hookBars();
           let title = null, doc = null;
           try { doc = frame.contentDocument; title = doc && doc.title; } catch (e) { doc = null; }
           if (doc && cur() === HOME) hookHome(doc);
@@ -484,10 +648,24 @@
           favBar.textContent = "";
           for (const f of allFavs()) {
             const s = document.createElement("span"); s.className = "fv"; s.innerHTML = `<span class="at"></span><span class="t"></span>`; s.querySelector(".t").textContent = f.title;
-            s.addEventListener("click", () => go(f.url)); help(s, `Link: ${full(f.url)}`); favBar.appendChild(s);
+            s.addEventListener("click", () => go(f.url)); help(s, `Link: ${full(f.url)}`); s._fav = f; favBar.appendChild(s);
           }
+          const ch = document.createElement("span"); ch.className = "chev"; ch.title = "More favorites";
+          ch.addEventListener("click", (e) => { e.stopPropagation(); const hidden = [...favBar.querySelectorAll(".fv")].filter((x) => x.style.visibility === "hidden"); popMenu(ch, hidden.map((x) => [x._fav.title, () => go(x._fav.url)])); });
+          favBar.appendChild(ch);
+          fitFavs();
         };
+        // Hides favorites that don't fit whole and shows the » button for them (as IE does).
+        function fitFavs() {
+          const items = [...favBar.querySelectorAll(".fv")]; if (!items.length) return;
+          items.forEach((x) => { x.style.visibility = ""; });
+          const limit = favBar.clientWidth - 28;
+          let more = false;
+          for (const x of items) { if (x.offsetLeft + x.offsetWidth - 12 > limit) { x.style.visibility = "hidden"; more = true; } }
+          favBar.classList.toggle("more", more);
+        }
         drawFavBar();
+        if (document.fonts) document.fonts.ready.then(fitFavs);
 
         // Explorer bar
         let panelTab = load("m3-ie-panel", "");
@@ -672,7 +850,22 @@
             if (holder) { pbox.classList.add("holding"); if (holdFrame.dataset.u !== holder) { holdFrame.dataset.u = holder; loadInto(holdFrame, holder); } }
             else { holdFrame.dataset.u = ""; holdFrame.removeAttribute("srcdoc"); holdFrame.removeAttribute("src"); }
           }
-          placeBtns();
+          placeBtns(); wrapLists();
+        };
+        // Puts each panel list in a box with IE scroll bars (live: the list is part of this page).
+        let listBars = [];
+        const wrapLists = () => {
+          listBars.forEach((b) => b.destroy()); listBars = [];
+          pbox.querySelectorAll(".ie-pl").forEach((l) => {
+            if (l.querySelector(".ie-hold")) return; // Page Holder's held page keeps its own scrolling
+            const w = document.createElement("div"); w.className = "ie-plw"; l.replaceWith(w); w.appendChild(l);
+            const b = addBars(w, () => ({ sh: l.scrollHeight, ch: l.clientHeight, st: l.scrollTop, sw: l.scrollWidth, cw: l.clientWidth, sl: l.scrollLeft }),
+              ({ top, left }) => l.scrollTo(left == null ? l.scrollLeft : left, top == null ? l.scrollTop : top));
+            l.addEventListener("scroll", b.update, { passive: true });
+            const r = new ResizeObserver(b.update); r.observe(w);
+            listBars.push({ destroy: () => { r.disconnect(); b.destroy(); } });
+            b.update();
+          });
         };
         // Centers panel-button labels the way the screenshots do (half pixels round right).
         const placeBtns = () => pbox.querySelectorAll(".ie-pb").forEach((b) => { const t = b.firstChild; t.style.left = `${Math.ceil((b.clientWidth - t.offsetWidth) / 2)}px`; });
@@ -692,7 +885,7 @@
         window.addEventListener("pointerup", dragOff);
         // Free the pages' memory when the window closes.
         win.spec.onClose = () => {
-          clearTimeout(timer); ro.disconnect(); closeMenu();
+          clearTimeout(timer); ro.disconnect(); nro.disconnect(); if (fro) fro.disconnect(); listBars.forEach((b) => b.destroy()); closeMenu();
           IEHIST = []; // History is cleared when the browser closes.
           for (const k of subWins) { try { F().close(k); } catch (e) { /* already closed */ } }
           window.removeEventListener("blur", onBlur); window.removeEventListener("pointerup", dragOff);
