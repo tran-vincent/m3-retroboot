@@ -68,7 +68,7 @@
 //   • Edit this file, then bump its ?v= number under Settings > Dashboards > Resources and hard
 //     refresh (Shift+Reload, or right-click the desktop > Reload).
 //   • Scroll bars: live for pages this window can read (Live Home Page, Home Assistant pages) and
-//     for the Explorer-bar lists; another site's page can't be read, so its vertical bar shows
+//     for the Explorer-bar lists; another site's page can't be read, so both its bars show
 //     inactive (no thumb, gray arrows) and the page scrolls with the wheel / trackpad / touch.
 //   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
 // ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -209,12 +209,13 @@
     .ie-sb .ar.up::after { background: ${glyph("up", "#000")}; } .ie-sb .ar.dn::after { background: ${glyph("dn", "#000")}; }
     .ie-sb .ar.lf::after { background: ${glyph("lf", "#000")}; } .ie-sb .ar.rt::after { background: ${glyph("rt", "#000")}; }
     .ie-sb.off .ar.up::after { background: ${glyph("up", "#888")}; } .ie-sb.off .ar.dn::after { background: ${glyph("dn", "#888")}; }
+    .ie-sb.off .ar.lf::after { background: ${glyph("lf", "#888")}; } .ie-sb.off .ar.rt::after { background: ${glyph("rt", "#888")}; }
     .ie-sb .ar:active { filter: brightness(0.8); } .ie-sb.off .ar:active { filter: none; }
     .ie-sb.off .th { display: none; }
   `;
   // Adds IE scroll bars to host (position: relative). m() returns {sh, ch, st, sw, cw, sl}
-  // (scroll sizes/positions) or null when the page can't be read (another site: the vertical
-  // bar is then shown inactive); set({top, left}) scrolls. Returns {update, destroy}.
+  // (scroll sizes/positions) or null when the page can't be read (another site: both bars are
+  // then shown inactive); set({top, left}) scrolls. Returns {update, destroy}.
   function addBars(host, m, set) {
     const mk = (cls, inner) => { const d = document.createElement("div"); d.className = `ie-sb ${cls}`; d.innerHTML = inner; host.appendChild(d); return d; };
     const vb = mk("v", `<div class="tr"><div class="th"></div></div><div class="ar up"></div><div class="ar dn"></div>`);
@@ -223,7 +224,7 @@
     // Sizes and places both thumbs from the current scroll position.
     const update = () => {
       cur = m();
-      const needV = cur ? cur.sh > cur.ch + 1 : true, needH = cur ? cur.sw > cur.cw + 1 : false;
+      const needV = cur ? cur.sh > cur.ch + 1 : true, needH = cur ? cur.sw > cur.cw + 1 : true;
       host.classList.toggle("sv", needV); host.classList.toggle("sh", needH);
       vb.classList.toggle("off", !cur); hb.classList.toggle("off", !cur);
       if (!cur) return;
@@ -440,7 +441,7 @@ ${BAR_CSS}
     const link = (t, u) => `<li><a href="${esc(u)}">${esc(t)}</a></li>`;
     return `<!doctype html><html><head><meta charset="utf-8"><title>Home Assistant Today</title><style>
       body { margin: 0; background: #fff; font: 15px/1.35 Georgia, "Times New Roman", serif; color: #111; }
-      .pg { max-width: 640px; margin: 14px auto; padding: 0 12px; }
+      .pg { width: 640px; margin: 14px auto; padding: 0 12px; } /* fixed width like a 1999 page: narrow windows scroll sideways */
       .bar { background: #000; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; font: bold 17px Arial, sans-serif; }
       .bar i { font: 17px Georgia, serif; font-style: normal; }
       .hero { display: flex; align-items: center; gap: 18px; margin: 22px 0 16px; flex-wrap: wrap; }

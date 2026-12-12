@@ -24,7 +24,8 @@
 // Saved settings (localStorage / Home Assistant user data): m3-extensions-off.
 //
 // Code map (in file order):
-//   bar — Draws the progress bar.
+//   bar — Paints the progress bar on its canvas (repainted only when it grows a pixel; Dec 11:
+//     was a new SVG background per frame, which flickered).
 //   boxArt — Draws the gray startup box pixel for pixel.
 //   fitTitle — Positions the "HA OS 9" title.
 //   play — Runs the three startup stages.
@@ -50,9 +51,11 @@
   const EXT = [[6, 26], [38, 26], [70, 26], [103, 25], [134, 26], [166, 26], [199, 24], [230, 26], [263, 25]];
 
   const svg = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' shape-rendering='crispEdges'>${body}</svg>`)}")`;
-  // Progress bar, pixel for pixel from the screenshot (130x11; 126x8 inside).
-  function bar(p) {
-    const r = [], R = (x, y, w, h, c) => { if (w > 0 && h > 0) r.push(`<rect x='${x}' y='${y}' width='${w}' height='${h}' fill='${c}'/>`); };
+  // Progress bar, pixel for pixel from the screenshot (130x11; 126x8 inside), painted straight
+  // onto a canvas each frame (a new SVG picture per frame made the bar flicker while it decoded).
+  function bar(ctx, p) {
+    ctx.clearRect(0, 0, 130, 11);
+    const R = (x, y, w, h, c) => { if (w > 0 && h > 0) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); } };
     R(0, 0, 129, 1, "#aaa"); R(0, 0, 1, 11, "#aaa");
     R(1, 1, 128, 1, "#000"); R(1, 10, 128, 1, "#000"); R(1, 1, 1, 10, "#000"); R(128, 1, 1, 10, "#000"); R(129, 1, 1, 10, "#fff");
     R(2, 2, 125, 1, "#888"); R(127, 2, 1, 1, "#bbb"); R(2, 3, 125, 6, "#bbb"); R(127, 3, 1, 7, "#ddd"); R(2, 9, 126, 1, "#ddd");
@@ -63,7 +66,7 @@
       R(2 + n - 1, 2, 1, 1, "#333393"); R(2 + n - 1, 3, 1, 7, "#000051");
       if (n < 126) { R(2 + n, 2, 1, 8, "#000"); if (n < 125) R(3 + n, 2, 1, 8, "#555"); if (n < 124) R(4 + n, 2, 1, 8, "#888"); }
     }
-    return svg(130, 11, r.join(""));
+    return n;
   }
 
   // The box, pixel for pixel from the screenshot (338x259): black line, white/#aaa bevel,
@@ -97,7 +100,7 @@
     /* Title ("HA OS 9") drawn as live text where the original logo text was */
     .m3boot .ttl { position: absolute; left: 0; width: 334px; text-align: center; white-space: nowrap; color: #000;
       font-family: 'EB Garamond', Garamond, 'Times New Roman', Times, serif; font-weight: 400; letter-spacing: -0.02em; }
-    .m3boot .bar { position: absolute; left: 104px; top: 232px; width: 130px; height: 11px; image-rendering: pixelated; }
+    .m3boot .bar { position: absolute; left: 104px; top: 232px; width: 130px; height: 11px; display: block; image-rendering: pixelated; }
     .m3boot .ext { position: absolute; left: 0; bottom: 6px; height: 26px; width: 292px; background: url("${DIR}boot-extensions.png?v=1") 0 0 / 292px 26px no-repeat;
       image-rendering: pixelated; clip-path: inset(0 100% 0 0); }
   `;
@@ -177,17 +180,23 @@
     timers.push(setTimeout(() => {
       el.classList.add("s3");
       const b = box(STARTING);
-      const br = document.createElement("div"); br.className = "bar"; b.appendChild(br);
+      const br = document.createElement("canvas"); br.className = "bar"; br.width = 130; br.height = 11; b.appendChild(br);
+      const ctx = br.getContext("2d"); bar(ctx, 0); let lastN = 0, lastShown = -1; // drawn empty right away
       const ext = document.createElement("div"); ext.className = "ext";
       el.replaceChildren(b);
       if (art) el.appendChild(ext);
       const t0 = performance.now();
       const step = () => {
         const p = Math.min(1, (performance.now() - t0) / T3);
-        br.style.backgroundImage = bar(p);
+        // Repaint only when the bar grows by a pixel, and the icons only when one more appears.
+        const n = Math.max(0, Math.min(126, Math.round(126 * p)));
+        if (n !== lastN) { lastN = n; bar(ctx, p); }
         const shown = Math.floor(p * EXT.length + 0.0001);
-        const right = shown ? EXT[Math.min(shown, EXT.length) - 1] : null;
-        ext.style.clipPath = right ? `inset(0 ${292 - (right[0] + right[1])}px 0 0)` : "inset(0 100% 0 0)";
+        if (shown !== lastShown) {
+          lastShown = shown;
+          const right = shown ? EXT[Math.min(shown, EXT.length) - 1] : null;
+          ext.style.clipPath = right ? `inset(0 ${292 - (right[0] + right[1])}px 0 0)` : "inset(0 100% 0 0)";
+        }
         if (p < 1) raf = requestAnimationFrame(step);
         else timers.push(setTimeout(done, 250));
       };
