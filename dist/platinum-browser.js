@@ -26,6 +26,8 @@
 // Provides (window globals): window.__m3Browser (true; the app registers with the Finder as "browser").
 // Uses (from other files): window.__m3Finder (window, register, addStyle, hass, frontKey, close),
 //   window.__m3AppsApi.alertBox (name prompts for New Folder / New Favorite; platinum-apps.js).
+//   Home Assistant API GET /api/m3_newsstand/feed?url= (M3 Newsstand integration) — only for Page
+//   Holder's Links view of another site's page (the page's HTML is parsed for links, never run).
 // History: sessionStorage "m3-ie-history" [{url,title,t,sid}] — survives closing this window and
 //   page reloads, cleared when the web browser / app itself closes. This window's pages (sid) are
 //   listed first, earlier windows' pages in a folder per day. (The old localStorage key is removed.)
@@ -55,6 +57,8 @@
 //   addBars / glyph / px — IE5 scroll bars (teal thumb + grip, gray track, arrows) drawn in code.
 //   nativeBarWidth — width of the browser's own scroll bars (hidden for other sites' pages).
 //   framedBars — an iframe in a clip box with IE scroll bars (main page and Page Holder).
+//   pageLinks / drawLinks — Page Holder's Links view: the main page's links (read directly when
+//     possible, otherwise fetched via the M3 Newsstand integration's /api/m3_newsstand/feed).
 //   listWindow / holdFavsWindow — Name / Address list windows (Favorites, Page Holder Favorites);
 //     resizable from the size box in their corner (the window's own Finder size box).
 //   setCollapsed — collapsed view (◀||| / |||▶ in the tab strip; Back/Forward/Stop/Refresh there).
@@ -386,7 +390,11 @@
     .ie-doc a { color: #0000ee; text-decoration: underline; cursor: pointer; }
     .ie-holdtxt { padding: 58px 16px 0 21px; font: 18px/20px Helvetica, Arial, sans-serif; color: #555; -webkit-font-smoothing: auto; }
     .ie-holdtxt b { font-weight: 400; font-size: 23px; }
-    .ie-hold { flex: 1; min-height: 0; position: relative; background: #fff; }
+    /* The held page's box stays in the panel (hidden when not shown) so the page isn't reloaded on
+       every redraw; order: 1 keeps it under the header. */
+    .ie-hold { flex: 1; min-height: 0; position: relative; background: #fff; display: none; order: 1; }
+    .ie-pbox.holding .ie-hold { display: block; }
+    .ie-links .note { color: #555; white-space: normal; }
     /* Tab strip (22px; the picture is 23px wide when the panel is open so it covers the panel's
        right edge where the chosen tab joins it) */
     .ie-tabs { flex: none; width: 22px; position: relative; box-sizing: border-box; border-right: 1px solid #000;
@@ -663,7 +671,7 @@ ${BAR_CSS}
         const remember = (u, t) => {
           if (u === HOME) return;
           histSave([{ url: u, title: t || u, t: Date.now(), sid: SID }, ...histLoad().filter((x) => !(x.url === u && x.sid === SID))].slice(0, 200));
-          if (panelTab === "hist" || (panelTab === "holder" && holderLinks)) drawPanel();
+          if (panelTab === "hist") drawPanel();
         };
         const hostOf = (u) => { try { return new URL(u, location.href).host; } catch (e) { return u; } };
         const full = (u) => (u === HOME ? "about:home" : u.startsWith("/") ? location.origin + u : u);
@@ -712,6 +720,7 @@ ${BAR_CSS}
           }
           const t = title || (cur() === HOME ? "Home Assistant Today" : hostOf(cur()));
           setTitle(t); if (!hover) setStatus(zone); remember(cur(), t);
+          if (panelTab === "holder" && holderLinks) drawPanel(); // Links follows the main page
         });
 
         // Toolbar
@@ -774,8 +783,8 @@ ${BAR_CSS}
         const holdBox = document.createElement("div"); holdBox.className = "ie-hold";
         const holdFB = framedBars(holdBox, holdFrame);
         holdFrame.addEventListener("load", () => { try { const d = holdFrame.contentDocument; if (d && holder === HOME) hookHome(d); } catch (e) { /* other site */ } holdFB.hook(); });
-        let holderLinks = false; const seenLinks = new Set(); // Links button pressed; links opened from it
-        const closeMenu = () => { if (menuEl) { menuEl.remove(); menuEl = null; } c.querySelectorAll(".ie-pb.down").forEach((b) => b.classList.remove("down")); };
+        let holderLinks = false; const seenLinks = new Set(); // Links (links-only view) pressed; links opened from it
+        const closeMenu = () => { if (menuEl) { menuEl.remove(); menuEl = null; } c.querySelectorAll(".ie-pb.down:not(.tog)").forEach((b) => b.classList.remove("down")); };
         // Platinum pop-up menu beside a panel button (top-left on the button's right edge, as in
         // the screenshots): items [label, fn, {off, on}] or null for a divider line.
         const popMenu = (anchor, items) => {
@@ -796,9 +805,9 @@ ${BAR_CSS}
         };
         // A panel header button.
         const pbtn = (label, width, fn, opts = {}) => {
-          const b = document.createElement("span"); b.className = "ie-pb" + (opts.arrow ? " arrow" : "") + (opts.off ? " off" : "");
+          const b = document.createElement("span"); b.className = "ie-pb" + (opts.arrow ? " arrow" : "") + (opts.off ? " off" : "") + (opts.toggle ? " tog" : "");
           b.style.width = `${width}px`; b.innerHTML = `<span class="tx"></span>`; b.firstChild.textContent = label;
-          b.addEventListener("click", (e) => { e.stopPropagation(); if (b.classList.contains("off")) return; if (b.classList.contains("down")) { closeMenu(); return; } fn(b); });
+          b.addEventListener("click", (e) => { e.stopPropagation(); if (b.classList.contains("off")) return; if (!opts.toggle && b.classList.contains("down")) { closeMenu(); return; } fn(b); });
           return b;
         };
         const header = (...kids) => { const h = document.createElement("div"); h.className = "ie-ph"; h.append(...kids); return h; };
@@ -894,12 +903,65 @@ ${BAR_CSS}
         // The Page Holder Favorites window (double-click holds the page).
         const holdFavsWindow = (hold) => listWindow("app:browser-holdfavs", "Page Holder Favorites", load("m3-ie-holdfavs", []), (u) => hold(u),
           (it) => store("m3-ie-holdfavs", load("m3-ie-holdfavs", []).filter((x) => x.url !== it.url)));
+        // Reads the links on the main page: straight from the page when this window can read it
+        // (Live Home Page, Home Assistant pages); other sites are fetched through Home Assistant
+        // (M3 Newsstand integration, /api/m3_newsstand/feed) and parsed as plain data — never run.
+        const linkCache = new Map();
+        const pageLinks = async (u) => {
+          if (linkCache.has(u)) return linkCache.get(u);
+          const pick = (doc, base) => {
+            const seen = new Set(), out = [];
+            for (const a of doc.querySelectorAll("a[href]")) {
+              let url; try { url = new URL(a.getAttribute("href"), base).href; } catch (e) { continue; }
+              if (!/^https?:/i.test(url)) continue;
+              const text = (a.textContent || a.getAttribute("title") || "").replace(/\s+/g, " ").trim() || url;
+              const k = url + "\n" + text; if (seen.has(k)) continue; seen.add(k);
+              out.push({ url: url.startsWith(location.origin + "/") ? url.slice(location.origin.length) : url, text });
+              if (out.length >= 400) break;
+            }
+            return out;
+          };
+          let res;
+          try {
+            const d = frame.contentDocument;
+            if (d && d.documentElement && sameOrigin(u)) res = { links: pick(d, u === HOME ? location.href : new URL(u, location.href).href) };
+          } catch (e) { /* another site */ }
+          if (!res) {
+            try {
+              const r = await H().callApi("GET", `m3_newsstand/feed?url=${encodeURIComponent(full(u))}`);
+              if (!r || r.error || typeof r.text !== "string") throw new Error((r && r.error) || "");
+              res = { links: pick(new DOMParser().parseFromString(r.text, "text/html"), r.url || full(u)) };
+            } catch (e) {
+              const code = e && (e.status_code || e.status);
+              res = { error: code === 404 ? "Reading another site's links needs the M3 Newsstand integration (Settings → Devices & services)." : "This page's links couldn't be read." };
+            }
+          }
+          if (!res.error) linkCache.set(u, res);
+          return res;
+        };
+        // Fills the Links view with the main page's links (visited ones in purple).
+        const drawLinks = async (box) => {
+          const u = cur();
+          box.innerHTML = `<span class="note">Reading the links on this page…</span>`;
+          const res = await pageLinks(u);
+          if (!box.isConnected || cur() !== u) return;
+          box.textContent = "";
+          if (res.error || !res.links.length) { const n = document.createElement("span"); n.className = "note"; n.textContent = res.error || "This page has no links."; box.appendChild(n); return; }
+          const visited = new Set(histLoad().map((x) => full(x.url)));
+          for (const it of res.links) {
+            const a = document.createElement("a"); a.textContent = it.text;
+            if (seenLinks.has(it.url) || visited.has(full(it.url))) a.className = "seen";
+            help(a, `Link: ${full(it.url)}`);
+            a.addEventListener("click", () => { seenLinks.add(it.url); a.className = "seen"; go(it.url); });
+            box.appendChild(a);
+          }
+          const lb = listBars.find((b) => b.update); if (lb) lb.update();
+        };
         const drawPanel = () => {
           ie.classList.toggle("panel", !!panelTab);
           TABS.forEach(([id]) => ie.classList.toggle(`tab-${id}`, panelTab === id));
           c.querySelectorAll(".ie-tabs .txt").forEach((t) => t.classList.toggle("on", t.dataset.t === panelTab));
-          pbox.textContent = ""; pbox.classList.remove("holding"); closeMenu();
-          if (holdBox.isConnected) holdBox.remove();
+          [...pbox.childNodes].forEach((n) => { if (n !== holdBox) n.remove(); }); pbox.classList.remove("holding"); closeMenu();
           if (panelTab === "fav") {
             const t = favTree(), tb = tbFavs();
             const canDel = !!(findId(t, selected) || tb.some((m) => m.id === selected));
@@ -965,7 +1027,10 @@ ${BAR_CSS}
             drawTree(l, items, 29);
           } else if (panelTab === "holder") {
             const hold = (u) => { holder = u; holderLinks = false; store("m3-ie-holder", u); drawPanel(); };
-            const links = pbtn("Links", 35, () => { holderLinks = !holderLinks; drawPanel(); });
+            if (!holder) holderLinks = false;
+            // Add: copy the main page here. Clear: empty Page Holder (off when empty). Links: toggle
+            // the links-only view of the main page (off when Page Holder is empty).
+            const links = pbtn("Links", 35, () => { holderLinks = !holderLinks; drawPanel(); }, { off: !holder, toggle: true });
             pbox.appendChild(header(pbtn("Add", 29, () => hold(cur())), pbtn("Clear", 36, () => hold(""), { off: !holder }), links,
               pbtn("Favorites", 58, (b) => { const hf = load("m3-ie-holdfavs", []); popMenu(b, [
                 ["Add to Page Holder Favorites", () => {
@@ -977,28 +1042,24 @@ ${BAR_CSS}
                 null,
                 ...hf.map((f) => [f.title, () => hold(f.url)]),
               ]); }, { arrow: true })));
-            if (holderLinks) {
-              // Links pressed: the pages you've visited, as links; a click opens one in the main window.
+            if (holder) {
+              // The held page, with IE scroll bars (live when the page can be read). Its box stays put.
+              if (!holdBox.isConnected) pbox.appendChild(holdBox);
+              if (holdFrame.dataset.u !== holder) { holdFrame.dataset.u = holder; loadInto(holdFrame, holder); }
+            } else if (holdFrame.dataset.u) {
+              holdFrame.dataset.u = ""; holdFrame.removeAttribute("srcdoc"); holdFrame.removeAttribute("src");
+            }
+            if (holder && holderLinks) {
+              // Links pressed: every link on the page open in the main window; a click opens it there.
               links.classList.add("down");
               const l = listBox(true), box = document.createElement("div"); box.className = "ie-links";
-              const h = histLoad();
-              if (!h.length) box.textContent = "No links yet. Pages you visit appear here.";
-              for (const it of h) {
-                const a = document.createElement("a"); a.textContent = it.title && it.title !== it.url ? it.title : full(it.url);
-                if (seenLinks.has(it.url)) a.className = "seen";
-                help(a, `Link: ${full(it.url)}`);
-                a.addEventListener("click", () => { seenLinks.add(it.url); a.className = "seen"; go(it.url); });
-                box.appendChild(a);
-              }
               l.appendChild(box); pbox.appendChild(l);
+              drawLinks(box);
             } else if (holder) {
-              // The held page, with IE scroll bars (live when the page can be read).
-              pbox.appendChild(holdBox); pbox.classList.add("holding");
-              if (holdFrame.dataset.u !== holder) { holdFrame.dataset.u = holder; loadInto(holdFrame, holder); } else holdFB.update();
+              pbox.classList.add("holding"); holdFB.update();
             } else {
-              holdFrame.dataset.u = ""; holdFrame.removeAttribute("srcdoc"); holdFrame.removeAttribute("src");
               const l = listBox(true), txt = document.createElement("div"); txt.className = "ie-holdtxt";
-              txt.innerHTML = `<b>Page Holder</b> keeps a page beside the one you’re browsing.<br>Click Add to place the current page here, or pick one from Favorites. Links shows the pages you’ve visited.`;
+              txt.innerHTML = `<b>Page Holder</b> makes it easy to browse from any page containing a list of links.<br>Just place the page in the Page Holder pane by clicking on the Add button above, and then click on the links to view them in the main browser window.<br><br>For more information, see Help.`;
               l.appendChild(txt); pbox.appendChild(l);
             }
           }
@@ -1014,7 +1075,7 @@ ${BAR_CSS}
               ({ top, left }) => l.scrollTo(left == null ? l.scrollLeft : left, top == null ? l.scrollTop : top));
             l.addEventListener("scroll", b.update, { passive: true });
             const r = new ResizeObserver(b.update); r.observe(w);
-            listBars.push({ destroy: () => { r.disconnect(); b.destroy(); } });
+            listBars.push({ update: b.update, destroy: () => { r.disconnect(); b.destroy(); } });
             b.update();
           });
         };
