@@ -62,7 +62,9 @@
 //   listWindow / holdFavsWindow — Name / Address list windows (Favorites, Page Holder Favorites);
 //     resizable from the size box in their corner (the window's own Finder size box).
 //   setCollapsed — collapsed view (◀||| / |||▶ in the tab strip; Back/Forward/Stop/Refresh there).
-//   setPanelW — Explorer panel width (drag handle .ie-rsz; 60px … window − 142, let go under 60 = close).
+//   setPanelW — Explorer panel width (drag handle .ie-rsz; 60px … window − 142).
+//   togglePanel / tapped — double-tap the tab strip's empty space or the drag edge: close the
+//     panel all the way left, or reopen the last tab at the default 246px.
 //   isPhone / defaultSize — window size: 420 × 720 on phones, 960 × 640 (3:2) on computers; on phones
 //     the window then opens almost maximized (zoomed, 4px margin; the zoom box restores 420 × 720).
 //   store / push / pull — localStorage, plus syncing the favorites lists to your HA user.
@@ -397,7 +399,7 @@
     .ie-links .note { color: #555; white-space: normal; }
     /* Tab strip (22px; the picture is 23px wide when the panel is open so it covers the panel's
        right edge where the chosen tab joins it) */
-    .ie-tabs { flex: none; width: 22px; position: relative; box-sizing: border-box; border-right: 1px solid #000;
+    .ie-tabs { flex: none; width: 22px; touch-action: manipulation; position: relative; box-sizing: border-box; border-right: 1px solid #000;
       background: ${LN("#888888", "0 0", "100% 1px")}, ${LN("#a8a8a8", "100% 0", "1px 100%")}, ${LN("#f8f8f8", "0 0", "1px 100%")}, ${LN("#e8e8e8", "1px 0", "1px 100%")}, ${STRIPES} 0 1px / 100% 3px repeat-y; }
     .ie.tab-holder.panel .ie-tabs { background: ${LN("#888888", "0 0", "100% 1px")}, ${LN("#a8a8a8", "100% 0", "1px 100%")}, #e8e8e8; }
     .ie-tabs .pic { position: absolute; left: 0; top: 0; width: 22px; height: 375px; background: ${art("ie-tabs-closed")} 0 0 / 22px 375px no-repeat; pointer-events: none; }
@@ -1089,21 +1091,33 @@ ${BAR_CSS}
         c.querySelector(".ie-tabs .tg").addEventListener("click", () => setCollapsed(true));
         c.querySelector(".ie-tabs .ex").addEventListener("click", () => setCollapsed(false));
         c.querySelectorAll(".ie-tabs .hit.nav").forEach((h) => h.addEventListener("click", () => { const b = btn(h.dataset.n); if (b) b.click(); }));
-        // Drag the panel's right edge to resize it (remembered per browser, m3-ie-panelw). It can be
-        // dragged all the way to the left: let go below 60px and the panel closes (its last good width
-        // is kept for when you open a tab again).
-        const panelEl = c.querySelector(".ie-panel");
-        const setPanelW = (w, min = 60) => { const avail = main.clientWidth, max = avail > 320 ? avail - 22 - 120 : 2000; w = Math.round(Math.max(min, Math.min(max, w))); panelEl.style.width = `${w}px`; return w; };
+        // Drag the panel's right edge to resize it (60px … window − 142, remembered per browser in
+        // m3-ie-panelw). Double-tap / double-click the tab strip's empty space (or the drag edge)
+        // to close the panel all the way left, and again to reopen it at the default 246px.
+        const panelEl = c.querySelector(".ie-panel"), tabsEl = c.querySelector(".ie-tabs");
+        // Set the panel width within its limits and return the width used.
+        const setPanelW = (w) => { const avail = main.clientWidth, max = avail > 320 ? avail - 22 - 120 : 2000; w = Math.round(Math.max(60, Math.min(max, w))); panelEl.style.width = `${w}px`; return w; };
         setPanelW(load("m3-ie-panelw", 246));
+        // Close the panel, or reopen the last tab at the default width.
+        const togglePanel = () => { if (panelTab) openPanel(panelTab); else { store("m3-ie-panelw", setPanelW(246)); openPanel(lastTab || "fav"); } };
+        // Two taps / clicks within 350ms and 24px of each other count as a double-tap.
+        let tap0 = null;
+        const tapped = (e) => {
+          const now = performance.now();
+          if (tap0 && now - tap0.t < 350 && Math.abs(e.clientX - tap0.x) < 24 && Math.abs(e.clientY - tap0.y) < 24) { tap0 = null; togglePanel(); }
+          else tap0 = { t: now, x: e.clientX, y: e.clientY };
+        };
+        tabsEl.addEventListener("pointerup", (e) => { if (e.target === tabsEl) tapped(e); });
         const rsz = c.querySelector(".ie-rsz");
         rsz.addEventListener("pointerdown", (e) => {
           e.preventDefault(); e.stopPropagation(); rsz.setPointerCapture(e.pointerId); win.el.classList.add("dragging");
-          const x0 = e.clientX, w0 = panelEl.offsetWidth;
-          const mv = (ev) => setPanelW(w0 + ev.clientX - x0, 10);
-          const up = () => {
+          const x0 = e.clientX, y0 = e.clientY, w0 = panelEl.offsetWidth;
+          let moved = false;
+          const mv = (ev) => { if (Math.abs(ev.clientX - x0) > 4) moved = true; if (moved) setPanelW(w0 + ev.clientX - x0); };
+          const up = (ev) => {
             rsz.removeEventListener("pointermove", mv); rsz.removeEventListener("pointerup", up); rsz.removeEventListener("pointercancel", up); win.el.classList.remove("dragging");
-            if (panelEl.offsetWidth < 60) { store("m3-ie-panelw", setPanelW(w0 >= 60 ? w0 : 180)); if (panelTab) openPanel(panelTab); } // closes the panel
-            else store("m3-ie-panelw", panelEl.offsetWidth);
+            if (moved) { tap0 = null; store("m3-ie-panelw", panelEl.offsetWidth); }
+            else if (ev.type === "pointerup") tapped({ clientX: x0, clientY: y0 });
           };
           rsz.addEventListener("pointermove", mv); rsz.addEventListener("pointerup", up); rsz.addEventListener("pointercancel", up);
         });
