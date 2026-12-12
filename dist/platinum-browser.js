@@ -26,8 +26,9 @@
 // Provides (window globals): window.__m3Browser (true; the app registers with the Finder as "browser").
 // Uses (from other files): window.__m3Finder (window, register, addStyle, hass, frontKey, close),
 //   window.__m3AppsApi.alertBox (name prompts for New Folder / New Favorite; platinum-apps.js).
-// History: kept in memory only (IEHIST) and emptied when the browser window closes (or the page
-//   reloads); the old m3-ie-history key is removed at load.
+// History: sessionStorage "m3-ie-history" [{url,title,t,sid}] — survives closing this window and
+//   page reloads, cleared when the web browser / app itself closes. This window's pages (sid) are
+//   listed first, earlier windows' pages in a folder per day. (The old localStorage key is removed.)
 // Listens for events: m3-finder-ready; window blur (front-window on page click), pointerup.
 // Synced to your HA user (frontend user data "m3-browser" {favs, favtree, scrap, holdfavs}, pulled
 //   each time the browser opens, pushed 0.3 s after a change): m3-ie-favs, m3-ie-favtree, m3-ie-scrap,
@@ -37,7 +38,9 @@
 //   pages below them [{id,type:page|folder|divider,...}]), m3-ie-holdfavs (Page Holder Favorites),
 //   m3-ie-panel ("" | fav | hist | search | scrap | holder — the open Explorer tab),
 //   m3-ie-tree (open folders), m3-ie-scrap (Scrapbook: pages, folders, dividers),
-//   m3-ie-engine (google | wikipedia | hadocs), m3-ie-holder (the page held in Page Holder).
+//   m3-ie-engine (google | wikipedia | hadocs), m3-ie-holder (the page held in Page Holder),
+//   m3-ie-panelw (Explorer panel width, drag its right edge), m3-ie-collapsed (collapsed view on),
+//   m3-ie-tree-closed (History day folders you closed).
 //
 // Layout (1x pixels, measured from the screenshots; the .ie box is the window's black-edged well):
 //   toolbar 42px (buttons 56 wide from x 11; icons 56×26 at y 2; label baseline y 35; separator
@@ -51,6 +54,10 @@
 //   ART / art() — private image names and their URLs.
 //   addBars / glyph / px — IE5 scroll bars (teal thumb + grip, gray track, arrows) drawn in code.
 //   nativeBarWidth — width of the browser's own scroll bars (hidden for other sites' pages).
+//   framedBars — an iframe in a clip box with IE scroll bars (main page and Page Holder).
+//   listWindow / holdFavsWindow — Name / Address list windows (Favorites, Page Holder Favorites).
+//   setCollapsed — collapsed view (◀||| / |||▶ in the tab strip; Back/Forward/Stop/Refresh there).
+//   setPanelW — Explorer panel width (drag handle .ie-rsz).
 //   isPhone / defaultSize — window size: 420 × 720 on phones, 960 × 640 (3:2) on computers; on phones
 //     the window then opens almost maximized (zoomed, 4px margin; the zoom box restores 420 × 720).
 //   store / push / pull — localStorage, plus syncing the favorites lists to your HA user.
@@ -226,11 +233,12 @@
     .ie-sb.off .ar.lf::after { background: ${glyph("lf", "#888")}; } .ie-sb.off .ar.rt::after { background: ${glyph("rt", "#888")}; }
     .ie-sb .ar:active { filter: brightness(0.8); } .ie-sb.off .ar:active { filter: none; }
     .ie-sb.off .th { display: none; }
+    .ie-sb.off .tr { background: #e8e8e8; } /* inactive: flat track, as in the screenshots */
   `;
   // Adds IE scroll bars to host (position: relative). m() returns {sh, ch, st, sw, cw, sl}
   // (scroll sizes/positions) or null when the page can't be read (another site: both bars are
   // then shown inactive); set({top, left}) scrolls. Returns {update, destroy}.
-  function addBars(host, m, set) {
+  function addBars(host, m, set, opts = {}) {
     const mk = (cls, inner) => { const d = document.createElement("div"); d.className = `ie-sb ${cls}`; d.innerHTML = inner; host.appendChild(d); return d; };
     const vb = mk("v", `<div class="tr"><div class="th"></div></div><div class="ar up"></div><div class="ar dn"></div>`);
     const hb = mk("h", `<div class="tr"><div class="th"></div></div><div class="ar lf"></div><div class="ar rt"></div><div class="cn"></div>`);
@@ -238,9 +246,10 @@
     // Sizes and places both thumbs from the current scroll position.
     const update = () => {
       cur = m();
-      const needV = cur ? cur.sh > cur.ch + 1 : true, needH = cur ? cur.sw > cur.cw + 1 : true;
+      const canV = !!cur && cur.sh > cur.ch + 1, canH = !!cur && cur.sw > cur.cw + 1;
+      const needV = canV || !cur || !!opts.always, needH = canH || !cur || !!opts.always;
       host.classList.toggle("sv", needV); host.classList.toggle("sh", needH);
-      vb.classList.toggle("off", !cur); hb.classList.toggle("off", !cur);
+      vb.classList.toggle("off", !canV); hb.classList.toggle("off", !canH);
       if (!cur) return;
       const place = (bar, total, view, pos, vert) => {
         const tr = bar.querySelector(".tr"), th = bar.querySelector(".th");
@@ -251,14 +260,14 @@
         if (vert) { th.style.height = `${size - 1}px`; th.style.top = `${at}px`; } else { th.style.width = `${size - 1}px`; th.style.left = `${at}px`; }
         th._len = len; th._size = size;
       };
-      if (needV) place(vb, cur.sh, cur.ch, cur.st, true);
-      if (needH) place(hb, cur.sw, cur.cw, cur.sl, false);
+      if (canV) place(vb, cur.sh, cur.ch, cur.st, true);
+      if (canH) place(hb, cur.sw, cur.cw, cur.sl, false);
     };
     // Thumb drag, track paging and arrow buttons (hold to repeat) for one bar.
     const wire = (bar, vert) => {
       const th = bar.querySelector(".th"), tr = bar.querySelector(".tr");
       const key = vert ? "top" : "left", posK = vert ? "st" : "sl", totK = vert ? "sh" : "sw", viewK = vert ? "ch" : "cw";
-      const by = (d) => { if (!cur) return; set({ [key]: cur[posK] + d }); };
+      const by = (d) => { if (!cur || bar.classList.contains("off")) return; set({ [key]: cur[posK] + d }); };
       th.addEventListener("pointerdown", (e) => {
         if (!cur) return; e.preventDefault(); e.stopPropagation(); th.setPointerCapture(e.pointerId);
         th.classList.add("held");
@@ -374,8 +383,7 @@
     .ie-doc a { color: #0000ee; text-decoration: underline; cursor: pointer; }
     .ie-holdtxt { padding: 58px 16px 0 21px; font: 18px/20px Helvetica, Arial, sans-serif; color: #555; -webkit-font-smoothing: auto; }
     .ie-holdtxt b { font-weight: 400; font-size: 23px; }
-    .ie-hold { flex: 1; min-height: 0; position: relative; display: none; } .ie-hold iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
-    .ie-pbox.holding .ie-hold { display: block; } .ie-pbox.holding .ie-holdtxt { display: none; }
+    .ie-hold { flex: 1; min-height: 0; position: relative; background: #fff; }
     /* Tab strip (22px; the picture is 23px wide when the panel is open so it covers the panel's
        right edge where the chosen tab joins it) */
     .ie-tabs { flex: none; width: 22px; position: relative; box-sizing: border-box; border-right: 1px solid #000;
@@ -385,6 +393,54 @@
     .ie.panel .ie-tabs .pic { left: -1px; width: 23px; background-size: 23px 375px; }
     ${TABS.map(([id]) => `.ie.panel.tab-${id} .ie-tabs .pic { background-image: ${art(`ie-tabs-${id}`)}; }`).join("\n    ")}
     .ie-tabs .hit { position: absolute; left: 0; right: 0; cursor: pointer; }
+    /* Explorer bar resize handle: the strip between the panel's box and its right edge */
+    .ie-rsz { position: absolute; right: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 3; touch-action: none; }
+    .w.dragging .ie-hold iframe { pointer-events: none; }
+    /* Page Holder: Links list (Times, blue / purple once opened) */
+    .ie-links { padding: 8px 8px 10px; font: 13px/17px "Times New Roman", Times, serif; -webkit-font-smoothing: auto; }
+    .ie-links a { display: block; color: #0000ee; text-decoration: underline; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ie-links a.seen { color: #8b21aa; }
+    /* Collapsed view (the ◀||| button): no toolbar, address bar, favorites bar or status bar; the
+       tab strip gets Back / Forward / Stop / Refresh and the |||▶ button, and the globe at the bottom. */
+    .ie.collapsed .ie-tool, .ie.collapsed .ie-addr, .ie.collapsed .ie-favs, .ie.collapsed .ie-status { display: none; }
+    .ie.collapsed .ie-view { border-top: 0; border-bottom: 0; }
+    .ie.collapsed .ie-tabs { background: ${LN("#a8a8a8", "100% 0", "1px 100%")}, ${LN("#f8f8f8", "0 0", "1px 100%")}, ${LN("#e8e8e8", "1px 0", "1px 100%")}, ${STRIPES} 0 0 / 100% 3px repeat-y; }
+    .ie.collapsed.tab-holder.panel .ie-tabs { background: ${LN("#a8a8a8", "100% 0", "1px 100%")}, #e8e8e8; }
+    .ie.collapsed .ie-tabs .pic, .ie.collapsed .ie-tabs .txt, .ie.collapsed .ie-tabs .hit[data-p] { margin-top: 92px; }
+    .ie-tabs .ctop, .ie-tabs .cn, .ie-tabs .cgl { display: none; position: absolute; pointer-events: none; }
+    .ie.collapsed .ie-tabs .ctop, .ie.collapsed .ie-tabs .cn, .ie.collapsed .ie-tabs .cgl { display: block; }
+    .ie-tabs .ctop { left: 0; top: 0; width: 22px; height: 117px; background: ${art("ie-cstrip-top")} 0 0 / 22px 117px no-repeat; }
+    .ie-tabs .cn { left: 2px; width: 18px; height: 23px; background: center / 18px 23px no-repeat; }
+    ${["back", "forward", "stop", "refresh"].map((n, i) => `.ie-tabs .cn.${n} { top: ${23 * i}px; background-image: ${art(`ie-cs-${n}-on`)}; } .ie-tabs .cn.${n}.off { background-image: ${art(`ie-cs-${n}-off`)}; }`).join("\n    ")}
+    .ie-tabs .cgl { left: 3px; bottom: 4px; width: 12px; height: 12px; background: ${art("ie-globe")} 0 0 / 12px 12px no-repeat; }
+    .ie-tabs .hit.nav, .ie-tabs .hit.ex { display: none; } .ie.collapsed .ie-tabs .hit.nav, .ie.collapsed .ie-tabs .hit.ex { display: block; }
+    .ie.collapsed .ie-tabs .hit.tg { display: none; }
+    .ie.collapsed .ie-tabs .hit.nav:active + .cn { filter: brightness(0.8); }
+    .ie.noart.collapsed .ie-tabs .ctop { background: none; } .ie.noart .ie-tabs .cn { background: none !important; text-align: center; font: 12px/23px sans-serif; color: #2f7db5; }
+    .ie.noart .ie-tabs .cn.off { color: #a9c3d6; }
+    .ie.noart .ie-tabs .cn.back::after { content: "◀"; } .ie.noart .ie-tabs .cn.forward::after { content: "▶"; } .ie.noart .ie-tabs .cn.stop::after { content: "✕"; } .ie.noart .ie-tabs .cn.refresh::after { content: "↻"; }
+    /* List windows (Page Holder Favorites, Favorites), from the user's screenshot: Name / Address
+       header cells, 19px rows, selected name white on black, IE scroll bars. */
+    .ie-lw { flex: 1; overflow: hidden; }
+    .ie-lw .hd { flex: none; height: 20px; display: flex; position: relative; z-index: 1; }
+    .ie-lw .hc { flex: none; height: 20px; box-sizing: border-box; position: relative; overflow: hidden; white-space: nowrap;
+      background: ${LN("#303030", "0 100%", "100% 1px")}, ${LN("#888888", "0 calc(100% - 1px)", "100% 1px")}, ${LN("#606060", "0 0", "1px 100%")}, ${LN("#303030", "100% 0", "1px 100%")},
+        ${LN("#888888", "calc(100% - 1px) 0", "1px 100%")}, ${LN("#f8f8f8", "1px 0", "1px 100%")}, ${LN("#f8f8f8", "0 0", "100% 1px")}, #c8c8c8; }
+    .ie-lw .hc .tx { position: absolute; top: 5px; line-height: 11px; }
+    .ie-lw .hc.ic { width: 20px; } .ie-lw .hc.ic i { position: absolute; left: 1px; top: 1px; width: 17px; height: 17px; background: ${art("ie-lw-head")} 0 0 / 17px 17px no-repeat; }
+    .ie-lw .hc.nm { width: 244px; } .ie-lw .hc.ad { flex: 1; min-width: 274px; }
+    .ie-lw .bd { flex: 1; min-height: 0; position: relative; }
+    .ie-lw .bd > .ie-pl { position: absolute; inset: 0; overflow: auto; scrollbar-width: none; background: #e8e8e8; }
+    .ie-lw .bd > .ie-pl::-webkit-scrollbar { display: none; }
+    .ie-lw .bd.sv > .ie-pl { right: 15px; } .ie-lw .bd.sh > .ie-pl { bottom: 15px; }
+    .ie-lw .lr { height: 19px; box-sizing: border-box; border-bottom: 1px solid #f8f8f8; position: relative; min-width: 538px; white-space: nowrap; cursor: default; }
+    .ie-lw .lr .i { position: absolute; left: 48px; top: 1px; width: 15px; height: 15px; background: ${art("ie-lw-item")} 0 0 / 15px 15px no-repeat; }
+    .ie-lw .lr .i.at { left: 49px; top: 2px; width: 14px; height: 14px; background-image: ${art("ie-at-list")}; background-size: 14px 14px; }
+    .ie-lw .lr .i.fd { left: 48px; top: 4px; width: 15px; height: 9px; background-image: ${art("ie-folder")}; background-size: 15px 9px; }
+    .ie-lw .lr .n { position: absolute; left: 68px; top: 3px; height: 12px; line-height: 12px; max-width: 192px; overflow: hidden; text-overflow: ellipsis; }
+    .ie-lw .lr.sel .n { background: #000; color: #fff; }
+    .ie-lw .lr .a { position: absolute; left: 275px; top: 3px; line-height: 12px; }
+    .ie.noart .ie-lw .lr .i, .ie.noart .ie-lw .hc.ic i { background: none; }
     .ie-tabs .txt { display: none; }
     .ie-view { flex: 1; min-width: 0; position: relative; background: #fff; border-top: 1px solid #000; border-bottom: 1px solid #000; }
     /* The page sits in a clip box; another site's own scroll bars (width --xs) are pushed outside it
@@ -395,6 +451,7 @@
     .ie-plw { flex: 1; min-height: 0; position: relative; }
     .ie-plw > .ie-pl { position: absolute; left: 0; top: 0; right: 0; bottom: 0; scrollbar-width: none; }
     .ie-plw > .ie-pl::-webkit-scrollbar { display: none; }
+    .ie-plw.sv > .ie-pl { right: 15px; } .ie-plw.sh > .ie-pl { bottom: 15px; }
     .ie-favs .chev { position: absolute; right: 10px; top: 7px; width: 13px; height: 9px; background: ${art("ie-chevron")} 0 0 / 13px 9px no-repeat; cursor: pointer; display: none; }
     .ie-favs .chev::before { content: ""; position: absolute; inset: -5px -4px; }
     .ie-favs.more .chev { display: block; }
@@ -491,7 +548,12 @@ ${BAR_CSS}
   }
 
   let hasArt = true; // set by setup() after checking the private pictures
-  let IEHIST = []; // History tab: pages visited since the browser opened (memory only, cleared on close)
+  // History tab: kept in sessionStorage, so it survives closing / reopening this window and page
+  // reloads, and is cleared when you close the web browser (or the Home Assistant app) itself.
+  const HKEY = "m3-ie-history";
+  let memHist = [];
+  const histLoad = () => { try { const v = JSON.parse(sessionStorage.getItem(HKEY)); return Array.isArray(v) ? v : memHist; } catch (e) { return memHist; } };
+  const histSave = (h) => { memHist = h; try { sessionStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) { /* memory copy kept */ } };
 
   // The Internet Explorer window: toolbar, address bar, favorites bar, Explorer bar, status bar.
   function browser(from) {
@@ -504,8 +566,9 @@ ${BAR_CSS}
             <span class="ie-throb" data-help="Opens this page in a new browser tab."><span class="g"></span><span class="o"></span></span></div>
           <div class="ie-addr"><span class="lbl"></span><span class="box"><span class="at"></span><input spellcheck="false" autocomplete="off" aria-label="Address"></span><span class="go" data-help="Opens the address you typed."></span></div>
           <div class="ie-favs"></div>
-          <div class="ie-main"><div class="ie-panel"><div class="ie-pbox"></div></div>
-            <div class="ie-tabs"><span class="pic"></span>${TABS.map(([id, t, y0, y1]) => `<span class="txt" data-t="${id}" style="top:${y0}px;height:${y1 - y0}px">${t}</span><span class="hit" data-p="${id}" style="top:${y0}px;height:${y1 - y0}px" title="${t}"></span>`).join("")}<span class="hit tg" style="top:0;height:24px" title="Show / hide the Explorer bar"></span></div>
+          <div class="ie-main"><div class="ie-panel"><div class="ie-pbox"></div><span class="ie-rsz" title="Drag to resize"></span></div>
+            <div class="ie-tabs"><span class="pic"></span>${TABS.map(([id, t, y0, y1]) => `<span class="txt" data-t="${id}" style="top:${y0}px;height:${y1 - y0}px">${t}</span><span class="hit" data-p="${id}" style="top:${y0}px;height:${y1 - y0}px" title="${t}"></span>`).join("")}<span class="hit tg" style="top:0;height:24px" title="Collapse the window (hide the toolbar and address bar)"></span>
+              <span class="ctop"></span>${["back", "forward", "stop", "refresh"].map((n, i) => `<span class="hit nav" data-n="${n}" style="top:${23 * i}px;height:23px" title="${n[0].toUpperCase() + n.slice(1)}"></span><span class="cn ${n}"></span>`).join("")}<span class="hit ex" style="top:92px;height:24px" title="Show the toolbar and address bar"></span><span class="cgl"></span></div>
             <div class="ie-view"></div></div>
           <div class="ie-status"><i class="gl"></i><span class="st">Internet zone</span></div>
         </div>`;
@@ -521,34 +584,39 @@ ${BAR_CSS}
         const frame = document.createElement("iframe");
         frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
         frame.setAttribute("allow", "fullscreen");
-        const pg = document.createElement("div"); pg.className = "ie-pg"; pg.appendChild(frame); view.appendChild(pg);
-        // IE scroll bars for the page: live for pages this window can read (Live Home Page, Home
-        // Assistant pages); inactive for other sites, which still scroll with the wheel, trackpad or touch.
         const SBW = nativeBarWidth();
-        let fdoc = null; // the page's document when readable
-        const pageBars = addBars(view, () => {
-          if (!fdoc) return null;
-          const se = fdoc.scrollingElement || fdoc.documentElement; if (!se) return null;
-          return { sh: se.scrollHeight, ch: se.clientHeight, st: se.scrollTop, sw: se.scrollWidth, cw: se.clientWidth, sl: se.scrollLeft };
-        }, ({ top, left }) => { try { const se = fdoc.scrollingElement || fdoc.documentElement; frame.contentWindow.scrollTo(left == null ? se.scrollLeft : left, top == null ? se.scrollTop : top); } catch (e) { /* page gone */ } });
-        let fro = null;
-        // Hooks the bars up to a newly loaded page (or marks them inactive for another site).
-        const hookBars = () => {
-          if (fro) { fro.disconnect(); fro = null; }
-          fdoc = null;
-          try { const d = frame.contentDocument; if (d && d.documentElement) fdoc = d; } catch (e) { fdoc = null; }
-          view.style.setProperty("--xs", fdoc ? "0px" : `${SBW}px`);
-          if (fdoc) {
-            const st = fdoc.createElement("style");
-            st.textContent = "html { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }";
-            (fdoc.head || fdoc.documentElement).appendChild(st);
-            frame.contentWindow.addEventListener("scroll", pageBars.update, { passive: true });
-            frame.contentWindow.addEventListener("resize", pageBars.update);
-            fro = new ResizeObserver(pageBars.update); fro.observe(fdoc.documentElement); if (fdoc.body) fro.observe(fdoc.body);
-          }
-          pageBars.update();
+        // Puts an iframe in host (position: relative) with IE scroll bars: live for pages this window
+        // can read (Live Home Page, Home Assistant pages); inactive for other sites, which still scroll
+        // with the wheel, trackpad or touch. Returns {hook (call on each page load), destroy}.
+        const framedBars = (host, fr) => {
+          const pg = document.createElement("div"); pg.className = "ie-pg"; pg.appendChild(fr); host.appendChild(pg);
+          let fdoc = null, fro = null;
+          const bars = addBars(host, () => {
+            if (!fdoc) return null;
+            const se = fdoc.scrollingElement || fdoc.documentElement; if (!se) return null;
+            return { sh: se.scrollHeight, ch: se.clientHeight, st: se.scrollTop, sw: se.scrollWidth, cw: se.clientWidth, sl: se.scrollLeft };
+          }, ({ top, left }) => { try { const se = fdoc.scrollingElement || fdoc.documentElement; fr.contentWindow.scrollTo(left == null ? se.scrollLeft : left, top == null ? se.scrollTop : top); } catch (e) { /* page gone */ } });
+          const hro = new ResizeObserver(bars.update); hro.observe(host);
+          // Hooks the bars up to a newly loaded page (or marks them inactive for another site).
+          const hook = () => {
+            if (fro) { fro.disconnect(); fro = null; }
+            fdoc = null;
+            try { const d = fr.contentDocument; if (d && d.documentElement) fdoc = d; } catch (e) { fdoc = null; }
+            host.style.setProperty("--xs", fdoc ? "0px" : `${SBW}px`);
+            if (fdoc) {
+              const st = fdoc.createElement("style");
+              st.textContent = "html { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }";
+              (fdoc.head || fdoc.documentElement).appendChild(st);
+              fr.contentWindow.addEventListener("scroll", bars.update, { passive: true });
+              fr.contentWindow.addEventListener("resize", bars.update);
+              fro = new ResizeObserver(bars.update); fro.observe(fdoc.documentElement); if (fdoc.body) fro.observe(fdoc.body);
+            }
+            bars.update();
+          };
+          return { hook, update: bars.update, destroy: () => { if (fro) fro.disconnect(); hro.disconnect(); bars.destroy(); } };
         };
-        new ResizeObserver(pageBars.update).observe(view);
+        const pageFB = framedBars(view, frame);
+        const hookBars = pageFB.hook;
 
         // Keeps the status bar's stripes in step with the tab strip above it.
         const ro = new ResizeObserver(() => { const h = Math.round(main.getBoundingClientRect().height); ie.style.setProperty("--ie-sp", `${-((h - 1) % 3)}px`); });
@@ -558,6 +626,7 @@ ${BAR_CSS}
         nro.observe(ie);
 
         let hist = [], idx = -1, loading = false, timer = null, zone = "Internet zone", hover = false;
+        const SID = Date.now().toString(36); // this window's History session
         const cur = () => hist[idx] || HOME;
         const sameOrigin = (u) => u === HOME || u.startsWith("/") || u.startsWith(location.origin);
         const setStatus = (t) => { status.textContent = t; };
@@ -572,6 +641,8 @@ ${BAR_CSS}
           btn("stop").classList.toggle("off", !loading);
           btn("autofill").classList.add("off");
           btn("print").classList.toggle("off", !sameOrigin(cur()));
+          // The collapsed view's tab-strip buttons follow the toolbar.
+          ["back", "forward", "stop", "refresh"].forEach((n) => { const cn = c.querySelector(`.ie-tabs .cn.${n}`); if (cn) cn.classList.toggle("off", btn(n).classList.contains("off")); });
         };
         const setTitle = (t) => { const tt = win.el.querySelector(".tt"); if (tt) tt.textContent = t || "Internet Explorer"; };
         const engine = () => load("m3-ie-engine", "google");
@@ -585,10 +656,11 @@ ${BAR_CSS}
           if (/\s/.test(u) || !/\.[a-z]{2,}(\/|$|:|\?)/i.test(u)) return SEARCH(u, engine());
           return `http://${u}`;
         };
+        // Adds a page to History (this window's session; a repeat visit moves it to the top).
         const remember = (u, t) => {
           if (u === HOME) return;
-          IEHIST = [{ url: u, title: t || u, t: Date.now() }, ...IEHIST.filter((x) => x.url !== u)].slice(0, 40);
-          if (panelTab === "hist") drawPanel();
+          histSave([{ url: u, title: t || u, t: Date.now(), sid: SID }, ...histLoad().filter((x) => !(x.url === u && x.sid === SID))].slice(0, 200));
+          if (panelTab === "hist" || (panelTab === "holder" && holderLinks)) drawPanel();
         };
         const hostOf = (u) => { try { return new URL(u, location.href).host; } catch (e) { return u; } };
         const full = (u) => (u === HOME ? "about:home" : u.startsWith("/") ? location.origin + u : u);
@@ -695,7 +767,11 @@ ${BAR_CSS}
         let holder = load("m3-ie-holder", "");
         const holdFrame = document.createElement("iframe");
         holdFrame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        holdFrame.addEventListener("load", () => { try { const d = holdFrame.contentDocument; if (d && holder === HOME) hookHome(d); } catch (e) { /* other site */ } });
+        // Page Holder's held page sits in its own box with IE scroll bars (kept between redraws).
+        const holdBox = document.createElement("div"); holdBox.className = "ie-hold";
+        const holdFB = framedBars(holdBox, holdFrame);
+        holdFrame.addEventListener("load", () => { try { const d = holdFrame.contentDocument; if (d && holder === HOME) hookHome(d); } catch (e) { /* other site */ } holdFB.hook(); });
+        let holderLinks = false; const seenLinks = new Set(); // Links button pressed; links opened from it
         const closeMenu = () => { if (menuEl) { menuEl.remove(); menuEl = null; } c.querySelectorAll(".ie-pb.down").forEach((b) => b.classList.remove("down")); };
         // Platinum pop-up menu beside a panel button (top-left on the button's right edge, as in
         // the screenshots): items [label, fn, {off, on}] or null for a divider line.
@@ -775,28 +851,52 @@ ${BAR_CSS}
           else { if (url === HOME) { setStatus("The Live Home Page is already a favorite."); return; } store("m3-ie-favs", [...tbFavs().filter((x) => x.url !== url), page].slice(-30)); drawFavBar(); }
           drawPanel();
         };
-        // A small Finder window listing pages (Favorites / Page Holder Favorites windows).
-        const listWindow = (key, title, items, onOpen) => {
-          F().window({ key, title, w: 280, h: 340, minW: 200, build(wc) {
-            wc.innerHTML = `<div class="ie ie-lw"><div class="ie-pl"></div></div>`;
-            const l = wc.querySelector(".ie-pl");
-            const draw = (arr, x) => { for (const it of arr) {
-              if (it.type === "divider") l.appendChild(row({ divider: true, x: 9 }));
-              else if (it.type === "folder") { l.appendChild(row({ folder: true, open: true, x: x + 19, title: it.title })); draw(it.items || [], x + 20); }
-              else l.appendChild(row({ x, title: it.title, url: it.url, click: () => onOpen(it.url) }));
-            } };
-            draw(items, 29);
-            if (!items.length) { const e = document.createElement("div"); e.className = "ie-empty"; e.textContent = "No pages yet."; l.appendChild(e); }
+        // A list window like IE's Page Holder Favorites: Name / Address columns, 19px rows,
+        // click selects, double-click opens, Delete / Backspace removes (when remove is given).
+        // items: [{title, url, type?, items?}] (folders list their pages under them).
+        const listWindow = (key, title, items, onOpen, remove, icon = "item") => {
+          F().close && F().close(key);
+          const n = items.reduce((k, it) => k + 1 + (it.type === "folder" ? (it.items || []).length : 0), 0);
+          F().window({ key, title, w: 549, h: Math.max(151, Math.min(400, 92 + 19 * n)), minW: 220, build(wc) {
+            wc.innerHTML = `<div class="ie ie-lw"><div class="hd"><span class="hc ic"><i></i></span><span class="hc nm"><span class="tx" style="left:47px">Name</span></span><span class="hc ad"><span class="tx" style="left:11px">Address</span></span></div><div class="bd"><div class="ie-pl"></div></div></div>`;
+            const l = wc.querySelector(".ie-pl"), bd = wc.querySelector(".bd"), hd = wc.querySelector(".hd");
+            let sel = null;
+            const draw = () => {
+              l.textContent = "";
+              const put = (it, indent) => {
+                const r = document.createElement("div"); r.className = "lr" + (sel === it ? " sel" : "");
+                const kind = it.type === "folder" ? "fd" : it.type === "divider" ? "" : icon === "at" ? "at" : "";
+                r.innerHTML = it.type === "divider" ? `<span class="n" style="left:${68 + indent}px">——————</span>` : `<i class="i ${kind}" style="margin-left:${indent}px"></i><span class="n" style="margin-left:${indent}px"></span><span class="a"></span>`;
+                if (it.type !== "divider") { r.querySelector(".n").textContent = it.title || ""; r.querySelector(".a").textContent = it.url ? full(it.url) : ""; }
+                r.addEventListener("click", () => { sel = it; draw(); });
+                r.addEventListener("dblclick", () => { if (it.url) onOpen(it.url); });
+                l.appendChild(r);
+                if (it.type === "folder") (it.items || []).forEach((p) => put(p, indent + 20));
+              };
+              items.forEach((it) => put(it, 0));
+              bars.update();
+            };
+            const bars = addBars(bd, () => ({ sh: l.scrollHeight, ch: l.clientHeight, st: l.scrollTop, sw: l.scrollWidth, cw: l.clientWidth, sl: l.scrollLeft }),
+              ({ top, left }) => l.scrollTo(left == null ? l.scrollLeft : left, top == null ? l.scrollTop : top), { always: true });
+            // Header scrolls sideways with the list.
+            l.addEventListener("scroll", () => { hd.style.transform = `translateX(${-l.scrollLeft}px)`; bars.update(); }, { passive: true });
+            new ResizeObserver(bars.update).observe(bd);
+            wc.addEventListener("keydown", (e) => { if (remove && sel && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); remove(sel); items = items.filter((x) => x !== sel); sel = null; draw(); } });
+            wc.tabIndex = -1;
+            draw();
             return null;
           } });
           subWins.add(key);
         };
+        // The Page Holder Favorites window (double-click holds the page).
+        const holdFavsWindow = (hold) => listWindow("app:browser-holdfavs", "Page Holder Favorites", load("m3-ie-holdfavs", []), (u) => hold(u),
+          (it) => store("m3-ie-holdfavs", load("m3-ie-holdfavs", []).filter((x) => x.url !== it.url)));
         const drawPanel = () => {
           ie.classList.toggle("panel", !!panelTab);
           TABS.forEach(([id]) => ie.classList.toggle(`tab-${id}`, panelTab === id));
           c.querySelectorAll(".ie-tabs .txt").forEach((t) => t.classList.toggle("on", t.dataset.t === panelTab));
           pbox.textContent = ""; pbox.classList.remove("holding"); closeMenu();
-          if (panelTab !== "holder" && holdFrame.isConnected) { holdFrame.remove(); }
+          if (holdBox.isConnected) holdBox.remove();
           if (panelTab === "fav") {
             const t = favTree(), tb = tbFavs();
             const canDel = !!(findId(t, selected) || tb.some((m) => m.id === selected));
@@ -807,7 +907,7 @@ ${BAR_CSS}
               ["New Favorite", () => ask("Address of the new favorite:", full(cur()), (u) => { const nu = normalize(u); if (!nu) return; ask("Name of the new favorite:", nu === cur() ? curTitle() : hostOf(nu), (n) => addFavPage(nu, n)); })],
               ["New Divider", () => { store("m3-ie-favtree", [...favTree(), { id: uid(), type: "divider" }]); drawPanel(); }],
               null,
-              ["Open Favorites Window", () => listWindow("app:browser-favs", "Favorites", [{ type: "folder", title: "Toolbar Favorites", items: allFavs() }, ...favTree()], (u) => go(u))],
+              ["Open Favorites Window", () => listWindow("app:browser-favs", "Favorites", [{ type: "folder", title: "Toolbar Favorites", items: allFavs() }, ...favTree()], (u) => go(u), null, "at")],
             ]), { arrow: true })));
             const l = listBox(); pbox.appendChild(l);
             // Built-in folders first (Toolbar Favorites = the favorites bar), then yours.
@@ -820,9 +920,21 @@ ${BAR_CSS}
             builtIn("ha", "Home Assistant", HA_PAGES.map(([title, url]) => ({ title, url })));
             drawTree(l, t, 49);
           } else if (panelTab === "hist") {
+            // This window's pages first, then earlier windows' pages in a folder per day (as in IE).
             const l = listBox(); pbox.appendChild(l);
-            if (!IEHIST.length) { const e = document.createElement("div"); e.className = "ie-empty"; e.textContent = "No pages yet."; l.appendChild(e); }
-            for (const it of IEHIST) l.appendChild(row({ x: 29, title: it.title, url: it.url, click: () => go(it.url) }));
+            const h = histLoad();
+            if (!h.length) { const e = document.createElement("div"); e.className = "ie-empty"; e.textContent = "No pages yet."; l.appendChild(e); }
+            for (const it of h.filter((x) => x.sid === SID)) l.appendChild(row({ x: 29, title: it.title, url: it.url, click: () => go(it.url) }));
+            const days = new Map();
+            for (const it of h.filter((x) => x.sid !== SID)) {
+              const d = new Date(it.t || Date.now()).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+              if (!days.has(d)) days.set(d, []); days.get(d).push(it);
+            }
+            for (const [d, items] of days) {
+              const id = "h:" + d, op = !load("m3-ie-tree-closed", []).includes(id);
+              l.appendChild(row({ folder: true, open: op, x: 28, title: d, click: () => { const cl = load("m3-ie-tree-closed", []); store("m3-ie-tree-closed", op ? [...cl, id] : cl.filter((k) => k !== id)); drawPanel(); } }));
+              if (op) for (const it of items) l.appendChild(row({ x: 49, title: it.title, url: it.url, click: () => go(it.url) }));
+            }
           } else if (panelTab === "search") {
             const doc = document.createElement("div"); doc.className = "ie-doc";
             const name = (ENGINES[engine()] || ENGINES.google)[0];
@@ -849,26 +961,43 @@ ${BAR_CSS}
             const l = listBox(); pbox.appendChild(l);
             drawTree(l, items, 29);
           } else if (panelTab === "holder") {
-            const hold = (u) => { holder = u; store("m3-ie-holder", u); drawPanel(); };
-            const hf = load("m3-ie-holdfavs", []);
-            pbox.appendChild(header(pbtn("Add", 29, () => hold(cur())), pbtn("Clear", 36, () => hold(""), { off: !holder }), pbtn("Links", 35, () => {}, { off: true }),
-              pbtn("Favorites", 58, (b) => popMenu(b, [
+            const hold = (u) => { holder = u; holderLinks = false; store("m3-ie-holder", u); drawPanel(); };
+            const links = pbtn("Links", 35, () => { holderLinks = !holderLinks; drawPanel(); });
+            pbox.appendChild(header(pbtn("Add", 29, () => hold(cur())), pbtn("Clear", 36, () => hold(""), { off: !holder }), links,
+              pbtn("Favorites", 58, (b) => { const hf = load("m3-ie-holdfavs", []); popMenu(b, [
                 ["Add to Page Holder Favorites", () => {
                   const t = holder === HOME ? "Live Home Page" : (() => { try { return holdFrame.contentDocument.title || hostOf(holder); } catch (e) { return hostOf(holder); } })();
-                  store("m3-ie-holdfavs", [...hf.filter((x) => x.url !== holder), { url: holder, title: t.slice(0, 60) }].slice(-20));
+                  store("m3-ie-holdfavs", [...load("m3-ie-holdfavs", []).filter((x) => x.url !== holder), { url: holder, title: t.slice(0, 60) }].slice(-20));
                 }, { off: !holder }],
                 null,
-                ["Open Page Holder Favorites Window", () => listWindow("app:browser-holdfavs", "Page Holder Favorites", hf, (u) => hold(u)), { off: !hf.length }],
+                ["Open Page Holder Favorites Window", () => holdFavsWindow(hold), { off: !hf.length }],
                 null,
                 ...hf.map((f) => [f.title, () => hold(f.url)]),
-              ]), { arrow: true })));
-            const l = listBox(true); l.style.display = "flex"; l.style.flexDirection = "column";
-            const txt = document.createElement("div"); txt.className = "ie-holdtxt";
-            txt.innerHTML = `<b>Page Holder</b> keeps a page beside the one you’re browsing.<br>Click Add to place the current page here, or pick one from Favorites. Links on the Live Home Page open in the main window.`;
-            const box = document.createElement("div"); box.className = "ie-hold"; box.appendChild(holdFrame);
-            l.append(txt, box); pbox.appendChild(l);
-            if (holder) { pbox.classList.add("holding"); if (holdFrame.dataset.u !== holder) { holdFrame.dataset.u = holder; loadInto(holdFrame, holder); } }
-            else { holdFrame.dataset.u = ""; holdFrame.removeAttribute("srcdoc"); holdFrame.removeAttribute("src"); }
+              ]); }, { arrow: true })));
+            if (holderLinks) {
+              // Links pressed: the pages you've visited, as links; a click opens one in the main window.
+              links.classList.add("down");
+              const l = listBox(true), box = document.createElement("div"); box.className = "ie-links";
+              const h = histLoad();
+              if (!h.length) box.textContent = "No links yet. Pages you visit appear here.";
+              for (const it of h) {
+                const a = document.createElement("a"); a.textContent = it.title && it.title !== it.url ? it.title : full(it.url);
+                if (seenLinks.has(it.url)) a.className = "seen";
+                help(a, `Link: ${full(it.url)}`);
+                a.addEventListener("click", () => { seenLinks.add(it.url); a.className = "seen"; go(it.url); });
+                box.appendChild(a);
+              }
+              l.appendChild(box); pbox.appendChild(l);
+            } else if (holder) {
+              // The held page, with IE scroll bars (live when the page can be read).
+              pbox.appendChild(holdBox); pbox.classList.add("holding");
+              if (holdFrame.dataset.u !== holder) { holdFrame.dataset.u = holder; loadInto(holdFrame, holder); } else holdFB.update();
+            } else {
+              holdFrame.dataset.u = ""; holdFrame.removeAttribute("srcdoc"); holdFrame.removeAttribute("src");
+              const l = listBox(true), txt = document.createElement("div"); txt.className = "ie-holdtxt";
+              txt.innerHTML = `<b>Page Holder</b> keeps a page beside the one you’re browsing.<br>Click Add to place the current page here, or pick one from Favorites. Links shows the pages you’ve visited.`;
+              l.appendChild(txt); pbox.appendChild(l);
+            }
           }
           placeBtns(); wrapLists();
         };
@@ -877,7 +1006,6 @@ ${BAR_CSS}
         const wrapLists = () => {
           listBars.forEach((b) => b.destroy()); listBars = [];
           pbox.querySelectorAll(".ie-pl").forEach((l) => {
-            if (l.querySelector(".ie-hold")) return; // Page Holder's held page keeps its own scrolling
             const w = document.createElement("div"); w.className = "ie-plw"; l.replaceWith(w); w.appendChild(l);
             const b = addBars(w, () => ({ sh: l.scrollHeight, ch: l.clientHeight, st: l.scrollTop, sw: l.scrollWidth, cw: l.clientWidth, sl: l.scrollLeft }),
               ({ top, left }) => l.scrollTo(left == null ? l.scrollLeft : left, top == null ? l.scrollTop : top));
@@ -891,7 +1019,24 @@ ${BAR_CSS}
         const placeBtns = () => pbox.querySelectorAll(".ie-pb").forEach((b) => { const t = b.firstChild; t.style.left = `${Math.ceil((b.clientWidth - t.offsetWidth) / 2)}px`; });
         const openPanel = (p) => { panelTab = panelTab === p ? "" : p; if (panelTab) lastTab = panelTab; store("m3-ie-panel", panelTab); drawPanel(); };
         c.querySelectorAll(".ie-tabs .hit[data-p]").forEach((s) => s.addEventListener("click", () => openPanel(s.dataset.p)));
-        c.querySelector(".ie-tabs .tg").addEventListener("click", () => openPanel(panelTab || lastTab));
+        // Collapsed view: ◀||| hides the toolbar, address bar, favorites bar and status bar; |||▶ brings them back.
+        const setCollapsed = (on) => { ie.classList.toggle("collapsed", on); store("m3-ie-collapsed", on); };
+        setCollapsed(!!load("m3-ie-collapsed", false));
+        c.querySelector(".ie-tabs .tg").addEventListener("click", () => setCollapsed(true));
+        c.querySelector(".ie-tabs .ex").addEventListener("click", () => setCollapsed(false));
+        c.querySelectorAll(".ie-tabs .hit.nav").forEach((h) => h.addEventListener("click", () => { const b = btn(h.dataset.n); if (b) b.click(); }));
+        // Drag the panel's right edge to resize it (remembered per browser, m3-ie-panelw).
+        const panelEl = c.querySelector(".ie-panel");
+        const setPanelW = (w) => { const avail = main.clientWidth, max = avail > 320 ? avail - 22 - 120 : 2000; w = Math.round(Math.max(180, Math.min(max, w))); panelEl.style.width = `${w}px`; return w; };
+        setPanelW(load("m3-ie-panelw", 246));
+        const rsz = c.querySelector(".ie-rsz");
+        rsz.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); e.stopPropagation(); rsz.setPointerCapture(e.pointerId); win.el.classList.add("dragging");
+          const x0 = e.clientX, w0 = panelEl.offsetWidth;
+          const mv = (ev) => setPanelW(w0 + ev.clientX - x0);
+          const up = () => { rsz.removeEventListener("pointermove", mv); rsz.removeEventListener("pointerup", up); rsz.removeEventListener("pointercancel", up); win.el.classList.remove("dragging"); store("m3-ie-panelw", panelEl.offsetWidth); };
+          rsz.addEventListener("pointermove", mv); rsz.addEventListener("pointerup", up); rsz.addEventListener("pointercancel", up);
+        });
         drawPanel();
         // Bring in favorites saved on your other devices (redraw unless you're typing a search).
         pull().then((changed) => { if (changed && win.el.isConnected) { drawFavBar(); if (panelTab !== "search") drawPanel(); } });
@@ -905,8 +1050,8 @@ ${BAR_CSS}
         window.addEventListener("pointerup", dragOff);
         // Free the pages' memory when the window closes.
         win.spec.onClose = () => {
-          clearTimeout(timer); ro.disconnect(); nro.disconnect(); if (fro) fro.disconnect(); listBars.forEach((b) => b.destroy()); closeMenu();
-          IEHIST = []; // History is cleared when the browser closes.
+          clearTimeout(timer); ro.disconnect(); nro.disconnect(); pageFB.destroy(); holdFB.destroy(); listBars.forEach((b) => b.destroy()); closeMenu();
+          // History is kept (sessionStorage) until the web browser itself is closed.
           for (const k of subWins) { try { F().close(k); } catch (e) { /* already closed */ } }
           window.removeEventListener("blur", onBlur); window.removeEventListener("pointerup", dragOff);
           for (const fr of [frame, holdFrame]) { try { fr.removeAttribute("srcdoc"); fr.src = "about:blank"; } catch (e) { /* ignore */ } fr.remove(); }
@@ -930,7 +1075,7 @@ ${BAR_CSS}
   function setup() {
     const f = F();
     f.addStyle(STYLE);
-    try { localStorage.removeItem("m3-ie-history"); } catch (e) { /* ignore */ } // older versions kept History here
+    try { localStorage.removeItem("m3-ie-history"); } catch (e) { /* ignore */ } // older versions kept History in localStorage
     f.register({ id: "browser", name: "Internet Explorer", open: browser, icon: "mdi:web", color: "#2f7db5", os9: 15 });
     const probe = new Image();
     probe.onload = () => { hasArt = true; };

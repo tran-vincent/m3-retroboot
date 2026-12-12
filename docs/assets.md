@@ -47,8 +47,10 @@ Optional PNGs, cropped at 1x from your own Internet Explorer 5 for Mac screensho
 - Lists: `ie-disc-open.png` (12×7) and `ie-disc-closed.png` (7×12) disclosure triangles, `ie-folder.png` (15×9).
 - `ie-globe.png` (12×12, status bar) and `ie-scrapbook-label.png` (56×21, the "Internet Scrapbook" heading).
 - `ie-chevron.png` (13×9): the » button at the right end of the favorites bar when not every favorite fits.
+- Collapsed view (the ◀||| button): `ie-cstrip-top.png` (22×117, top of the tab strip with the |||▶ button) and `ie-cs-<button>-<state>.png` (18×23) for `back`, `forward`, `stop`, `refresh`, each `on` and `off`. 8 files.
+- List windows (Page Holder Favorites, Favorites): `ie-lw-head.png` (17×17, header icon) and `ie-lw-item.png` (15×15, row icon).
 
-42 files in all. The scroll bars are drawn in code and need no files. The "e" logo isn't used: an animated globe drawn in code sits in its place.
+53 files in all. The scroll bars are drawn in code and need no files. The "e" logo isn't used: an animated globe drawn in code sits in its place.
 
 ## Help Center artwork → `/config/www/os9-icons/`
 Optional. `help-center-bg.png` (380×380 start-page background) and `help-icon-1.png` … `help-icon-3.png` (16×16 link icons) make the Help Center start page look like the Mac OS 9 original. Without them it shows a simple drawn version.
