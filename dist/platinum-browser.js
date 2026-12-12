@@ -51,7 +51,8 @@
 //   ART / art() — private image names and their URLs.
 //   addBars / glyph / px — IE5 scroll bars (teal thumb + grip, gray track, arrows) drawn in code.
 //   nativeBarWidth — width of the browser's own scroll bars (hidden for other sites' pages).
-//   defaultSize — window size: 420 × 720 on phones, 960 × 640 (3:2) on computers.
+//   isPhone / defaultSize — window size: 420 × 720 on phones, 960 × 640 (3:2) on computers; on phones
+//     the window then opens almost maximized (zoomed, 4px margin; the zoom box restores 420 × 720).
 //   store / push / pull — localStorage, plus syncing the favorites lists to your HA user.
 //   STYLE — all CSS for the window.
 //   homeHtml — Builds the built-in Live Home Page (same-origin srcdoc; every dynamic value is escaped).
@@ -267,10 +268,11 @@
   const nativeBarWidth = () => { const d = document.createElement("div"); d.style.cssText = "position:absolute;top:-999px;width:100px;height:100px;overflow:scroll"; document.body.appendChild(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; };
   // Default window size: 420 × 720 on phones / narrow screens, 960 × 640 (3:2) on computers,
   // scaled down with the same shape when the screen is smaller.
+  // True on phones and other small screens.
+  const isPhone = () => window.innerWidth < 700 || !!(window.matchMedia && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 768);
   const defaultSize = () => {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const phone = vw < 700 || (window.matchMedia && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 768);
-    const [bw, bh] = phone ? [420, 720] : [960, 640];
+    const [bw, bh] = isPhone() ? [420, 720] : [960, 640];
     const k = Math.min(1, (vw - 16) / bw, (vh - 110) / bh);
     return { w: Math.round(bw * k), h: Math.round(bh * k) };
   };
@@ -891,6 +893,15 @@ ${BAR_CSS}
           window.removeEventListener("blur", onBlur); window.removeEventListener("pointerup", dragOff);
           for (const fr of [frame, holdFrame]) { try { fr.removeAttribute("srcdoc"); fr.src = "about:blank"; } catch (e) { /* ignore */ } fr.remove(); }
         };
+        // Phones: open almost maximized — the zoom box's full-screen size (below the menu bar, above
+        // the Control Strip) with a 4px margin; the zoom box then switches to the 420 × 720 window.
+        if (isPhone()) setTimeout(() => {
+          if (!win.zoom || !win.el.isConnected) return;
+          win.zoom();
+          const r = win.el.getBoundingClientRect();
+          Object.assign(win.el.style, { left: "4px", top: `${Math.round(r.top) + 2}px`, width: `${window.innerWidth - 10}px`, height: `${Math.round(r.height) - 4}px` });
+          if (win.spec.onResize) win.spec.onResize();
+        }, 0);
         go(HOME);
         return null;
       },
