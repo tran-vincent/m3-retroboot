@@ -36,8 +36,9 @@
 // Last page: kept in memory only (`resume` {hist, idx}), saved on every page change. The window
 //   reopens there after a view switch (browser view card) or leaving the dashboard; closing the
 //   window yourself (trusted close-box click, ⌘W, File ▸ Close) or reloading the page starts it on
-//   the Live Home Page. Page Holder's held page: sessionStorage "m3-ie-holder" — survives reloads,
-//   cleared when you close the window yourself (an older localStorage copy is removed at setup).
+//   the Live Home Page. Page Holder's held page (`heldPage`) is kept and reset the same way.
+//   (Older copies — sessionStorage m3-ie-resume / m3-ie-holder, localStorage m3-ie-holder — are
+//   removed at setup.)
 // Listens for events: m3-finder-ready; window blur (front-window on page click), pointerup.
 // Synced to your HA user (frontend user data "m3-browser" {favs, favtree, scrap, holdfavs}, pulled
 //   each time the browser opens, pushed 0.3 s after a change): m3-ie-favs, m3-ie-favtree, m3-ie-scrap,
@@ -574,8 +575,8 @@ ${BAR_CSS}
   // Last page + Back / Forward list, in memory only: switching views keeps it, reloading the page
   // (or closing the window yourself) starts again on the Live Home Page.
   let resume = null;
-  // The page held in Page Holder (sessionStorage) — cleared with the last page when you close the window.
-  const PKEY = "m3-ie-holder";
+  // The page held in Page Holder, in memory only — reset with the last page (reload / closing yourself).
+  let heldPage = "";
   let memHist = [];
   // Reads the History list ([{url,title,t,sid}], newest first).
   const histLoad = () => { try { const v = JSON.parse(localStorage.getItem(HKEY)); return Array.isArray(v) ? v : memHist; } catch (e) { return memHist; } };
@@ -798,7 +799,7 @@ ${BAR_CSS}
         if (!TABS.some(([id]) => id === panelTab)) panelTab = "";
         let lastTab = panelTab || "fav", selected = null, menuEl = null;
         const subWins = new Set(); // Favorites / Page Holder Favorites windows opened from here
-        let holder = (() => { try { const v = JSON.parse(sessionStorage.getItem(PKEY)); return typeof v === "string" ? v : ""; } catch (e) { return ""; } })();
+        let holder = heldPage;
         const holdFrame = document.createElement("iframe");
         holdFrame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
         // Page Holder's held page sits in its own box with IE scroll bars (kept between redraws).
@@ -1054,7 +1055,7 @@ ${BAR_CSS}
             const l = listBox(); pbox.appendChild(l);
             drawTree(l, items, 29);
           } else if (panelTab === "holder") {
-            const hold = (u) => { holder = u; holderLinks = false; try { if (u) sessionStorage.setItem(PKEY, JSON.stringify(u)); else sessionStorage.removeItem(PKEY); } catch (e) { /* ignore */ } drawPanel(); };
+            const hold = (u) => { holder = u; heldPage = u; holderLinks = false; drawPanel(); };
             if (!holder) holderLinks = false;
             // Add: copy the main page here. Clear: empty Page Holder (off when empty). Links: toggle
             // the links-only view of the main page (off when Page Holder is empty).
@@ -1168,7 +1169,7 @@ ${BAR_CSS}
         // Free the pages' memory when the window closes.
         win.spec.onClose = () => {
           const left = (location.pathname.split("/").filter(Boolean)[0] || "") !== dashAtOpen;
-          if (!keepPage && !left) { resume = null; try { sessionStorage.removeItem(PKEY); } catch (e) { /* ignore */ } }
+          if (!keepPage && !left) { resume = null; heldPage = ""; }
           clearTimeout(timer); ro.disconnect(); nro.disconnect(); pageFB.destroy(); holdFB.destroy(); listBars.forEach((b) => b.destroy()); closeMenu();
           // History is kept (localStorage) until you press Clear in the History tab.
           for (const k of subWins) { try { F().close(k); } catch (e) { /* already closed */ } }
@@ -1199,7 +1200,7 @@ ${BAR_CSS}
     const f = F();
     f.addStyle(STYLE);
     try { sessionStorage.removeItem("m3-ie-resume"); } catch (e) { /* ignore */ } // ?v=20–21 kept the last page there
-    try { localStorage.removeItem("m3-ie-holder"); } catch (e) { /* ignore */ } // ?v≤20 kept the held page in localStorage
+    try { localStorage.removeItem("m3-ie-holder"); sessionStorage.removeItem("m3-ie-holder"); } catch (e) { /* ignore */ } // older versions kept the held page there
     // ?v=14–18 kept History in sessionStorage: move it into localStorage once.
     try { const old = JSON.parse(sessionStorage.getItem(HKEY) || "[]"); if (Array.isArray(old) && old.length) { const h = histLoad(); histSave([...old, ...h.filter((x) => !old.some((o) => o.url === x.url && o.sid === x.sid))].slice(0, 500)); } sessionStorage.removeItem(HKEY); } catch (e) { /* ignore */ }
     f.register({ id: "browser", name: "Internet Explorer", open: browser, icon: "mdi:web", color: "#2f7db5", os9: 15 });
