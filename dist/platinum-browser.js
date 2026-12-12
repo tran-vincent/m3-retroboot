@@ -55,7 +55,8 @@
 //   addBars / glyph / px — IE5 scroll bars (teal thumb + grip, gray track, arrows) drawn in code.
 //   nativeBarWidth — width of the browser's own scroll bars (hidden for other sites' pages).
 //   framedBars — an iframe in a clip box with IE scroll bars (main page and Page Holder).
-//   listWindow / holdFavsWindow — Name / Address list windows (Favorites, Page Holder Favorites).
+//   listWindow / holdFavsWindow — Name / Address list windows (Favorites, Page Holder Favorites);
+//     resizable from the size box in their corner (the window's own Finder size box).
 //   setCollapsed — collapsed view (◀||| / |||▶ in the tab strip; Back/Forward/Stop/Refresh there).
 //   setPanelW — Explorer panel width (drag handle .ie-rsz).
 //   isPhone / defaultSize — window size: 420 × 720 on phones, 960 × 640 (3:2) on computers; on phones
@@ -303,7 +304,9 @@
   };
 
   const STYLE = `
-    .ie { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; background: #e8e8e8; border: 1px solid #000;
+    /* z-index 0: everything inside (scroll bars too) stays under the window's size box, so the
+       window can always be resized from its corner. */
+    .ie { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; z-index: 0; background: #e8e8e8; border: 1px solid #000;
       font: 9px ${G9}; line-height: 11px; color: #101010; -webkit-font-smoothing: none; font-smooth: never; }
     .ie img, .ie .px { image-rendering: pixelated; }
     /* Toolbar */
