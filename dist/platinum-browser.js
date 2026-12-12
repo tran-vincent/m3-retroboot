@@ -33,11 +33,11 @@
 //   "remember" | "never"; never = new pages aren't added). This window's pages (sid) are listed
 //   first, earlier windows' pages in a folder per day. (A History kept by ?v=14–18 in
 //   sessionStorage is moved into localStorage once.)
-// Last page: sessionStorage "m3-ie-resume" {hist, idx} — saved on every page change. The window
-//   reopens there after a view switch (browser view card), leaving the dashboard or an app reload;
-//   closing the window yourself (trusted close-box click, ⌘W, File ▸ Close) removes it, so the
-//   next window starts on the Live Home Page. Page Holder's held page: sessionStorage "m3-ie-holder",
-//   kept and cleared the same way (an older localStorage copy is removed at setup).
+// Last page: kept in memory only (`resume` {hist, idx}), saved on every page change. The window
+//   reopens there after a view switch (browser view card) or leaving the dashboard; closing the
+//   window yourself (trusted close-box click, ⌘W, File ▸ Close) or reloading the page starts it on
+//   the Live Home Page. Page Holder's held page: sessionStorage "m3-ie-holder" — survives reloads,
+//   cleared when you close the window yourself (an older localStorage copy is removed at setup).
 // Listens for events: m3-finder-ready; window blur (front-window on page click), pointerup.
 // Synced to your HA user (frontend user data "m3-browser" {favs, favtree, scrap, holdfavs}, pulled
 //   each time the browser opens, pushed 0.3 s after a change): m3-ie-favs, m3-ie-favtree, m3-ie-scrap,
@@ -571,8 +571,9 @@ ${BAR_CSS}
   let hasArt = true; // set by setup() after checking the private pictures
   // History tab: kept in localStorage (this browser) until you press Clear in the History tab.
   const HKEY = "m3-ie-history", HMODE = "m3-ie-histmode";
-  // Last page + Back / Forward list (sessionStorage), so switching views doesn't reset the window.
-  const RKEY = "m3-ie-resume";
+  // Last page + Back / Forward list, in memory only: switching views keeps it, reloading the page
+  // (or closing the window yourself) starts again on the Live Home Page.
+  let resume = null;
   // The page held in Page Holder (sessionStorage) — cleared with the last page when you close the window.
   const PKEY = "m3-ie-holder";
   let memHist = [];
@@ -659,7 +660,7 @@ ${BAR_CSS}
         const SID = Date.now().toString(36); // this window's History session
         const cur = () => hist[idx] || HOME;
         // Saves where the window is (pages + Back/Forward position) so it reopens there.
-        const saveResume = () => { try { sessionStorage.setItem(RKEY, JSON.stringify({ hist, idx })); } catch (e) { /* ignore */ } };
+        const saveResume = () => { resume = { hist: hist.slice(), idx }; };
         const sameOrigin = (u) => u === HOME || u.startsWith("/") || u.startsWith(location.origin);
         const setStatus = (t) => { status.textContent = t; };
         const setLoading = (v) => {
@@ -1167,7 +1168,7 @@ ${BAR_CSS}
         // Free the pages' memory when the window closes.
         win.spec.onClose = () => {
           const left = (location.pathname.split("/").filter(Boolean)[0] || "") !== dashAtOpen;
-          if (!keepPage && !left) { try { sessionStorage.removeItem(RKEY); sessionStorage.removeItem(PKEY); } catch (e) { /* ignore */ } }
+          if (!keepPage && !left) { resume = null; try { sessionStorage.removeItem(PKEY); } catch (e) { /* ignore */ } }
           clearTimeout(timer); ro.disconnect(); nro.disconnect(); pageFB.destroy(); holdFB.destroy(); listBars.forEach((b) => b.destroy()); closeMenu();
           // History is kept (localStorage) until you press Clear in the History tab.
           for (const k of subWins) { try { F().close(k); } catch (e) { /* already closed */ } }
@@ -1184,7 +1185,7 @@ ${BAR_CSS}
           if (win.spec.onResize) win.spec.onResize();
         }, 0);
         // Reopen on the last page (and its Back / Forward list) unless you closed the window yourself.
-        const r = (() => { try { return JSON.parse(sessionStorage.getItem(RKEY)); } catch (e) { return null; } })();
+        const r = resume;
         if (r && Array.isArray(r.hist) && r.hist.length && r.hist.every((x) => typeof x === "string" && (x === HOME || normalize(x) === x)) && r.idx >= 0 && r.idx < r.hist.length) {
           hist = r.hist; idx = r.idx; show(hist[idx]);
         } else go(HOME);
@@ -1197,6 +1198,7 @@ ${BAR_CSS}
   function setup() {
     const f = F();
     f.addStyle(STYLE);
+    try { sessionStorage.removeItem("m3-ie-resume"); } catch (e) { /* ignore */ } // ?v=20–21 kept the last page there
     try { localStorage.removeItem("m3-ie-holder"); } catch (e) { /* ignore */ } // ?v≤20 kept the held page in localStorage
     // ?v=14–18 kept History in sessionStorage: move it into localStorage once.
     try { const old = JSON.parse(sessionStorage.getItem(HKEY) || "[]"); if (Array.isArray(old) && old.length) { const h = histLoad(); histSave([...old, ...h.filter((x) => !old.some((o) => o.url === x.url && o.sid === x.sid))].slice(0, 500)); } sessionStorage.removeItem(HKEY); } catch (e) { /* ignore */ }
