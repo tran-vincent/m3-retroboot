@@ -428,7 +428,8 @@ ${BAR_CSS}
     .ie.noart .ie-tabs .txt.on { color: #357686; background: #e8e8e8; }
   `;
 
-  // Built-in start page ("Live Home Page"), drawn locally — no network needed.
+  // Built-in start page ("Live Home Page"), drawn locally — no network needed. Fixed 640px wide on
+  // computers; fits the screen on phones (isPhone).
   function homeHtml() {
     const h = H(), st = h ? h.states : {};
     const lightsOn = Object.keys(st).filter((k) => k.startsWith("light.") && st[k].state === "on").length;
@@ -441,7 +442,7 @@ ${BAR_CSS}
     const link = (t, u) => `<li><a href="${esc(u)}">${esc(t)}</a></li>`;
     return `<!doctype html><html><head><meta charset="utf-8"><title>Home Assistant Today</title><style>
       body { margin: 0; background: #fff; font: 15px/1.35 Georgia, "Times New Roman", serif; color: #111; }
-      .pg { width: 640px; margin: 14px auto; padding: 0 12px; } /* fixed width like a 1999 page: narrow windows scroll sideways */
+      .pg { ${isPhone() ? "max-width: 640px" : "width: 640px"}; margin: 14px auto; padding: 0 12px; } /* computers: fixed width like a 1999 page (narrow windows scroll sideways); phones: fits the screen */
       .bar { background: #000; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; font: bold 17px Arial, sans-serif; }
       .bar i { font: 17px Georgia, serif; font-style: normal; }
       .hero { display: flex; align-items: center; gap: 18px; margin: 22px 0 16px; flex-wrap: wrap; }
@@ -462,6 +463,7 @@ ${BAR_CSS}
       form { margin: 8px 0 0; } input { font: 14px Arial, sans-serif; padding: 3px 5px; width: 60%; }
       button { font: 13px Arial, sans-serif; }
       .foot { font: 11px Arial, sans-serif; color: #666; margin: 14px 0; }
+      ${isPhone() ? "h1 { font-size: 32px; } .hero { gap: 12px; } .tower { width: 64px; height: 100px; } .tower::after { left: 28px; top: 60px; } .news { flex-direction: column; }" : ""}
     </style></head><body><div class="pg">
       <div class="bar"><span>Home</span><i>Home Assistant Today</i></div>
       <div class="hero"><div class="tower"></div><div><h1>Let’s talk Home Assistant.</h1><div class="sub">The friendliest smart home for your Raspberry Pi 5.</div></div></div>
