@@ -33,6 +33,10 @@
 //   "remember" | "never"; never = new pages aren't added). This window's pages (sid) are listed
 //   first, earlier windows' pages in a folder per day. (A History kept by ?v=14–18 in
 //   sessionStorage is moved into localStorage once.)
+// Last page: sessionStorage "m3-ie-resume" {hist, idx} — saved on every page change. The window
+//   reopens there after a view switch (browser view card), leaving the dashboard or an app reload;
+//   closing the window yourself (trusted close-box click, ⌘W, File ▸ Close) removes it, so the
+//   next window starts on the Live Home Page.
 // Listens for events: m3-finder-ready; window blur (front-window on page click), pointerup.
 // Synced to your HA user (frontend user data "m3-browser" {favs, favtree, scrap, holdfavs}, pulled
 //   each time the browser opens, pushed 0.3 s after a change): m3-ie-favs, m3-ie-favtree, m3-ie-scrap,
@@ -566,6 +570,8 @@ ${BAR_CSS}
   let hasArt = true; // set by setup() after checking the private pictures
   // History tab: kept in localStorage (this browser) until you press Clear in the History tab.
   const HKEY = "m3-ie-history", HMODE = "m3-ie-histmode";
+  // Last page + Back / Forward list (sessionStorage), so switching views doesn't reset the window.
+  const RKEY = "m3-ie-resume";
   let memHist = [];
   // Reads the History list ([{url,title,t,sid}], newest first).
   const histLoad = () => { try { const v = JSON.parse(localStorage.getItem(HKEY)); return Array.isArray(v) ? v : memHist; } catch (e) { return memHist; } };
@@ -649,6 +655,8 @@ ${BAR_CSS}
         let hist = [], idx = -1, loading = false, timer = null, zone = "Internet zone", hover = false;
         const SID = Date.now().toString(36); // this window's History session
         const cur = () => hist[idx] || HOME;
+        // Saves where the window is (pages + Back/Forward position) so it reopens there.
+        const saveResume = () => { try { sessionStorage.setItem(RKEY, JSON.stringify({ hist, idx })); } catch (e) { /* ignore */ } };
         const sameOrigin = (u) => u === HOME || u.startsWith("/") || u.startsWith(location.origin);
         const setStatus = (t) => { status.textContent = t; };
         const setLoading = (v) => {
@@ -705,7 +713,7 @@ ${BAR_CSS}
           setLoading(true);
           zone = sameOrigin(u) ? "Local intranet zone" : "Internet zone";
           setStatus(u === HOME ? "Opening Live Home Page…" : `Contacting “${hostOf(u)}”…`);
-          loadInto(frame, u);
+          loadInto(frame, u); saveResume();
         };
         const go = (raw, push = true) => {
           const u = normalize(raw);
@@ -726,7 +734,7 @@ ${BAR_CSS}
           try { doc = frame.contentDocument; title = doc && doc.title; } catch (e) { doc = null; }
           if (doc && cur() === HOME) hookHome(doc);
           if (doc && sameOrigin(cur()) && cur() !== HOME) {
-            try { const href = frame.contentWindow.location.href, rel = href.replace(location.origin, ""); if (rel !== cur() && href !== cur()) { hist[idx] = rel; addr.value = href; } } catch (e) { /* ignore */ }
+            try { const href = frame.contentWindow.location.href, rel = href.replace(location.origin, ""); if (rel !== cur() && href !== cur()) { hist[idx] = rel; addr.value = href; saveResume(); } } catch (e) { /* ignore */ }
           }
           const t = title || (cur() === HOME ? "Home Assistant Today" : hostOf(cur()));
           setTitle(t); if (!hover) setStatus(zone); remember(cur(), t);
@@ -1146,8 +1154,17 @@ ${BAR_CSS}
         const dragOn = () => win.el.classList.add("dragging"), dragOff = () => win.el.classList.remove("dragging");
         win.el.querySelectorAll(".tb, .size").forEach((t) => t.addEventListener("pointerdown", dragOn));
         window.addEventListener("pointerup", dragOff);
+        // Closing it yourself (close box, ⌘W, File ▸ Close) forgets the page, so the next window opens
+        // on the Live Home Page. A close made by code — the browser view card when you switch views
+        // (an untrusted .close click), or the Finder when you leave the dashboard — keeps it.
+        let keepPage = false;
+        const dashAtOpen = location.pathname.split("/").filter(Boolean)[0] || "";
+        const closeBox = win.el.querySelector(".close");
+        if (closeBox) closeBox.addEventListener("click", (e) => { keepPage = !e.isTrusted; }, true);
         // Free the pages' memory when the window closes.
         win.spec.onClose = () => {
+          const left = (location.pathname.split("/").filter(Boolean)[0] || "") !== dashAtOpen;
+          if (!keepPage && !left) { try { sessionStorage.removeItem(RKEY); } catch (e) { /* ignore */ } }
           clearTimeout(timer); ro.disconnect(); nro.disconnect(); pageFB.destroy(); holdFB.destroy(); listBars.forEach((b) => b.destroy()); closeMenu();
           // History is kept (localStorage) until you press Clear in the History tab.
           for (const k of subWins) { try { F().close(k); } catch (e) { /* already closed */ } }
@@ -1163,7 +1180,11 @@ ${BAR_CSS}
           Object.assign(win.el.style, { left: "4px", top: `${Math.round(r.top) + 2}px`, width: `${window.innerWidth - 10}px`, height: `${Math.round(r.height) - 4}px` });
           if (win.spec.onResize) win.spec.onResize();
         }, 0);
-        go(HOME);
+        // Reopen on the last page (and its Back / Forward list) unless you closed the window yourself.
+        const r = (() => { try { return JSON.parse(sessionStorage.getItem(RKEY)); } catch (e) { return null; } })();
+        if (r && Array.isArray(r.hist) && r.hist.length && r.hist.every((x) => typeof x === "string" && (x === HOME || normalize(x) === x)) && r.idx >= 0 && r.idx < r.hist.length) {
+          hist = r.hist; idx = r.idx; show(hist[idx]);
+        } else go(HOME);
         return null;
       },
     }, from);
