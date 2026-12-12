@@ -36,7 +36,8 @@
 // Last page: sessionStorage "m3-ie-resume" {hist, idx} — saved on every page change. The window
 //   reopens there after a view switch (browser view card), leaving the dashboard or an app reload;
 //   closing the window yourself (trusted close-box click, ⌘W, File ▸ Close) removes it, so the
-//   next window starts on the Live Home Page.
+//   next window starts on the Live Home Page. Page Holder's held page: sessionStorage "m3-ie-holder",
+//   kept and cleared the same way (an older localStorage copy is removed at setup).
 // Listens for events: m3-finder-ready; window blur (front-window on page click), pointerup.
 // Synced to your HA user (frontend user data "m3-browser" {favs, favtree, scrap, holdfavs}, pulled
 //   each time the browser opens, pushed 0.3 s after a change): m3-ie-favs, m3-ie-favtree, m3-ie-scrap,
@@ -46,7 +47,7 @@
 //   pages below them [{id,type:page|folder|divider,...}]), m3-ie-holdfavs (Page Holder Favorites),
 //   m3-ie-panel ("" | fav | hist | search | scrap | holder — the open Explorer tab),
 //   m3-ie-tree (open folders), m3-ie-scrap (Scrapbook: pages, folders, dividers),
-//   m3-ie-engine (google | wikipedia | hadocs), m3-ie-holder (the page held in Page Holder),
+//   m3-ie-engine (google | wikipedia | hadocs),
 //   m3-ie-panelw (Explorer panel width, drag its right edge), m3-ie-collapsed (collapsed view on),
 //   m3-ie-tree-closed (History day folders you closed), m3-ie-history (History list, see above),
 //   m3-ie-histmode ("never" = History ▸ Never Remember; missing = Remember History).
@@ -572,6 +573,8 @@ ${BAR_CSS}
   const HKEY = "m3-ie-history", HMODE = "m3-ie-histmode";
   // Last page + Back / Forward list (sessionStorage), so switching views doesn't reset the window.
   const RKEY = "m3-ie-resume";
+  // The page held in Page Holder (sessionStorage) — cleared with the last page when you close the window.
+  const PKEY = "m3-ie-holder";
   let memHist = [];
   // Reads the History list ([{url,title,t,sid}], newest first).
   const histLoad = () => { try { const v = JSON.parse(localStorage.getItem(HKEY)); return Array.isArray(v) ? v : memHist; } catch (e) { return memHist; } };
@@ -794,7 +797,7 @@ ${BAR_CSS}
         if (!TABS.some(([id]) => id === panelTab)) panelTab = "";
         let lastTab = panelTab || "fav", selected = null, menuEl = null;
         const subWins = new Set(); // Favorites / Page Holder Favorites windows opened from here
-        let holder = load("m3-ie-holder", "");
+        let holder = (() => { try { const v = JSON.parse(sessionStorage.getItem(PKEY)); return typeof v === "string" ? v : ""; } catch (e) { return ""; } })();
         const holdFrame = document.createElement("iframe");
         holdFrame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
         // Page Holder's held page sits in its own box with IE scroll bars (kept between redraws).
@@ -1050,7 +1053,7 @@ ${BAR_CSS}
             const l = listBox(); pbox.appendChild(l);
             drawTree(l, items, 29);
           } else if (panelTab === "holder") {
-            const hold = (u) => { holder = u; holderLinks = false; store("m3-ie-holder", u); drawPanel(); };
+            const hold = (u) => { holder = u; holderLinks = false; try { if (u) sessionStorage.setItem(PKEY, JSON.stringify(u)); else sessionStorage.removeItem(PKEY); } catch (e) { /* ignore */ } drawPanel(); };
             if (!holder) holderLinks = false;
             // Add: copy the main page here. Clear: empty Page Holder (off when empty). Links: toggle
             // the links-only view of the main page (off when Page Holder is empty).
@@ -1154,8 +1157,8 @@ ${BAR_CSS}
         const dragOn = () => win.el.classList.add("dragging"), dragOff = () => win.el.classList.remove("dragging");
         win.el.querySelectorAll(".tb, .size").forEach((t) => t.addEventListener("pointerdown", dragOn));
         window.addEventListener("pointerup", dragOff);
-        // Closing it yourself (close box, ⌘W, File ▸ Close) forgets the page, so the next window opens
-        // on the Live Home Page. A close made by code — the browser view card when you switch views
+        // Closing it yourself (close box, ⌘W, File ▸ Close) forgets the page and the Page Holder page,
+        // so the next window opens on the Live Home Page with Page Holder empty. A close made by code — the browser view card when you switch views
         // (an untrusted .close click), or the Finder when you leave the dashboard — keeps it.
         let keepPage = false;
         const dashAtOpen = location.pathname.split("/").filter(Boolean)[0] || "";
@@ -1164,7 +1167,7 @@ ${BAR_CSS}
         // Free the pages' memory when the window closes.
         win.spec.onClose = () => {
           const left = (location.pathname.split("/").filter(Boolean)[0] || "") !== dashAtOpen;
-          if (!keepPage && !left) { try { sessionStorage.removeItem(RKEY); } catch (e) { /* ignore */ } }
+          if (!keepPage && !left) { try { sessionStorage.removeItem(RKEY); sessionStorage.removeItem(PKEY); } catch (e) { /* ignore */ } }
           clearTimeout(timer); ro.disconnect(); nro.disconnect(); pageFB.destroy(); holdFB.destroy(); listBars.forEach((b) => b.destroy()); closeMenu();
           // History is kept (localStorage) until you press Clear in the History tab.
           for (const k of subWins) { try { F().close(k); } catch (e) { /* already closed */ } }
@@ -1194,6 +1197,7 @@ ${BAR_CSS}
   function setup() {
     const f = F();
     f.addStyle(STYLE);
+    try { localStorage.removeItem("m3-ie-holder"); } catch (e) { /* ignore */ } // ?v≤20 kept the held page in localStorage
     // ?v=14–18 kept History in sessionStorage: move it into localStorage once.
     try { const old = JSON.parse(sessionStorage.getItem(HKEY) || "[]"); if (Array.isArray(old) && old.length) { const h = histLoad(); histSave([...old, ...h.filter((x) => !old.some((o) => o.url === x.url && o.sid === x.sid))].slice(0, 500)); } sessionStorage.removeItem(HKEY); } catch (e) { /* ignore */ }
     f.register({ id: "browser", name: "Internet Explorer", open: browser, icon: "mdi:web", color: "#2f7db5", os9: 15 });
