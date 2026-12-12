@@ -70,6 +70,8 @@
 //   • Scroll bars: live for pages this window can read (Live Home Page, Home Assistant pages) and
 //     for the Explorer-bar lists; another site's page can't be read, so both its bars show
 //     inactive (no thumb, gray arrows) and the page scrolls with the wheel / trackpad / touch.
+//   • While a scroll thumb is being dragged it has the class "held" (.ie-sb .th.held): every teal
+//     shade steps one darker (fill #4596ad, edges #52adc5 / #2e6676, grip #52adc5 / #1f4756).
 //   • Browser console (F12 / Cmd+Option+I): errors from this file name it in the stack trace.
 // ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -174,10 +176,18 @@
     if (dir === "rt") [[5, 1], [5, 2], [5, 3], [5, 4], [5, 4], [5, 3], [5, 2], [5, 1]].forEach(([x, w], i) => r.push([x, 3 + i, w, 1, c]));
     return px(14, 14, r);
   };
-  const GRIP_V = px(8, 8, [0, 2, 4, 6].flatMap((y) => [[0, y, 1, 1, "#75f5f6"], [1, y, 6, 1, "#64d5ec"], [1, y + 1, 7, 1, "#2e6676"]]));
-  const GRIP_H = px(8, 8, [0, 2, 4, 6].flatMap((x) => [[x, 0, 1, 1, "#75f5f6"], [x, 1, 1, 6, "#64d5ec"], [x + 1, 1, 1, 7, "#2e6676"]]));
-  const THUMB = [LN("#75f5f6", "0 0", "1px 1px"), LN("#4596ad", "1px 100%", "calc(100% - 1px) 1px"), LN("#4596ad", "100% 1px", "1px calc(100% - 1px)"),
-    LN("#64d5ec", "0 0", "calc(100% - 1px) 1px"), LN("#64d5ec", "0 0", "1px calc(100% - 1px)"), "#52adc5"].join(", ");
+  // Teal shades for the thumb: [corner, highlight, fill, shadow, grip groove]. HELD is the same
+  // thumb while it's being dragged (each shade one step darker, from the user's screenshot).
+  const TEAL = ["#75f5f6", "#64d5ec", "#52adc5", "#4596ad", "#2e6676"];
+  const TEAL_HELD = ["#64d5ec", "#52adc5", "#4596ad", "#2e6676", "#1f4756"];
+  // Vertical-thumb grip (horizontal ridges) in the given shades.
+  const gripV = ([k, hi, , , gr]) => px(8, 8, [0, 2, 4, 6].flatMap((y) => [[0, y, 1, 1, k], [1, y, 6, 1, hi], [1, y + 1, 7, 1, gr]]));
+  // Horizontal-thumb grip (vertical ridges) in the given shades.
+  const gripH = ([k, hi, , , gr]) => px(8, 8, [0, 2, 4, 6].flatMap((x) => [[x, 0, 1, 1, k], [x, 1, 1, 6, hi], [x + 1, 1, 1, 7, gr]]));
+  // The thumb's face: corner pixel, highlight top/left, shadow bottom/right, fill.
+  const thumb = ([k, hi, fill, lo]) => [LN(k, "0 0", "1px 1px"), LN(lo, "1px 100%", "calc(100% - 1px) 1px"), LN(lo, "100% 1px", "1px calc(100% - 1px)"),
+    LN(hi, "0 0", "calc(100% - 1px) 1px"), LN(hi, "0 0", "1px calc(100% - 1px)"), fill].join(", ");
+  const GRIP_V = gripV(TEAL), GRIP_H = gripH(TEAL), THUMB = thumb(TEAL);
   const BTN = (edge) => [LN("#d8d8d8", "100% 0", "1px 1px"), LN("#d8d8d8", "0 100%", "1px 1px"), LN(edge, "1px 100%", "calc(100% - 1px) 1px"), LN(edge, "100% 1px", "1px calc(100% - 1px)"),
     LN("#f8f8f8", "0 0", "calc(100% - 1px) 1px"), LN("#f8f8f8", "0 0", "1px calc(100% - 1px)"), "#d8d8d8"].join(", ");
   const BAR_CSS = `
@@ -198,6 +208,10 @@
     .ie-sb.v .th::before { left: 3px; top: calc(50% - 4px); background: ${GRIP_V}; }
     .ie-sb.h .th::before { top: 3px; left: calc(50% - 4px); background: ${GRIP_H}; }
     .ie-sb .th.small::before { display: none; }
+    /* held (being dragged): the darker teal thumb from IE5 */
+    .ie-sb .th.held { background: ${thumb(TEAL_HELD)}; }
+    .ie-sb.v .th.held::before { background: ${gripV(TEAL_HELD)}; }
+    .ie-sb.h .th.held::before { background: ${gripH(TEAL_HELD)}; }
     /* the recessed track's shading starts again just past the thumb */
     .ie-sb .th::after { content: ""; position: absolute; }
     .ie-sb.v .th::after { left: 0; right: 0; top: calc(100% + 1px); height: 2px; background: ${LN("#707070", "0 0", "calc(100% - 1px) 1px")}, ${LN("#888888", "1px 1px", "calc(100% - 3px) 1px")}, ${LN("#888888", "1px 1px", "1px 1px")}; }
@@ -247,9 +261,10 @@
       const by = (d) => { if (!cur) return; set({ [key]: cur[posK] + d }); };
       th.addEventListener("pointerdown", (e) => {
         if (!cur) return; e.preventDefault(); e.stopPropagation(); th.setPointerCapture(e.pointerId);
+        th.classList.add("held");
         const start = vert ? e.clientY : e.clientX, from = cur[posK], range = (th._len - th._size) || 1, span = cur[totK] - cur[viewK];
         const mv = (ev) => set({ [key]: from + ((vert ? ev.clientY : ev.clientX) - start) * span / range });
-        const up = () => { th.removeEventListener("pointermove", mv); th.removeEventListener("pointerup", up); th.removeEventListener("pointercancel", up); };
+        const up = () => { th.classList.remove("held"); th.removeEventListener("pointermove", mv); th.removeEventListener("pointerup", up); th.removeEventListener("pointercancel", up); };
         th.addEventListener("pointermove", mv); th.addEventListener("pointerup", up); th.addEventListener("pointercancel", up);
       });
       const hold = (el, fn) => el.addEventListener("pointerdown", (e) => {
