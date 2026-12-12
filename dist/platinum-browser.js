@@ -28,9 +28,11 @@
 //   window.__m3AppsApi.alertBox (name prompts for New Folder / New Favorite; platinum-apps.js).
 //   Home Assistant API GET /api/m3_newsstand/feed?url= (M3 Newsstand integration) — only for Page
 //   Holder's Links view of another site's page (the page's HTML is parsed for links, never run).
-// History: sessionStorage "m3-ie-history" [{url,title,t,sid}] — survives closing this window and
-//   page reloads, cleared when the web browser / app itself closes. This window's pages (sid) are
-//   listed first, earlier windows' pages in a folder per day. (The old localStorage key is removed.)
+// History: localStorage "m3-ie-history" [{url,title,t,sid}] (max 500), kept until you press Clear
+//   in the History tab. History ▸ menu: Remember History / Never Remember (m3-ie-histmode
+//   "remember" | "never"; never = new pages aren't added). This window's pages (sid) are listed
+//   first, earlier windows' pages in a folder per day. (A History kept by ?v=14–18 in
+//   sessionStorage is moved into localStorage once.)
 // Listens for events: m3-finder-ready; window blur (front-window on page click), pointerup.
 // Synced to your HA user (frontend user data "m3-browser" {favs, favtree, scrap, holdfavs}, pulled
 //   each time the browser opens, pushed 0.3 s after a change): m3-ie-favs, m3-ie-favtree, m3-ie-scrap,
@@ -42,7 +44,8 @@
 //   m3-ie-tree (open folders), m3-ie-scrap (Scrapbook: pages, folders, dividers),
 //   m3-ie-engine (google | wikipedia | hadocs), m3-ie-holder (the page held in Page Holder),
 //   m3-ie-panelw (Explorer panel width, drag its right edge), m3-ie-collapsed (collapsed view on),
-//   m3-ie-tree-closed (History day folders you closed).
+//   m3-ie-tree-closed (History day folders you closed), m3-ie-history (History list, see above),
+//   m3-ie-histmode ("never" = History ▸ Never Remember; missing = Remember History).
 //
 // Layout (1x pixels, measured from the screenshots; the .ie box is the window's black-edged well):
 //   toolbar 42px (buttons 56 wide from x 11; icons 56×26 at y 2; label baseline y 35; separator
@@ -561,12 +564,17 @@ ${BAR_CSS}
   }
 
   let hasArt = true; // set by setup() after checking the private pictures
-  // History tab: kept in sessionStorage, so it survives closing / reopening this window and page
-  // reloads, and is cleared when you close the web browser (or the Home Assistant app) itself.
-  const HKEY = "m3-ie-history";
+  // History tab: kept in localStorage (this browser) until you press Clear in the History tab.
+  const HKEY = "m3-ie-history", HMODE = "m3-ie-histmode";
   let memHist = [];
-  const histLoad = () => { try { const v = JSON.parse(sessionStorage.getItem(HKEY)); return Array.isArray(v) ? v : memHist; } catch (e) { return memHist; } };
-  const histSave = (h) => { memHist = h; try { sessionStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) { /* memory copy kept */ } };
+  // Reads the History list ([{url,title,t,sid}], newest first).
+  const histLoad = () => { try { const v = JSON.parse(localStorage.getItem(HKEY)); return Array.isArray(v) ? v : memHist; } catch (e) { return memHist; } };
+  // Saves the History list (an empty list removes the key).
+  const histSave = (h) => { memHist = h; try { if (h.length) localStorage.setItem(HKEY, JSON.stringify(h)); else localStorage.removeItem(HKEY); } catch (e) { /* memory copy kept */ } };
+  // True unless History ▸ Never Remember is chosen.
+  const histOn = () => { try { return localStorage.getItem(HMODE) !== "never"; } catch (e) { return true; } };
+  // Sets History ▸ Remember History (true) / Never Remember (false).
+  const histSetOn = (on) => { try { if (on) localStorage.removeItem(HMODE); else localStorage.setItem(HMODE, "never"); } catch (e) { /* ignore */ } };
 
   // The Internet Explorer window: toolbar, address bar, favorites bar, Explorer bar, status bar.
   function browser(from) {
@@ -671,8 +679,8 @@ ${BAR_CSS}
         };
         // Adds a page to History (this window's session; a repeat visit moves it to the top).
         const remember = (u, t) => {
-          if (u === HOME) return;
-          histSave([{ url: u, title: t || u, t: Date.now(), sid: SID }, ...histLoad().filter((x) => !(x.url === u && x.sid === SID))].slice(0, 200));
+          if (u === HOME || !histOn()) return;
+          histSave([{ url: u, title: t || u, t: Date.now(), sid: SID }, ...histLoad().filter((x) => !(x.url === u && x.sid === SID))].slice(0, 500));
           if (panelTab === "hist") drawPanel();
         };
         const hostOf = (u) => { try { return new URL(u, location.href).host; } catch (e) { return u; } };
@@ -988,9 +996,15 @@ ${BAR_CSS}
             drawTree(l, t, 49);
           } else if (panelTab === "hist") {
             // This window's pages first, then earlier windows' pages in a folder per day (as in IE).
+            // Clear empties History (greyed when empty); History ▸ chooses whether pages are remembered.
+            const h = histLoad(), on = histOn();
+            pbox.appendChild(header(pbtn("Clear", 36, () => { histSave([]); drawPanel(); }, { off: !h.length }),
+              pbtn("History", 50, (b) => popMenu(b, [
+                ["Remember History", () => { histSetOn(true); drawPanel(); }, { on }],
+                ["Never Remember", () => { histSetOn(false); drawPanel(); }, { on: !on }],
+              ]), { arrow: true })));
             const l = listBox(); pbox.appendChild(l);
-            const h = histLoad();
-            if (!h.length) { const e = document.createElement("div"); e.className = "ie-empty"; e.textContent = "No pages yet."; l.appendChild(e); }
+            if (!h.length) { const e = document.createElement("div"); e.className = "ie-empty"; e.textContent = on ? "No pages yet." : "History is off (History ▸ Remember History)."; l.appendChild(e); }
             for (const it of h.filter((x) => x.sid === SID)) l.appendChild(row({ x: 29, title: it.title, url: it.url, click: () => go(it.url) }));
             const days = new Map();
             for (const it of h.filter((x) => x.sid !== SID)) {
@@ -1135,7 +1149,7 @@ ${BAR_CSS}
         // Free the pages' memory when the window closes.
         win.spec.onClose = () => {
           clearTimeout(timer); ro.disconnect(); nro.disconnect(); pageFB.destroy(); holdFB.destroy(); listBars.forEach((b) => b.destroy()); closeMenu();
-          // History is kept (sessionStorage) until the web browser itself is closed.
+          // History is kept (localStorage) until you press Clear in the History tab.
           for (const k of subWins) { try { F().close(k); } catch (e) { /* already closed */ } }
           window.removeEventListener("blur", onBlur); window.removeEventListener("pointerup", dragOff);
           for (const fr of [frame, holdFrame]) { try { fr.removeAttribute("srcdoc"); fr.src = "about:blank"; } catch (e) { /* ignore */ } fr.remove(); }
@@ -1159,7 +1173,8 @@ ${BAR_CSS}
   function setup() {
     const f = F();
     f.addStyle(STYLE);
-    try { localStorage.removeItem("m3-ie-history"); } catch (e) { /* ignore */ } // older versions kept History in localStorage
+    // ?v=14–18 kept History in sessionStorage: move it into localStorage once.
+    try { const old = JSON.parse(sessionStorage.getItem(HKEY) || "[]"); if (Array.isArray(old) && old.length) { const h = histLoad(); histSave([...old, ...h.filter((x) => !old.some((o) => o.url === x.url && o.sid === x.sid))].slice(0, 500)); } sessionStorage.removeItem(HKEY); } catch (e) { /* ignore */ }
     f.register({ id: "browser", name: "Internet Explorer", open: browser, icon: "mdi:web", color: "#2f7db5", os9: 15 });
     const probe = new Image();
     probe.onload = () => { hasArt = true; };
